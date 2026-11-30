@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>奇异博士 · 悬戒任意门 3D 小游戏</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Main 3D WebGL Viewport -->
+  <canvas id="game-canvas"></canvas>
+  <div id="reticle"></div>
+  <div id="warp-flash"></div>
+  <div id="explosion-flash"></div>
+
+  <!-- KangKang 「以 下 犯 上」 Shocking Cinematic Overlay -->
+  <div id="kangkang-overlay">
+    <div class="kk-slash-bar"></div>
+    <div class="kk-chars">
+      <span class="kk-char">以</span>
+      <span class="kk-char">下</span>
+      <span class="kk-char">犯</span>
+      <span class="kk-char">上</span>
+    </div>
+    <div class="kk-sub">DEFY THE ODDS · 冠军意志 · ZMJJKK</div>
+  </div>
+
+  <!-- Top HUD -->
+  <div id="hud-top">
+    <div class="hud-card world-badge">
+      <div class="world-label">当前所处维度 · CURRENT REALM</div>
+      <div class="world-name">
+        <span id="world-icon">☸</span>
+        <span id="world-name">卡玛泰姬圣殿</span>
+      </div>
+      <div class="world-sub" id="world-sub">Kamar-Taj Sanctum · 秘法起源之地</div>
+      <div class="portal-dest-pill" id="portal-dest-pill">
+        <span>🌀 传送门对面：</span>
+        <strong id="portal-dest-name">赛博霓虹都市</strong>
+      </div>
+    </div>
+
+    <div class="hud-actions">
+      <button class="arcane-btn kangkang" id="btn-kangkang">⚡ 以下犯上 (K)</button>
+      <button class="arcane-btn" id="btn-cam-toggle">📷 开启摄像头手势</button>
+      <button class="arcane-btn" id="btn-quick-open">🔥 一键开/换门</button>
+      <button class="arcane-btn" id="btn-mute">🔊 音效</button>
+    </div>
+  </div>
+
+  <!-- Center Gesture Charge & Live Toast -->
+  <div id="center-prompt">
+    <div id="charge-bar-wrap">
+      <div id="charge-bar-fill"></div>
+    </div>
+    <div id="status-toast">✨ 抬手画圈（或按住鼠标左键画圈）召唤奇异博士任意门！</div>
+  </div>
+
+  <!-- Bottom Portal Quick Actions -->
+  <div id="portal-controls" class="hidden">
+    <button class="arcane-btn primary" id="btn-enter-portal" disabled>🚶 步入传送门 (Space)</button>
+    <button class="arcane-btn" id="btn-swap-scene">🎲 更换随机场景 (R)</button>
+    <button class="arcane-btn" id="btn-close-portal" disabled>✊ 关闭传送门 (C)</button>
+  </div>
+
+  <!-- Bottom Left Mini Control Guide -->
+  <div class="hud-card" id="guide-panel">
+    <h4>
+      <span>悬戒秘法指南</span>
+      <span style="opacity:0.65">6 大随机 3D 世界</span>
+    </h4>
+    <ul>
+      <li><b>空中画圈 / 鼠标左键画圈</b>：甩出火星开启任意门</li>
+      <li><b>双手配合</b>：左手托掌定锚 + 右手画圈，蓄力提速 1.5x</li>
+      <li><b>进入传送门</b>：张掌推近镜头 / 按 <span class="kbd">W</span> 直接走进去 / <span class="kbd">Space</span></li>
+      <li><b>更换对面场景</b>：横向挥手 / 按 <span class="kbd">R</span> 随机切换</li>
+      <li><b>康康「以下犯上」</b>：双手一上一下并指比出招牌手势 / 点右上角或按 <span class="kbd">K</span> 触发天降核爆！</li>
+      <li><b>关闭传送门</b>：握拳保持 / 按 <span class="kbd">C</span> · 右键拖动环视</li>
+    </ul>
+  </div>
+
+  <!-- Bottom Right Webcam PiP + Golden Hand Skeleton Overlay -->
+  <div id="webcam-panel">
+    <div class="webcam-header">
+      <span><i class="cam-dot" id="cam-dot"></i><span id="cam-title">摄像头未开启</span></span>
+      <button class="arcane-btn" id="btn-min-cam" style="padding:2px 7px;font-size:11px;">折叠</button>
+    </div>
+    <div class="webcam-stage">
+      <video id="webcam-video" playsinline muted></video>
+      <canvas id="hand-overlay"></canvas>
+      <div id="gesture-tag">开启摄像头体验手势施法</div>
+    </div>
+  </div>
+
+  <!-- Start Welcome Modal -->
+  <div id="start-overlay">
+    <div class="intro-box">
+      <div class="intro-sigil">☸</div>
+      <h1>奇异博士 · 悬戒任意门</h1>
+      <p class="subtitle">
+        做出奇异博士经典的空中画圈动作，在面前甩出炽热火星并撕开真实 3D 传送门！<br />
+        透过旋转火环实时窥见随机平行世界，并直接迈步走进去。
+      </p>
+      <div class="gesture-grid">
+        <div class="gesture-item">
+          <strong>☝ 空中画圈召唤（双手加速）</strong>
+          举手顺/逆时针画圈凝聚火星，左手托掌可触发卡玛泰姬法阵加速施法
+        </div>
+        <div class="gesture-item">
+          <strong>🖐 推掌靠近 / W 键直接走入</strong>
+          张开手掌靠近镜头，或用 WASD 迈步穿过火环无缝进入新世界
+        </div>
+        <div class="gesture-item">
+          <strong>👋 横向挥手 / R 键更换场景</strong>
+          门已打开时快速左右挥手，可将门内随机切换为其他 3D 场景
+        </div>
+        <div class="gesture-item">
+          <strong>✊ 握拳收拢 / 鼠标兜底</strong>
+          无摄像头时也可按住鼠标左键画圈施法，随时体验全部 6 个世界
+        </div>
+      </div>
+      <div class="intro-btns">
+        <button class="arcane-btn primary" id="btn-start-cam">📷 开启摄像头手势开始</button>
+        <button class="arcane-btn" id="btn-start-mouse">🖱 直接用鼠标画圈体验</button>
+      </div>
+      <div id="load-note">所有 3D 模型与手势引擎已内置 · 支持在线 HTTPS / 本地一键启动</div>
+    </div>
+  </div>
+
+  <!-- Resilient Multi-CDN Three.js Loader + Game Boot -->
+  <script>
+    (function () {
+      const THREE_CDNS = [
+        'assets/three.min.js',
+        'https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js',
+        'https://unpkg.com/three@0.147.0/build/three.min.js',
+      ];
+      const APP_SCRIPTS = [
+        'assets/GLTFLoader.js',
+        'audio.js',
+        'pbr-kit.js',
+        'scenes.js',
+        'portal.js',
+        'ultimate.js',
+        'hands3d.js',
+        'gestures.js',
+        'game.js',
+      ];
+
+      function loadScript(src) {
+        return new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = src;
+          s.crossOrigin = 'anonymous';
+          s.onload = () => resolve(src);
+          s.onerror = () => reject(new Error(src));
+          document.body.appendChild(s);
+        });
+      }
+
+      async function boot() {
+        let loadedThree = false;
+        for (const url of THREE_CDNS) {
+          try {
+            await loadScript(url);
+            if (window.THREE) {
+              loadedThree = true;
+              break;
+            }
+          } catch (_) {
+            // Try fallback CDN
+          }
+        }
+        if (!loadedThree) {
+          document.getElementById('load-note').textContent =
+            '❌ 无法加载 Three.js 3D 引擎，请检查网络连接后刷新页面。';
+          return;
+        }
+        for (const file of APP_SCRIPTS) {
+          await loadScript(file);
+        }
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>
