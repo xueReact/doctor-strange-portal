@@ -48,31 +48,65 @@
     return Math.hypot(a.x - b.x, a.y - b.y);
   }
 
-  function isFingerExtended(lm, tip, pip) {
-    return dist2D(lm[tip], lm[0]) > dist2D(lm[pip], lm[0]) * 1.1;
+  function dist3D(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y, (a.z - b.z) * 0.85);
+  }
+
+  // Orientation-invariant 3D joint straightness score (-1 = tightly folded, +1 = straight)
+  // Works accurately even when fingers point STRAIGHT DOWN or tilt toward the camera!
+  function fingerStraightness(lm, mcp, pip, tip) {
+    const v1x = lm[pip].x - lm[mcp].x;
+    const v1y = lm[pip].y - lm[mcp].y;
+    const v1z = (lm[pip].z - lm[mcp].z) * 0.85;
+    const v2x = lm[tip].x - lm[pip].x;
+    const v2y = lm[tip].y - lm[pip].y;
+    const v2z = (lm[tip].z - lm[pip].z) * 0.85;
+    const l1 = Math.hypot(v1x, v1y, v1z) + 1e-6;
+    const l2 = Math.hypot(v2x, v2y, v2z) + 1e-6;
+    return (v1x * v2x + v1y * v2y + v1z * v2z) / (l1 * l2);
+  }
+
+  function isFingerExtended(lm, mcp, pip, tip) {
+    const straight = fingerStraightness(lm, mcp, pip, tip);
+    const reachRatio = dist3D(lm[tip], lm[0]) / (dist3D(lm[pip], lm[0]) + 1e-6);
+    return straight > 0.48 && reachRatio > 1.06;
+  }
+
+  function isFingerCurled(lm, mcp, pip, tip) {
+    const straight = fingerStraightness(lm, mcp, pip, tip);
+    const reachRatio = dist3D(lm[tip], lm[0]) / (dist3D(lm[pip], lm[0]) + 1e-6);
+    return straight < 0.36 || reachRatio < 1.04;
   }
 
   function countExtendedFingers(lm) {
-    const pairs = [
-      [8, 6],   // index
-      [12, 10], // middle
-      [16, 14], // ring
-      [20, 18], // pinky
+    const specs = [
+      [5, 6, 8],   // index
+      [9, 10, 12], // middle
+      [13, 14, 16],// ring
+      [17, 18, 20],// pinky
     ];
     let count = 0;
-    for (const [tip, pip] of pairs) {
-      if (isFingerExtended(lm, tip, pip)) count++;
+    for (const [mcp, pip, tip] of specs) {
+      if (isFingerExtended(lm, mcp, pip, tip)) count++;
     }
     return count;
   }
 
-  // KangKang "以下犯上" hand shape: Index & Middle extended together, Ring & Pinky curled!
+  // KangKang "以下犯上" hand shape: Index & Middle straight together, Ring & Pinky curled!
   function isTwoFingerSword(lm) {
-    const idxExt = isFingerExtended(lm, 8, 6);
-    const midExt = isFingerExtended(lm, 12, 10);
-    const ringCurled = dist2D(lm[16], lm[0]) < dist2D(lm[14], lm[0]) * 1.14;
-    const pinkyCurled = dist2D(lm[20], lm[0]) < dist2D(lm[18], lm[0]) * 1.14;
+    const idxExt = isFingerExtended(lm, 5, 6, 8);
+    const midExt = isFingerExtended(lm, 9, 10, 12);
+    const ringCurled = isFingerCurled(lm, 13, 14, 16);
+    const pinkyCurled = isFingerCurled(lm, 17, 18, 20);
     return idxExt && midExt && ringCurled && pinkyCurled;
+  }
+
+  // Normalized vertical finger direction: < -0.45 = pointing UP, > +0.45 = pointing DOWN
+  function indexVerticalDir(lm) {
+    const dx = lm[8].x - lm[5].x;
+    const dy = lm[8].y - lm[5].y;
+    const len = Math.hypot(dx, dy) + 1e-6;
+    return dy / len;
   }
 
   class StrangeGestureEngine {
@@ -148,9 +182,9 @@
       });
       this.hands.setOptions({
         maxNumHands: 2,
-        modelComplexity: 0, // Lite model: 3x faster for silky 60fps gameplay!
-        minDetectionConfidence: 0.62,
-        minTrackingConfidence: 0.55,
+        modelComplexity: 1, // Full-accuracy model for crisp overlapping two-hand & fist tracking!
+        minDetectionConfidence: 0.68,
+        minTrackingConfidence: 0.62,
       });
       this.hands.onResults((results) => this._onResults(results));
 
@@ -213,16 +247,24 @@
         return;
       }
 
-      // Mirror landmarks for natural mirror-view interaction
+      // Mirror landmarks for natural mirror-view interaction + preserve true MediaPipe handedness!
+      const rawHandedness = results.multiHandedness || [];
       const handsMirrored = multi.map((lm) =>
         lm.map((pt) => ({ x: 1 - pt.x, y: pt.y, z: pt.z }))
       );
+      // Note: MediaPipe expects mirrored input; since raw <video> is unmirrored,
+      // MediaPipe "Left" corresponds to user's real RIGHT hand, and "Right" to user's real LEFT hand.
+      const handsTyped = handsMirrored.map((lm, idx) => {
+        const rawLabel = rawHandedness[idx]?.label || '';
+        const side = rawLabel === 'Right' ? 'left' : rawLabel === 'Left' ? 'right' : lm[9].x < 0.5 ? 'left' : 'right';
+        return { lm, side };
+      });
 
-      // Stream all 21 mirrored 3D landmarks to FirstPersonHandsRig every frame!
-      this.cb.onHandsLandmarks?.(handsMirrored);
+      // Stream all 21 mirrored 3D landmarks WITH true left/right identity to FirstPersonHandsRig!
+      this.cb.onHandsLandmarks?.(handsTyped);
 
       // ==========================================================
-      // SPECIAL GESTURE: 康康「以下犯上」原版手势识别！
+      // SPECIAL GESTURE: 康康「以下犯上」高精度 3D 方向识别！
       // 一只手食中指笔直朝上（「上」），另一只手紧贴身旁食中指笔直朝下（「下」），无名指与小指弯曲
       // ==========================================================
       if (handsMirrored.length >= 2) {
@@ -230,18 +272,17 @@
         const h1 = handsMirrored[1];
         const sword0 = isTwoFingerSword(h0);
         const sword1 = isTwoFingerSword(h1);
-        // Screen Y increases downward: dy < -0.06 means pointing UP, dy > +0.06 means pointing DOWN
-        const dy0 = h0[8].y - h0[0].y;
-        const dy1 = h1[8].y - h1[0].y;
-        const oppositeVertical = (dy0 < -0.055 && dy1 > 0.055) || (dy1 < -0.055 && dy0 > 0.055);
-        const handsClose = Math.abs(h0[9].x - h1[9].x) < 0.36 && Math.abs(h0[9].y - h1[9].y) < 0.30;
+        const dirY0 = indexVerticalDir(h0);
+        const dirY1 = indexVerticalDir(h1);
+        const oppositeVertical = (dirY0 < -0.45 && dirY1 > 0.45) || (dirY1 < -0.45 && dirY0 > 0.45);
+        const handsClose = dist2D(h0[9], h1[9]) < 0.44 || dist2D(h0[4], h1[4]) < 0.32;
 
         if (sword0 && sword1 && oppositeVertical && handsClose && now - this.lastKangkangTime > 4500) {
           this.kangkangHoldTime += dt;
-          const pct = Math.min(100, Math.round((this.kangkangHoldTime / 0.22) * 100));
+          const pct = Math.min(100, Math.round((this.kangkangHoldTime / 0.20) * 100));
           handsMirrored.forEach((lm) => this._drawHandSkeleton(lm, false));
           this.cb.onGestureLabel?.(`⚡ 康康「以下犯上」手势锁定 ${pct}%！`);
-          if (this.kangkangHoldTime >= 0.22) {
+          if (this.kangkangHoldTime >= 0.20) {
             this.kangkangHoldTime = 0;
             this.lastKangkangTime = now;
             this.resetCircle();
@@ -342,11 +383,12 @@
           this.fistHoldTime = Math.max(0, this.fistHoldTime - dt * 2.5);
         }
 
-        // 2) Brisk horizontal swipe -> Switch random destination scene!
+        // 2) Brisk horizontal swipe (with open/extended fingers!) -> Switch random destination scene!
         if (
-          Math.abs(vx) > 1.55 &&
-          Math.abs(vx) > Math.abs(vy) * 1.6 &&
-          now - this.lastSwipeTime > 1250
+          extended >= 3 &&
+          Math.abs(vx) > 1.38 &&
+          Math.abs(vx) > Math.abs(vy) * 1.65 &&
+          now - this.lastSwipeTime > 1200
         ) {
           this.lastSwipeTime = now;
           this.pushHoldTime = 0;
@@ -356,9 +398,9 @@
         }
 
         // 3) Open palm pushed close to camera -> Step into portal!
-        if (extended >= 4 && scale > 0.215) {
+        if (extended >= 4 && scale > 0.195) {
           this.pushHoldTime += dt;
-          const progress = Math.min(1, this.pushHoldTime / 0.65);
+          const progress = Math.min(1, this.pushHoldTime / 0.56);
           this.cb.onGestureLabel?.(`🖐 推掌步入传送门 ${Math.round(progress * 100)}%`);
           this.cb.onPushEnterProgress?.(progress);
           if (progress >= 1) {

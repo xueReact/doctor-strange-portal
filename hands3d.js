@@ -768,8 +768,8 @@
       this.walkBobPhase = 0;
     }
 
-    setWebcamHands(handsMirrored) {
-      this.latestWebcamHands = handsMirrored || [];
+    setWebcamHands(handsTyped) {
+      this.latestWebcamHands = handsTyped || [];
       if (this.latestWebcamHands.length > 0) {
         this.lastWebcamHandTime = performance.now();
       }
@@ -787,23 +787,22 @@
       this.kangkangTimer = duration;
     }
 
-    // Map normalized mirrored webcam landmarks into realistic camera-local 3D space
-    _mapWebcamHandToCamera3D(lm) {
-      const scale = Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y);
-      // Pushing hand closer to webcam moves 3D hand naturally closer forward!
-      const baseZ = THREE.MathUtils.clamp(-0.78 + (scale - 0.13) * 1.15, -0.84, -0.42);
-      const palmWorldScale = 0.095 / Math.max(0.055, scale);
-
-      const cx = (lm[0].x - 0.5) * 0.88;
-      const cy = -(lm[0].y - 0.58) * 0.62;
+    // TRUE UNIFORM 1:1 CAMERA-SPACE PROJECTION:
+    // Both inter-hand spacing AND individual hand size share the EXACT SAME worldPerNorm scale
+    // and shared Z depth plane, so when your real hands/thumbs touch or clap in webcam, the 3D hands touch 1:1!
+    _mapWebcamHandToCamera3D(lm, sharedWorldPerNorm, sharedBaseZ, handScale, avgScale) {
+      const camAspect = 4 / 3;
+      // Subtle relative depth offset (clamped ±4cm) so tilting one hand doesn't throw it 20cm away in Z!
+      const relZOffset = THREE.MathUtils.clamp((handScale - avgScale) * 0.45, -0.04, 0.04);
+      const baseZ = sharedBaseZ + relZOffset;
 
       const out = new Array(21);
       for (let i = 0; i < 21; i++) {
-        const dx = (lm[i].x - lm[0].x) * palmWorldScale;
-        const dy = -(lm[i].y - lm[0].y) * palmWorldScale;
-        // MediaPipe z < 0 means closer to webcam (pointing forward into screen) -> maps directly to camera -Z!
-        const dz = (lm[i].z - lm[0].z) * palmWorldScale * 1.15;
-        out[i] = new THREE.Vector3(cx + dx, cy + dy, baseZ + dz);
+        const x = (lm[i].x - 0.5) * sharedWorldPerNorm * camAspect;
+        const y = -(lm[i].y - 0.55) * sharedWorldPerNorm;
+        // MediaPipe z < 0 means closer to webcam (forward into screen -> camera -Z)
+        const z = baseZ + (lm[i].z - lm[0].z) * sharedWorldPerNorm * 1.35;
+        out[i] = new THREE.Vector3(x, y, z);
       }
       return out;
     }
@@ -845,31 +844,51 @@
 
       if (useLiveWebcam) {
         // ============================================================
-        // REAL-TIME WEBCAM 1:1 SKINNED HAND DRIVING
+        // REAL-TIME WEBCAM 1:1 SKINNED HAND DRIVING (UNIFORM WORLD SCALE + TRUE HANDEDNESS!)
         // ============================================================
         const hands = this.latestWebcamHands;
         let leftLm = null;
         let rightLm = null;
 
         if (hands.length === 1) {
-          if (hands[0][9].x < 0.46) leftLm = hands[0];
-          else rightLm = hands[0];
+          const item = hands[0];
+          const lm = item.lm || item;
+          const side = item.side || (lm[9].x < 0.5 ? 'left' : 'right');
+          if (side === 'left') leftLm = lm;
+          else rightLm = lm;
         } else if (hands.length >= 2) {
-          if (hands[0][9].x < hands[1][9].x) {
-            leftLm = hands[0];
-            rightLm = hands[1];
+          const i0 = hands[0], i1 = hands[1];
+          const lm0 = i0.lm || i0, lm1 = i1.lm || i1;
+          const s0 = i0.side, s1 = i1.side;
+          if (s0 && s1 && s0 !== s1) {
+            leftLm = s0 === 'left' ? lm0 : lm1;
+            rightLm = s0 === 'right' ? lm0 : lm1;
           } else {
-            leftLm = hands[1];
-            rightLm = hands[0];
+            // Fallback when both hands get identical label during extreme occlusion
+            if (lm0[9].x < lm1[9].x) {
+              leftLm = lm0;
+              rightLm = lm1;
+            } else {
+              leftLm = lm1;
+              rightLm = lm0;
+            }
           }
         }
+
+        // Compute shared uniform scale & Z plane so both hands meet 1:1 when touching in real life!
+        const scaleL = leftLm ? Math.hypot(leftLm[0].x - leftLm[9].x, leftLm[0].y - leftLm[9].y) : 0;
+        const scaleR = rightLm ? Math.hypot(rightLm[0].x - rightLm[9].x, rightLm[0].y - rightLm[9].y) : 0;
+        const avgScale = leftLm && rightLm ? (scaleL + scaleR) * 0.5 : (scaleL || scaleR || 0.14);
+        const sharedWorldPerNorm = 0.095 / Math.max(0.06, avgScale);
+        const sharedBaseZ = THREE.MathUtils.clamp(-0.72 + (avgScale - 0.14) * 1.0, -0.78, -0.44);
 
         const isCasting = portalState === 'CHARGING' || portalState === 'OPEN';
 
         if (leftLm) {
           this.leftHand.group.visible = true;
-          this.leftHand.applyWebcamLandmarks(this._mapWebcamHandToCamera3D(leftLm), clampedDt, elapsed, {
-            mandalaOpacity: hands.length >= 2 ? 0.88 : isCasting ? 0.48 : 0.16,
+          const ptsL = this._mapWebcamHandToCamera3D(leftLm, sharedWorldPerNorm, sharedBaseZ, scaleL, avgScale);
+          this.leftHand.applyWebcamLandmarks(ptsL, clampedDt, elapsed, {
+            mandalaOpacity: hands.length >= 2 ? 0.85 : isCasting ? 0.45 : 0.14,
             tipGlow: !rightLm && portalState === 'CHARGING' ? 0.96 : 0.2,
             slingGlow: 0.35 + magicEnergy * 1.2,
           });
@@ -882,8 +901,9 @@
 
         if (rightLm) {
           this.rightHand.group.visible = true;
-          this.rightHand.applyWebcamLandmarks(this._mapWebcamHandToCamera3D(rightLm), clampedDt, elapsed, {
-            mandalaOpacity: portalState === 'OPEN' ? 0.32 : 0,
+          const ptsR = this._mapWebcamHandToCamera3D(rightLm, sharedWorldPerNorm, sharedBaseZ, scaleR, avgScale);
+          this.rightHand.applyWebcamLandmarks(ptsR, clampedDt, elapsed, {
+            mandalaOpacity: portalState === 'OPEN' ? 0.3 : 0,
             tipGlow: portalState === 'CHARGING' ? 1.0 : portalState === 'OPEN' ? 0.45 : 0.18,
             slingGlow: 0.35 + magicEnergy * 1.2,
           });
