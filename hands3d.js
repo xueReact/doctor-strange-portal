@@ -994,6 +994,12 @@
         );
         const qDownBase = new THREE.Quaternion().setFromRotationMatrix(mDownFP);
         const qDownTilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.03, -0.12, -0.08, 'YXZ'));
+        rightPos.set(0.052, -0.072 - pulse, -0.482);
+        rightQuat = qDownTilt.multiply(qDownBase);
+        rightCurls = { thumb: 0.35, index: 0.01, middle: 0.02, ring: 0.68, pinky: 0.74 };
+        rightSplay = 0.02;
+        rightTipGlow = 0.35;
+        rightThumbHook = true;
       } else if (this.skillPose === 'tiga') {
         // 迪迦奥特曼·哉佩利敖光线 3 阶段完整特摄动作还原！
         // 0.00~0.26s: 胸前交叉聚能 -> 0.26~0.54s: 双臂向左右猛展收集光能 -> 0.54s+: 右手竖直立掌 + 左手水平横托在右手腕下，标准直角 L 字型发射！
