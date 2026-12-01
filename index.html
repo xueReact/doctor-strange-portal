@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>奇异博士 · 悬戒任意门 3D 小游戏</title>
-  <link rel="stylesheet" href="styles.css?v=20261201b" />
+  <link rel="stylesheet" href="styles.css?v=20261201c" />
 </head>
 <body>
   <!-- Main 3D WebGL Viewport -->
@@ -25,6 +25,12 @@
       <span class="kk-char">上</span>
     </div>
     <div class="kk-sub">DEFY THE ODDS · 冠军意志 · ZMJJKK</div>
+  </div>
+
+  <!-- Lower-Center Stylized Skill Name Callout (Only Name + Refined Glow) -->
+  <div id="skill-callout">
+    <div class="sc-text" id="sc-text"></div>
+    <div class="sc-light-line"></div>
   </div>
 
   <!-- Minimal Floating Top HUD -->
@@ -126,7 +132,7 @@
             <div class="lib-card-top">
               <div class="lib-icon">✨</div>
               <div class="lib-title-wrap">
-                <div class="lib-title">迪迦光波 <span class="lib-tag two">双手</span></div>
+                <div class="lib-title">哉佩利敖射线！ <span class="lib-tag two">迪迦 · 双手</span></div>
               </div>
             </div>
             <div class="lib-desc"><b>手势做法：</b>双手五指并拢摊平，一手<b>竖直朝上</b>、另一手<b>水平横放</b>在腕前组成经典 <b>L 字型</b>，发射哉佩利敖光束！</div>
@@ -140,10 +146,10 @@
             <div class="lib-card-top">
               <div class="lib-icon">🔫</div>
               <div class="lib-title-wrap">
-                <div class="lib-title">手指打枪 <span class="lib-tag">单手</span></div>
+                <div class="lib-title">大人，时代变啦！Biubiu~ <span class="lib-tag">打枪 · 单手</span></div>
               </div>
             </div>
-            <div class="lib-desc"><b>手势做法：</b>单手比出<b>手枪状</b>——<b>大拇指竖起 + 食指笔直指前</b>，中指、无名指、小指全部握紧，连续发射 6 发曳光弹！</div>
+            <div class="lib-desc"><b>手势做法：</b>单手比出<b>手枪状</b>——<b>大拇指竖起 + 食指笔直指前</b>，中指、无名指、小指全部握紧，连续发射 8 发曳光弹！</div>
             <div class="lib-card-foot">
               <span class="kbd">按键 2</span>
               <button class="arcane-btn primary lib-demo-btn" data-demo-skill="gun">▶ 立即演示</button>
@@ -154,7 +160,7 @@
             <div class="lib-card-top">
               <div class="lib-icon">👍</div>
               <div class="lib-title-wrap">
-                <div class="lib-title">点赞攻击 <span class="lib-tag">单手</span></div>
+                <div class="lib-title">兄弟真棒！给你点个大赞！ <span class="lib-tag">点赞 · 单手</span></div>
               </div>
             </div>
             <div class="lib-desc"><b>手势做法：</b>单手四指紧握成拳，仅<b>大拇指笔直朝上点赞</b>，面前喷涌大片金色 👍 向前发起暴雨攻击！</div>
@@ -168,7 +174,7 @@
             <div class="lib-card-top">
               <div class="lib-icon">❌</div>
               <div class="lib-title-wrap">
-                <div class="lib-title">XX 攻击 <span class="lib-tag two">双手</span></div>
+                <div class="lib-title">不要再打啦，给你叉叉！ <span class="lib-tag two">红X · 双手</span></div>
               </div>
             </div>
             <div class="lib-desc"><b>手势做法：</b>双手仅伸出<b>食指</b>（其余手指收拢），将两根食指在胸前<b>交叉成 X 状</b>，斩出巨型猩红 X 能量波向前飞击！</div>
@@ -182,10 +188,10 @@
             <div class="lib-card-top">
               <div class="lib-icon">🤙</div>
               <div class="lib-title-wrap">
-                <div class="lib-title">666 攻击 <span class="lib-tag">单手</span> <span class="lib-tag two">双手强化</span></div>
+                <div class="lib-title">哈哈哈哈可以呀 666 呀！ <span class="lib-tag">单手</span> <span class="lib-tag two">双手强化</span></div>
               </div>
             </div>
-            <div class="lib-desc"><b>手势做法：</b>伸出<b>大拇指 + 小指</b>（中间三指握紧）比出 <b>6</b>；<b>单手</b>发射 666 弹幕，<b>双手同出</b>触发 3 倍超级 666 狂潮强化！</div>
+            <div class="lib-desc"><b>手势做法：</b>伸出<b>大拇指 + 小指</b>（中间三指握紧）比出 <b>6</b>；<b>单手</b>发射 666 弹幕，<b>双手同出</b>触发「双倍 666！这波操作太秀啦！」</div>
             <div class="lib-card-foot">
               <span><span class="kbd">5</span> 单手 / <span class="kbd">6</span> 双手</span>
               <span style="display:flex;gap:5px;">
@@ -199,7 +205,7 @@
             <div class="lib-card-top">
               <div class="lib-icon">💥</div>
               <div class="lib-title-wrap">
-                <div class="lib-title">钢铁侠掌心激光 <span class="lib-tag">单手</span></div>
+                <div class="lib-title">贾维斯，给我轰他丫的！ <span class="lib-tag">钢铁侠 · 单手</span></div>
               </div>
             </div>
             <div class="lib-desc"><b>手势做法：</b>（未开传送门时）<b>单手五指张开掌心朝前</b>稳稳对着镜头保持 0.4 秒，掌心聚能嗡鸣后发射蓝白冲击激光！</div>
@@ -213,7 +219,7 @@
             <div class="lib-card-top">
               <div class="lib-icon">🛡️</div>
               <div class="lib-title-wrap">
-                <div class="lib-title">双手能量护盾 <span class="lib-tag two">双手</span></div>
+                <div class="lib-title">想打我？绝对防御弹反！ <span class="lib-tag two">护盾 · 双手</span></div>
               </div>
             </div>
             <div class="lib-desc"><b>手势做法：</b><b>双手同时张开掌心朝前</b>并竖直稳举在胸前，前方展开六边形科技护盾，自动反弹格挡来袭的红色能量攻击！</div>
@@ -308,7 +314,7 @@
         'https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js',
         'https://unpkg.com/three@0.147.0/build/three.min.js',
       ];
-      const VER = '?v=20261201b';
+      const VER = '?v=20261201c';
       const APP_SCRIPTS = [
         'assets/GLTFLoader.js',
         'audio.js' + VER,

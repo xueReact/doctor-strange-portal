@@ -160,6 +160,8 @@
         portalControls: document.getElementById('portal-controls'),
         warpFlash: document.getElementById('warp-flash'),
         speedlines: document.getElementById('speedlines-overlay'),
+        skillCallout: document.getElementById('skill-callout'),
+        skillCalloutText: document.getElementById('sc-text'),
         camDot: document.getElementById('cam-dot'),
         camTitle: document.getElementById('cam-title'),
         gestureTag: document.getElementById('gesture-tag'),
@@ -247,8 +249,7 @@
       const fired = this.ultimateVFX.trigger(this.playerPos, this.yaw);
       if (fired) {
         this.handsRig.triggerKangkangPose(2.4);
-        this.gestureEngine?.lockActions(6500, '⚡ 康康「以下犯上」终极核爆');
-        this.showToast('⚡ 以下犯上！天裂奇点降临 — 终极毁灭冲击波即将引爆！');
+        this.gestureEngine?.lockActions(6500, '⚡ 以下犯上');
       }
     }
 
@@ -257,14 +258,14 @@
       if (this.ultimateVFX.active) return;
 
       const metaMap = {
-        tiga:       { dur: 2.45, lock: 2700, msg: '✨ 迪迦·哉佩利敖光波！交叉聚能 → L字高能发射！' },
-        gun:        { dur: 1.55, lock: 1800, msg: '🔫 战术手指打枪！八连发曳光弹 + 抛壳连射！' },
-        thumbsup:   { dur: 1.75, lock: 2000, msg: '👍 金色荣耀点赞暴雨攻击！' },
-        crossx:     { dur: 1.65, lock: 1900, msg: '❌ 双指交叉蓄电 → 8米猩红十字斩撕裂空间！' },
-        six:        { dur: 1.65, lock: 1900, msg: '🤙 666 熔金弹幕向前突击！' },
-        six_double: { dur: 2.15, lock: 2400, msg: '🤙🤙 双手觉醒·超级 666 狂潮暴走！！' },
-        repulsor:   { dur: 2.05, lock: 2300, msg: '💥 钢铁侠掌心弧反应堆充能 → 冲击激光发射！' },
-        shield:     { dur: 2.95, lock: 3200, msg: '🛡️ 双掌展开六边形神盾！正在格挡反震来袭攻击！' },
+        tiga:       { dur: 2.45, lock: 2700, name: '哉佩利敖射线！' },
+        gun:        { dur: 1.55, lock: 1800, name: '大人，时代变啦！Biubiu~' },
+        thumbsup:   { dur: 1.75, lock: 2000, name: '兄弟真棒！给你点个大赞！' },
+        crossx:     { dur: 1.65, lock: 1900, name: '不要再打啦，给你叉叉！' },
+        six:        { dur: 1.65, lock: 1900, name: '哈哈哈哈可以呀 666 呀！' },
+        six_double: { dur: 2.15, lock: 2400, name: '双倍 666！这波操作太秀啦！' },
+        repulsor:   { dur: 2.05, lock: 2300, name: '贾维斯，给我轰他丫的！' },
+        shield:     { dur: 2.95, lock: 3200, name: '想打我？绝对防御弹反！' },
       };
       const meta = metaMap[skillId];
       if (!meta) return;
@@ -272,9 +273,19 @@
       const fired = this.skillsVFX.trigger(skillId, this.playerPos, this.yaw, this.pitch);
       if (fired) {
         this.handsRig.triggerSkillPose(skillId, meta.dur);
-        this.gestureEngine?.lockActions(meta.lock, meta.msg);
-        this.showToast(meta.msg);
+        this.gestureEngine?.lockActions(meta.lock, meta.name);
+        this.showSkillCallout(meta.name, skillId);
       }
+    }
+
+    showSkillCallout(title, skillId) {
+      const el = this.ui.skillCallout;
+      const txt = this.ui.skillCalloutText;
+      if (!el || !txt) return;
+      txt.textContent = title;
+      el.className = `theme-${skillId}`;
+      void el.offsetWidth; // trigger smooth replay
+      el.classList.add('active');
     }
 
     toggleGestureLibrary(forceOpen) {
