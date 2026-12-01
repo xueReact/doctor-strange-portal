@@ -209,7 +209,7 @@
     namaste:    { hold: 0.28, lock: 2550, label: '🙏 功德 +999，佛祖原谅你！' },
     spiritbomb: { hold: 0.30, lock: 3150, label: '🙌 元气弹 · 借我点赞！' },
     kamehameha: { hold: 0.28, lock: 2850, label: '👐 龟——派——气——功！' },
-    elbow:      { hold: 0.24, lock: 2150, label: '❄️ 黑龙江省重肘出击！' },
+    elbow:      { hold: 0.24, lock: 3700, label: '❄️ 黑龙江省重肘出击！' },
     tiga:       { hold: 0.25, lock: 2750, label: '✨ 哉佩利敖射线！' },
     six_double: { hold: 0.24, lock: 2450, label: '🤙🤙 双倍 666！这波操作太秀啦！' },
     shield:     { hold: 0.28, lock: 3250, label: '🛡️ 想打我？绝对防御弹反！' },

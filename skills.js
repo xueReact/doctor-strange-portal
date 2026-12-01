@@ -219,6 +219,55 @@
     });
   }
 
+  // Swirling High-Speed Tornado Cyclone Shader (for 《生死狙击》-style 3rd-person spinning Elbow Ultimate!)
+  function createCycloneVortexShader() {
+    return new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: { value: 0 },
+        uAlpha: { value: 0 },
+        uSpin: { value: 0 },
+      },
+      vertexShader: `
+        uniform float uTime;
+        uniform float uSpin;
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          vec3 p = position;
+          float twist = uv.y * 5.2 + uSpin * 0.4;
+          float wobble = sin(uv.y * 14.0 - uTime * 28.0) * 0.08 * uv.y;
+          float c = cos(twist);
+          float s = sin(twist);
+          vec2 xz = vec2(p.x * c - p.z * s, p.x * s + p.z * c) * (1.0 + wobble);
+          p.x = xz.x;
+          p.z = xz.y;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform float uAlpha;
+        varying vec2 vUv;
+        void main() {
+          if (uAlpha < 0.01) discard;
+          float ribbon1 = pow(sin(vUv.x * 25.1327 + vUv.y * 16.0 - uTime * 34.0) * 0.5 + 0.5, 2.4);
+          float ribbon2 = pow(sin(vUv.x * 50.2655 - vUv.y * 22.0 - uTime * 48.0) * 0.5 + 0.5, 3.0);
+          float vFade = smoothstep(0.0, 0.14, vUv.y) * (1.0 - smoothstep(0.76, 1.0, vUv.y));
+          vec3 ice = vec3(0.24, 0.85, 1.0);
+          vec3 white = vec3(0.95, 0.99, 1.0);
+          vec3 gold = vec3(1.0, 0.78, 0.28);
+          vec3 col = ice * (0.45 + ribbon1 * 1.35) + white * ribbon2 * 1.45 + gold * pow(ribbon1 * ribbon2, 1.5) * 1.2;
+          float alpha = clamp((0.18 + ribbon1 * 0.75 + ribbon2 * 0.65) * vFade * uAlpha, 0.0, 0.96);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+    });
+  }
+
   class SkillsVFXEngine {
     constructor(audio) {
       this.audio = audio;
@@ -230,6 +279,12 @@
       this.shakeIntensity = 0;
       this.fovOffset = 0;        // dynamic FOV compression/punch!
       this.speedlineAlpha = 0;   // anime/esports radial speedlines!
+      this.cameraOverride = {
+        active: false,
+        pos: new THREE.Vector3(),
+        lookAt: new THREE.Vector3(),
+        roll: 0,
+      };
 
       this.origin = new THREE.Vector3();
       this.forward = new THREE.Vector3(0, 0, -1);
@@ -804,54 +859,199 @@
       this.group.add(this.spiritGroup);
     }
 
-    // 14) Heilongjiang Frost Elbow Strike: Sweeping Blizzard Ice-Crescent Arc + 3 Frost Shock Rings!
+    // 14) 《生死狙击》3rd-Person Madly Spinning Silhouette Cyclone + 44 Varied-Size Orbiting 「肘击！」 + Climax Mega Blast!
     _buildElbowRig() {
       this.elbowGroup = new THREE.Group();
       this.elbowGroup.visible = false;
 
-      // Sweeping horizontal icy-blue shockwave crescent
-      this.elbowArcMat = new THREE.MeshBasicMaterial({
-        color: 0xaef6ff,
+      // 1) Blurred High-Speed Spinning Energy Silhouette Avatar + 3 Motion-Blur Ghost Clones (no clear face needed!)
+      this.elbowAvatar = new THREE.Group();
+      this.elbowAvatarMats = [];
+
+      const headGeo = new THREE.SphereGeometry(0.19, 12, 10);
+      const torsoGeo = new THREE.CylinderGeometry(0.24, 0.16, 0.78, 10);
+      const legGeo = new THREE.CylinderGeometry(0.085, 0.065, 0.74, 8);
+      const upperArmGeo = new THREE.CylinderGeometry(0.075, 0.068, 0.44, 8);
+      const foreArmGeo = new THREE.CylinderGeometry(0.068, 0.055, 0.36, 8);
+
+      const ghostConfigs = [
+        { angle: 0.0, opacity: 0.92, color: 0x0e2a45, additive: false },
+        { angle: -0.44, opacity: 0.62, color: 0x3ce8ff, additive: true },
+        { angle: -0.96, opacity: 0.38, color: 0x80f4ff, additive: true },
+        { angle: -1.58, opacity: 0.22, color: 0xffc848, additive: true },
+      ];
+
+      ghostConfigs.forEach((cfg) => {
+        const clone = new THREE.Group();
+        clone.rotation.y = cfg.angle;
+        const mat = new THREE.MeshBasicMaterial({
+          color: cfg.color,
+          transparent: true,
+          opacity: cfg.opacity,
+          blending: cfg.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+          depthWrite: !cfg.additive,
+        });
+        this.elbowAvatarMats.push({ mat, baseOpacity: cfg.opacity });
+
+        const head = new THREE.Mesh(headGeo, mat);
+        head.position.set(0, 1.56, 0);
+        const torso = new THREE.Mesh(torsoGeo, mat);
+        torso.position.set(0, 1.04, 0);
+        const legL = new THREE.Mesh(legGeo, mat);
+        legL.position.set(-0.14, 0.38, 0.05);
+        legL.rotation.z = 0.1;
+        const legR = new THREE.Mesh(legGeo, mat);
+        legR.position.set(0.14, 0.38, -0.05);
+        legR.rotation.z = -0.1;
+
+        // Aggressive bent horizontal ELBOW-STRIKE stance (both elbows flared wide for tornado smash!)
+        const armL = new THREE.Mesh(upperArmGeo, mat);
+        armL.position.set(-0.38, 1.24, 0.04);
+        armL.rotation.z = Math.PI * 0.48;
+        const foreL = new THREE.Mesh(foreArmGeo, mat);
+        foreL.position.set(-0.36, 1.24, -0.22);
+        foreL.rotation.x = Math.PI * 0.48;
+        foreL.rotation.z = -0.45;
+
+        const armR = new THREE.Mesh(upperArmGeo, mat);
+        armR.position.set(0.38, 1.28, -0.04);
+        armR.rotation.z = -Math.PI * 0.48;
+        const foreR = new THREE.Mesh(foreArmGeo, mat);
+        foreR.position.set(0.36, 1.28, 0.22);
+        foreR.rotation.x = -Math.PI * 0.48;
+        foreR.rotation.z = 0.45;
+
+        clone.add(head, torso, legL, legR, armL, foreL, armR, foreR);
+        this.elbowAvatar.add(clone);
+      });
+
+      // Glowing blurred energy core aura around the silhouette so it reads as pure kinetic speed!
+      this.elbowCoreAuraMat = new THREE.MeshBasicMaterial({
+        color: 0x5aeaff,
+        transparent: true,
+        opacity: 0.42,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const auraMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.35, 1.78, 16, 1, true), this.elbowCoreAuraMat);
+      auraMesh.position.y = 0.94;
+      this.elbowAvatar.add(auraMesh);
+      this.elbowGroup.add(this.elbowAvatar);
+
+      // 2) Custom GLSL Swirling Vortex Tornado Cylinder around the spinning figure!
+      const vortexGeo = new THREE.CylinderGeometry(2.75, 0.72, 3.8, 28, 16, true);
+      vortexGeo.translate(0, 1.9, 0);
+      this.elbowVortexMat = createCycloneVortexShader();
+      this.elbowVortex = new THREE.Mesh(vortexGeo, this.elbowVortexMat);
+      this.elbowGroup.add(this.elbowVortex);
+
+      // 3) 5 Stacked High-Speed Tilted Slash-Blade Halo Rings (classic 《生死狙击》 weapon ultimate vibe!)
+      this.elbowSlashRings = [];
+      for (let i = 0; i < 5; i++) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: i % 3 === 0 ? 0xffffff : i % 3 === 1 ? 0x4ae8ff : 0xffcc44,
+          transparent: true,
+          opacity: 0,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const rIn = 1.05 + i * 0.42;
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(rIn, rIn + 0.36 + (i % 2) * 0.14, 36, 1, 0, Math.PI * 1.45),
+          mat
+        );
+        ring.position.y = 0.45 + i * 0.44;
+        ring.rotation.x = Math.PI * 0.5 + (i % 2 === 0 ? 0.22 : -0.22);
+        this.elbowGroup.add(ring);
+        this.elbowSlashRings.push({ mesh: ring, mat, baseY: 0.45 + i * 0.44, speed: (i % 2 === 0 ? 1 : -1) * (10 + i * 3.5) });
+      }
+
+      // 4) 44 Varied-Size 「肘击！」 Orbiting Text Sprites whipping around the spinning circle!
+      const wordTexes = [
+        createEmojiSpriteTexture('肘击！', 'rgba(55,225,255,0.98)', '#ffffff', '#1ebeff', 88),
+        createEmojiSpriteTexture('肘击！', 'rgba(255,195,40,0.98)', '#fffef0', '#ff8800', 92),
+        createEmojiSpriteTexture('肘击！', 'rgba(255,55,95,0.98)', '#ffffff', '#ff2455', 86),
+        createEmojiSpriteTexture('肘击！', 'rgba(130,245,255,0.98)', '#ffffff', '#0077ff', 90),
+      ];
+      this.elbowOrbitWords = [];
+      for (let i = 0; i < 44; i++) {
+        const tex = wordTexes[i % wordTexes.length];
+        const sp = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: tex,
+            transparent: true,
+            opacity: 0,
+            depthWrite: false,
+          })
+        );
+        this.elbowGroup.add(sp);
+        // Widely varied sizes (tiny 0.65m inner sparks up to giant 2.95m outer billboards!)
+        const tier = i % 3; // 0=small, 1=medium, 2=huge
+        const baseScale = tier === 0 ? 0.68 + Math.random() * 0.38 : tier === 1 ? 1.25 + Math.random() * 0.55 : 2.05 + Math.random() * 0.95;
+        const radius = 1.25 + (i / 44) * 3.85 + (Math.random() - 0.5) * 0.55;
+        const baseY = 0.35 + Math.random() * 3.25;
+        const angle = (i / 44) * Math.PI * 6 + Math.random() * 0.6;
+        const speedMult = 0.85 + Math.random() * 1.15;
+        this.elbowOrbitWords.push({
+          sprite: sp,
+          radius,
+          baseY,
+          angle,
+          speedMult,
+          baseScale,
+          bobPhase: Math.random() * Math.PI * 2,
+          outDir: new THREE.Vector3(),
+        });
+      }
+
+      // 5) Climax Ultimate Detonation Rigs (36m Frost Dome + 65m Sky Pillar + 4 Expanding Ground Shockwaves!)
+      this.elbowBlastDomeMat = new THREE.MeshBasicMaterial({
+        color: 0x62e8ff,
         transparent: true,
         opacity: 0,
         side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
-      const arcGeo = new THREE.RingGeometry(1.1, 3.1, 32, 1, -Math.PI * 0.42, Math.PI * 0.84);
-      this.elbowArc = new THREE.Mesh(arcGeo, this.elbowArcMat);
-      this.elbowArc.rotation.x = Math.PI * 0.46;
-      this.elbowGroup.add(this.elbowArc);
+      this.elbowBlastDome = new THREE.Mesh(new THREE.SphereGeometry(1.0, 28, 18), this.elbowBlastDomeMat);
+      this.elbowBlastDome.position.y = 0.8;
+      this.elbowGroup.add(this.elbowBlastDome);
 
-      // Heavy frozen impact star flare at smash epicenter
-      this.elbowFlash = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: createEmojiSpriteTexture('✴', 'rgba(130,240,255,0.98)', '#ffffff', '#1a9bff', 148),
-          transparent: true,
-          opacity: 0,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        })
-      );
-      this.elbowFlash.scale.setScalar(4.2);
-      this.elbowGroup.add(this.elbowFlash);
+      this.elbowSkyPillarMat = new THREE.MeshBasicMaterial({
+        color: 0xdcfaff,
+        transparent: true,
+        opacity: 0,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const pillarGeo = new THREE.CylinderGeometry(1.8, 3.4, 68, 20, 1, true);
+      pillarGeo.translate(0, 34, 0);
+      this.elbowSkyPillar = new THREE.Mesh(pillarGeo, this.elbowSkyPillarMat);
+      this.elbowGroup.add(this.elbowSkyPillar);
 
-      // 3 shattering frost pressure rings rocketing forward
-      this.elbowRings = [];
-      for (let i = 0; i < 3; i++) {
+      this.elbowGroundRings = [];
+      for (let i = 0; i < 4; i++) {
         const mat = new THREE.MeshBasicMaterial({
-          color: i === 0 ? 0xffffff : i === 1 ? 0x80efff : 0x269eff,
+          color: i === 0 ? 0xffffff : i === 1 ? 0x6ef2ff : i === 2 ? 0xffcc44 : 0x1c88ff,
           transparent: true,
           opacity: 0,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         });
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1 + i * 0.65, 0.11 - i * 0.02, 8, 36), mat);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.14 - i * 0.02, 10, 48), mat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.25 + i * 0.35;
         this.elbowGroup.add(ring);
-        this.elbowRings.push(ring);
+        this.elbowGroundRings.push({ mesh: ring, mat });
       }
 
       this.elbowSmashed = false;
+      this.elbowSpinAngle = 0;
+      this.elbowAnchor = new THREE.Vector3();
+      this.elbowStartYaw = 0;
+      this.elbowStartPitch = 0;
       this.group.add(this.elbowGroup);
     }
 
@@ -1096,13 +1296,24 @@
         this.skillLight.color.setHex(0x28a8ff);
         this.audio?.playKamehameha?.();
       } else if (skillId === 'elbow') {
-        this.skillDuration = 1.95;
+        this.skillDuration = 3.45;
         this.elbowGroup.visible = true;
         this.elbowSmashed = false;
-        this.elbowGroup.position.copy(this.origin).addScaledVector(this.forward, 1.3);
-        this.elbowGroup.quaternion.copy(qAim);
-        this.elbowGroup.scale.setScalar(0.15);
-        this.skillLight.color.setHex(0x7beeff);
+        this.elbowSpinAngle = 0;
+        this.elbowAnchor.set(playerPos.x, 0, playerPos.z);
+        this.elbowStartYaw = yaw;
+        this.elbowStartPitch = pitch;
+        this.elbowGroup.position.copy(this.elbowAnchor);
+        this.elbowGroup.rotation.set(0, 0, 0);
+        this.elbowGroup.scale.setScalar(1);
+        this.elbowBlastDome.scale.setScalar(1);
+        this.elbowBlastDomeMat.opacity = 0;
+        this.elbowSkyPillar.scale.set(1, 1, 1);
+        this.elbowSkyPillarMat.opacity = 0;
+        this.elbowGroundRings.forEach((r) => { r.mesh.scale.setScalar(1); r.mat.opacity = 0; });
+        this.elbowSlashRings.forEach((r) => { r.mesh.scale.setScalar(1); r.mat.opacity = 0; });
+        this.cameraOverride.active = true;
+        this.skillLight.color.setHex(0x52e8ff);
         this.audio?.playHeilongjiangElbow?.();
       }
 
@@ -1576,68 +1787,174 @@
           }
         }
 
-        // --- HEILONGJIANG FROST ELBOW STRIKE (0..0.28s windup -> 0.28s+ seismic blizzard smash!) ---
+        // --- 《生死狙击》3RD-PERSON SPINNING CYCLONE + ORBITING 「肘击！」 + CLIMAX ULTIMATE DETONATION! ---
         if (this.activeSkill === 'elbow') {
-          if (t < 0.28) {
-            const cp = t / 0.28;
-            this.fovOffset = -cp * 9.5;
-            this.elbowGroup.position.copy(playerPos).addScaledVector(liveFwd, 1.4).addScaledVector(liveUp, -0.04);
-            this.elbowGroup.quaternion.copy(qAim);
-            this.elbowGroup.scale.setScalar(0.15 + cp * 0.2);
-            this.elbowArcMat.opacity = cp * 0.35;
-            this.elbowFlash.material.opacity = cp * 0.45;
-            this.elbowRings.forEach((r) => (r.material.opacity = 0));
-            this.skillLight.position.copy(this.elbowGroup.position);
-            this.skillLight.intensity = 8 * cp;
+          const anchor = this.elbowAnchor;
+          this.elbowGroup.position.copy(anchor);
+          this.elbowVortexMat.uniforms.uTime.value = elapsed;
+
+          const spinEnd = 2.25;
+          const returnStart = 3.02;
+
+          // First-person eye start/end reference for seamless pull-out & return
+          const fpPos = playerPos;
+          const fpLook = playerPos.clone().addScaledVector(liveFwd, 6.0);
+          const centerLook = new THREE.Vector3(anchor.x, 1.32, anchor.z);
+
+          if (t < spinEnd) {
+            // PHASE 1 & 2: Pull into 3rd-person orbit + figure spins WILDLY faster & faster!
+            const pullP = Math.min(1, t / 0.32);
+            const pullEase = 1 - Math.pow(1 - pullP, 3);
+            const spinP = t / spinEnd;
+
+            // Ramp spin velocity from 14 -> 56 rad/s (total blurred cyclone!)
+            const spinSpeed = 14 + Math.pow(spinP, 1.45) * 44;
+            this.elbowSpinAngle += spinSpeed * clampedDt;
+            this.elbowAvatar.visible = true;
+            this.elbowAvatar.rotation.y = this.elbowSpinAngle;
+            this.elbowAvatar.position.y = Math.sin(elapsed * 22) * 0.06 + spinP * 0.25;
+            this.elbowAvatarMats.forEach((m) => (m.mat.opacity = m.baseOpacity * pullEase));
+            this.elbowCoreAuraMat.opacity = (0.3 + spinP * 0.55) * pullEase;
+
+            // Swirling GLSL vortex funnel
+            this.elbowVortexMat.uniforms.uSpin.value = this.elbowSpinAngle;
+            this.elbowVortexMat.uniforms.uAlpha.value = Math.min(1, pullEase * (0.45 + spinP * 0.65));
+            const vScale = 0.72 + spinP * 0.65;
+            this.elbowVortex.scale.set(vScale, 0.85 + spinP * 0.45, vScale);
+
+            // 5 tilted high-speed slash rings whipping around the spinning figure
+            this.elbowSlashRings.forEach((r, idx) => {
+              r.mesh.rotation.z = this.elbowSpinAngle * (idx % 2 === 0 ? 0.55 : -0.62) + idx;
+              r.mesh.scale.setScalar(0.75 + spinP * 0.65);
+              r.mat.opacity = (0.45 + spinP * 0.5) * pullEase;
+            });
+
+            // 44 Varied-Size 「肘击！」 Orbiting in concentric rings around the spinning figure!
+            this.elbowOrbitWords.forEach((w, idx) => {
+              const curAngle = w.angle + this.elbowSpinAngle * 0.26 * w.speedMult;
+              const rad = w.radius * (0.55 + pullEase * 0.45 + spinP * 0.32);
+              const wy = w.baseY + Math.sin(elapsed * 6.5 + w.bobPhase) * 0.28 + spinP * 0.35;
+              w.sprite.position.set(Math.cos(curAngle) * rad, wy, Math.sin(curAngle) * rad);
+              const pop = 1.0 + Math.sin(elapsed * 16 + idx) * 0.14;
+              w.sprite.scale.setScalar(w.baseScale * (0.55 + spinP * 0.65) * pop);
+              w.sprite.material.opacity = Math.min(1, pullEase * (0.75 + spinP * 0.25));
+            });
+
+            // Dynamic 3rd-person heroic orbital camera!
+            const orbitAngle = this.elbowStartYaw + spinP * 3.35; // ~192° sweeping heroic orbit!
+            const camDist = 6.4 - spinP * 1.15;
+            const camHeight = 2.35 + Math.sin(spinP * Math.PI) * 0.85;
+            const tpPos = new THREE.Vector3(
+              anchor.x + Math.sin(orbitAngle) * camDist,
+              camHeight,
+              anchor.z + Math.cos(orbitAngle) * camDist
+            );
+
+            this.cameraOverride.active = true;
+            this.cameraOverride.pos.lerpVectors(fpPos, tpPos, pullEase);
+            this.cameraOverride.lookAt.lerpVectors(fpLook, centerLook, pullEase);
+            this.cameraOverride.roll = Math.sin(spinP * Math.PI) * 0.11 * pullEase;
+
+            this.fovOffset = spinP > 0.72 ? -((spinP - 0.72) / 0.28) * 11.0 : pullEase * 4.0;
+            this.speedlineAlpha = (0.35 + spinP * 0.55) * pullEase;
+            this.shakeIntensity = Math.max(this.shakeIntensity, 0.12 + spinP * 0.45);
+            this.skillLight.position.set(anchor.x, 2.2, anchor.z);
+            this.skillLight.intensity = 10 + spinP * 22;
           } else {
+            // PHASE 3: CLIMAX ULTIMATE ELBOW DETONATION (t = 2.25 .. 3.45s) -> SMOOTH RETURN TO 1ST PERSON!
             if (!this.elbowSmashed) {
               this.elbowSmashed = true;
-              this.shakeIntensity = 1.25;
-              this.fovOffset = 15.0;
-              this.forward.copy(liveFwd);
-              this.right.copy(liveRight);
-              this.up.copy(liveUp);
-              const smashOrigin = playerPos.clone().addScaledVector(liveFwd, 1.35).addScaledVector(liveUp, -0.04);
-              this.elbowGroup.position.copy(smashOrigin);
-              this.elbowGroup.quaternion.copy(qAim);
-              this._spawnMemeBarrage(
-                [this.memeTextures.frostFlake, this.memeTextures.frostCube, this.memeTextures.elbowWord, this.memeTextures.frostFlake],
-                46,
-                {
-                  spread: 7.4,
-                  speedMin: 20,
-                  speedRange: 22,
-                  gravity: -6.5,
-                  scaleMin: 0.75,
-                  scaleRange: 0.92,
-                  lifeMin: 1.1,
-                  lifeRange: 0.65,
-                  originPos: smashOrigin,
-                }
-              );
+              this.shakeIntensity = 1.55;
+              this.fovOffset = 18.0;
+
+              // Trigger Sakuga negative impact frame & blinding blast flash!
+              const sakuga = document.getElementById('sakuga-impact');
+              const flash = document.getElementById('explosion-flash');
+              if (sakuga) {
+                sakuga.style.opacity = '0.9';
+                setTimeout(() => { sakuga.style.opacity = '0'; }, 78);
+              }
+              if (flash) {
+                flash.style.opacity = '0.88';
+                setTimeout(() => { flash.style.opacity = '0'; }, 240);
+              }
+
+              // Launch all 44 「肘击！」 words radially outward in 360°!
+              this.elbowOrbitWords.forEach((w) => {
+                w.outDir.copy(w.sprite.position);
+                w.outDir.y = Math.max(0.15, w.outDir.y * 0.35);
+                if (w.outDir.lengthSq() < 0.01) w.outDir.set(1, 0.2, 0);
+                w.outDir.normalize();
+              });
             }
-            const st = t - 0.28;
-            const sp = st / (this.skillDuration - 0.28);
-            const fade = 1.0 - smoothstepJS(0.45, 1.0, sp);
-            this.elbowGroup.position.addScaledVector(this.forward, 24 * clampedDt);
-            const grow = Math.min(2.6, 0.55 + st * 4.5);
-            this.elbowGroup.scale.setScalar(grow);
-            this.elbowArc.rotation.z = -0.8 + st * 7.5;
-            this.elbowArcMat.opacity = fade * 0.96;
-            this.elbowFlash.material.opacity = Math.max(0, (1 - st * 4.2)) * 0.98;
-            this.elbowRings.forEach((r, idx) => {
-              r.position.z = -st * (8 + idx * 5);
-              r.scale.setScalar(0.8 + st * (2.2 + idx * 0.9));
-              r.material.opacity = fade * 0.92;
+
+            const bt = t - spinEnd;
+            const bp = bt / (this.skillDuration - spinEnd);
+            const fade = 1.0 - smoothstepJS(0.32, 1.0, bp);
+
+            // Fade out tornado & silhouette after climax release
+            this.elbowVortexMat.uniforms.uAlpha.value = Math.max(0, (1 - bt * 4.0) * 0.9);
+            this.elbowAvatarMats.forEach((m) => (m.mat.opacity = m.baseOpacity * (1 - smoothstepJS(0.45, 0.85, bp))));
+            this.elbowCoreAuraMat.opacity = Math.max(0, 0.85 * fade);
+            this.elbowSlashRings.forEach((r) => {
+              r.mesh.scale.addScalar(clampedDt * 18);
+              r.mat.opacity = Math.max(0, fade * 0.85);
             });
-            this.speedlineAlpha = 0.92 * fade;
-            this.skillLight.position.copy(this.elbowGroup.position);
-            this.skillLight.intensity = 28 * fade;
+
+            // 44 「肘击！」 explode radially outward across the entire world!
+            this.elbowOrbitWords.forEach((w) => {
+              w.sprite.position.addScaledVector(w.outDir, (18 + w.speedMult * 12) * clampedDt);
+              w.sprite.scale.setScalar(w.baseScale * (1.25 + bt * 1.4));
+              w.sprite.material.opacity = fade;
+            });
+
+            // Colossal 36m expanding frost dome + 65m sky pillar + 4 ground shockwave rings!
+            const domeR = 1.6 + Math.pow(bp, 0.45) * 34.0;
+            this.elbowBlastDome.scale.setScalar(domeR);
+            this.elbowBlastDomeMat.opacity = fade * 0.56;
+
+            const pillarR = (1.0 + Math.sin(bp * Math.PI) * 1.8) * fade;
+            this.elbowSkyPillar.scale.set(Math.max(0.05, pillarR), 1, Math.max(0.05, pillarR));
+            this.elbowSkyPillarMat.opacity = fade * 0.92;
+
+            this.elbowGroundRings.forEach((r, idx) => {
+              const rScale = 1.2 + Math.pow(bp, 0.52) * (24 + idx * 7);
+              r.mesh.scale.setScalar(rScale);
+              r.mat.opacity = fade * 0.95;
+            });
+
+            // Dramatic recoil pullback then silky glide back into 1st-person eye!
+            const finalOrbit = this.elbowStartYaw + 3.35 + bt * 0.35;
+            const recoilDist = 5.25 + Math.min(1, bt * 3.8) * 4.8;
+            const blastCamPos = new THREE.Vector3(
+              anchor.x + Math.sin(finalOrbit) * recoilDist,
+              2.65 + Math.min(1, bt * 3.0) * 1.4,
+              anchor.z + Math.cos(finalOrbit) * recoilDist
+            );
+
+            if (t < returnStart) {
+              this.cameraOverride.active = true;
+              this.cameraOverride.pos.copy(blastCamPos);
+              this.cameraOverride.lookAt.copy(centerLook);
+              this.cameraOverride.roll = (1 - Math.min(1, bt * 2.5)) * 0.14;
+            } else {
+              const rp = Math.min(1, (t - returnStart) / (this.skillDuration - returnStart));
+              const rEase = rp * rp * (3 - 2 * rp);
+              this.cameraOverride.active = true;
+              this.cameraOverride.pos.lerpVectors(blastCamPos, fpPos, rEase);
+              this.cameraOverride.lookAt.lerpVectors(centerLook, fpLook, rEase);
+              this.cameraOverride.roll = 0;
+            }
+
+            this.speedlineAlpha = 0.95 * fade;
+            this.skillLight.position.set(anchor.x, 3.5, anchor.z);
+            this.skillLight.intensity = 45 * fade;
           }
         }
 
         if (t >= this.skillDuration) {
           this.activeSkill = null;
+          this.cameraOverride.active = false;
           this.beamGroup.visible = false;
           this.crossGroup.visible = false;
           this.shieldGroup.visible = false;
@@ -1648,7 +1965,6 @@
           this.shushGroup.visible = false;
           this.spiritGroup.visible = false;
           this.elbowGroup.visible = false;
-          this.elbowRings.forEach((r) => { r.position.set(0, 0, 0); r.scale.setScalar(1); });
           this.spiritRing1.rotation.set(0, 0, 0);
           this.skillLight.intensity = 0;
         }

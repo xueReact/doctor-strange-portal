@@ -287,7 +287,7 @@
         shush:      { dur: 2.05, lock: 2250, name: '全员闭嘴，听我指挥！' },
         spiritbomb: { dur: 2.95, lock: 3150, name: '元气弹 · 把大家的点赞借给我！' },
         kamehameha: { dur: 2.65, lock: 2850, name: '龟——派——气——功！' },
-        elbow:      { dur: 1.95, lock: 2150, name: '黑龙江省重肘出击！' },
+        elbow:      { dur: 3.45, lock: 3700, name: '黑龙江省重肘出击！' },
       };
       const meta = metaMap[skillId];
       if (!meta) return;
@@ -1091,10 +1091,24 @@
         chargeProgress: this.chargeProgress,
       });
 
-      // Update current world animation, KangKang Ultimate VFX & 7 Combat Skill VFX
+      // Update current world animation, KangKang Ultimate VFX & Combat Skill VFX
       this.currentWorld.update(dt, elapsed);
       this.ultimateVFX.update(dt, elapsed);
       this.skillsVFX.update(dt, elapsed, this.playerPos, this.yaw, this.pitch);
+
+      // Seamless 3rd-person cinematic camera override (e.g. 《生死狙击》-style spinning Elbow Ultimate!)
+      const camOv = this.skillsVFX.cameraOverride;
+      if (camOv && camOv.active) {
+        this.handsRig.group.visible = false;
+        const sh = Math.min(2.4, this.skillsVFX.shakeIntensity * this.skillsVFX.shakeIntensity);
+        const ox = sh > 0.01 ? (Math.random() - 0.5) * 0.28 * sh : 0;
+        const oy = sh > 0.01 ? (Math.random() - 0.5) * 0.28 * sh : 0;
+        this.camera.position.set(camOv.pos.x + ox, camOv.pos.y + oy, camOv.pos.z);
+        this.camera.lookAt(camOv.lookAt);
+        if (camOv.roll) this.camera.rotateZ(camOv.roll);
+      } else {
+        this.handsRig.group.visible = true;
+      }
 
       // Determine portal VFX target open scale
       let targetOpen = 0;

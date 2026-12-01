@@ -946,71 +946,114 @@
       n.stop(tFire + 1.85);
     }
 
-    // 17) Heilongjiang Frost Elbow Strike: Blizzard windup -> seismic heavy impact + shattering ice crack!
+    // 17) 《生死狙击》-style 3rd-Person Spinning Cyclone Elbow Ultimate (0..2.25s accelerating tornado -> 2.25s cataclysmic blast!)
     playHeilongjiangElbow() {
       if (!this.initialized || !this.ctx || this.muted) return;
       const now = this.ctx.currentTime;
 
-      // 0..0.28s howling arctic windup whoosh
-      const wind = this.ctx.createBufferSource();
-      wind.buffer = this._createNoiseBuffer(0.35);
-      const wbp = this.ctx.createBiquadFilter();
-      wbp.type = 'bandpass';
-      wbp.Q.value = 2.0;
-      wbp.frequency.setValueAtTime(420, now);
-      wbp.frequency.exponentialRampToValueAtTime(2400, now + 0.27);
-      const wg = this.ctx.createGain();
-      wg.gain.setValueAtTime(0.001, now);
-      wg.gain.linearRampToValueAtTime(0.28, now + 0.24);
-      wg.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
-      wind.connect(wbp);
-      wbp.connect(wg);
-      wg.connect(this.master);
-      wind.start(now);
-      wind.stop(now + 0.32);
+      // 1) Heroic ultimate activation chime + camera pull-back whoosh (t=0)
+      [523.25, 783.99, 1046.5].forEach((f, idx) => {
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(f, now + idx * 0.03);
+        g.gain.setValueAtTime(0.001, now + idx * 0.03);
+        g.gain.linearRampToValueAtTime(0.14, now + idx * 0.03 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        o.connect(g);
+        g.connect(this.master);
+        o.start(now + idx * 0.03);
+        o.stop(now + 0.48);
+      });
 
-      // 0.28s Heavy seismic elbow smash sub-bass punch!
-      const tHit = now + 0.28;
-      const sub = this.ctx.createOscillator();
-      const sg = this.ctx.createGain();
-      sub.type = 'sine';
-      sub.frequency.setValueAtTime(175, tHit);
-      sub.frequency.exponentialRampToValueAtTime(24, tHit + 0.65);
-      sg.gain.setValueAtTime(0.85, tHit);
-      sg.gain.exponentialRampToValueAtTime(0.001, tHit + 0.72);
-      sub.connect(sg);
-      sg.connect(this.master);
-      sub.start(tHit);
-      sub.stop(tHit + 0.75);
+      // 2) Rising turbine cyclone roar (0.10 .. 2.24s)
+      const turb = this.ctx.createOscillator();
+      const tg = this.ctx.createGain();
+      turb.type = 'sawtooth';
+      turb.frequency.setValueAtTime(95, now + 0.08);
+      turb.frequency.exponentialRampToValueAtTime(880, now + 2.22);
+      const tlp = this.ctx.createBiquadFilter();
+      tlp.type = 'bandpass';
+      tlp.Q.value = 2.4;
+      tlp.frequency.setValueAtTime(320, now + 0.08);
+      tlp.frequency.exponentialRampToValueAtTime(2400, now + 2.22);
+      tg.gain.setValueAtTime(0.001, now + 0.08);
+      tg.gain.linearRampToValueAtTime(0.24, now + 1.95);
+      tg.gain.exponentialRampToValueAtTime(0.001, now + 2.26);
+      turb.connect(tlp);
+      tlp.connect(tg);
+      tg.connect(this.master);
+      turb.start(now + 0.08);
+      turb.stop(now + 2.28);
 
-      // Explosive ice-shatter crack + frozen shards chime!
-      const crack = this.ctx.createBufferSource();
-      crack.buffer = this._createNoiseBuffer(0.55);
-      const hp = this.ctx.createBiquadFilter();
-      hp.type = 'highpass';
-      hp.frequency.value = 1400;
-      const cg = this.ctx.createGain();
-      cg.gain.setValueAtTime(0.62, tHit);
-      cg.gain.exponentialRampToValueAtTime(0.001, tHit + 0.45);
-      crack.connect(hp);
-      hp.connect(cg);
-      cg.connect(this.master);
-      crack.start(tHit);
-      crack.stop(tHit + 0.48);
+      // 3) 14 Accelerating rhythmic spinning elbow whip-slashes!
+      let whipT = 0.22;
+      for (let i = 0; i < 14; i++) {
+        const t = now + whipT;
+        const p = i / 13;
+        const n = this.ctx.createBufferSource();
+        n.buffer = this._createNoiseBuffer(0.14);
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.Q.value = 3.0;
+        bp.frequency.setValueAtTime(900 + p * 2200, t);
+        bp.frequency.exponentialRampToValueAtTime(360 + p * 700, t + 0.09);
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.22 + p * 0.16, t);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.10);
+        n.connect(bp);
+        bp.connect(ng);
+        ng.connect(this.master);
+        n.start(t);
+        n.stop(t + 0.11);
+        whipT += 0.21 - p * 0.135; // speeds up dramatically!
+      }
 
-      [1760, 2349, 3136, 4186].forEach((f, idx) => {
-        const t = tHit + idx * 0.035;
+      // 4) t = 2.25s: CATACLYSMIC CLIMAX ELBOW DETONATION!
+      const tHit = now + 2.25;
+      [145, 78].forEach((startF, i) => {
+        const sub = this.ctx.createOscillator();
+        const sg = this.ctx.createGain();
+        sub.type = i === 0 ? 'sine' : 'triangle';
+        sub.frequency.setValueAtTime(startF, tHit);
+        sub.frequency.exponentialRampToValueAtTime(20, tHit + 1.35);
+        sg.gain.setValueAtTime(i === 0 ? 0.92 : 0.45, tHit);
+        sg.gain.exponentialRampToValueAtTime(0.001, tHit + 1.45);
+        sub.connect(sg);
+        sg.connect(this.master);
+        sub.start(tHit);
+        sub.stop(tHit + 1.48);
+      });
+
+      const boom = this.ctx.createBufferSource();
+      boom.buffer = this._createNoiseBuffer(1.6);
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(4200, tHit);
+      lp.frequency.exponentialRampToValueAtTime(140, tHit + 1.45);
+      const bg = this.ctx.createGain();
+      bg.gain.setValueAtTime(0.75, tHit);
+      bg.gain.exponentialRampToValueAtTime(0.001, tHit + 1.5);
+      boom.connect(lp);
+      lp.connect(bg);
+      bg.connect(this.master);
+      boom.start(tHit);
+      boom.stop(tHit + 1.55);
+
+      // Crystalline frost-shatter chimes on climax
+      [1567.98, 2093.0, 2637.02, 3135.96].forEach((f, idx) => {
+        const t = tHit + idx * 0.03;
         const o = this.ctx.createOscillator();
         const g = this.ctx.createGain();
         o.type = 'triangle';
         o.frequency.setValueAtTime(f, t);
-        o.frequency.exponentialRampToValueAtTime(f * 0.78, t + 0.22);
+        o.frequency.exponentialRampToValueAtTime(f * 0.72, t + 0.35);
         g.gain.setValueAtTime(0.11, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
         o.connect(g);
         g.connect(this.master);
         o.start(t);
-        o.stop(t + 0.28);
+        o.stop(t + 0.4);
       });
     }
   }
