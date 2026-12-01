@@ -103,9 +103,17 @@
       this.prevLocalZ = 99;
       this.traversingCooldown = 0;
 
-      // Mouse Draw-Circle & Look Controls
+      // Mouse Draw-Circle, Look & Middle-Button 360° Character Orbit Controls
       this.isMouseDrawing = false;
       this.isMouseLooking = false;
+      this.isMouseOrbiting = false;
+      this.orbitDragMoved = 0;
+      this.orbitYawOffset = 0;
+      this.orbitPitchOffset = 0;
+      this.orbitDistOffset = 0;
+      this._curOrbitYaw = 0;
+      this._curOrbitPitch = 0;
+      this._curOrbitDist = 0;
       this.mouseTrail = [];
       this.mouseSweep = 0;
       this.lastMouse = { x: 0, y: 0 };
@@ -346,16 +354,25 @@
       }
     }
 
-    toggleCameraPerspective() {
+    toggleCameraPerspective(forceMode) {
       this.audio.init();
       const order = this.heroAvatar ? ['first', 'third_hero', 'third_frog'] : ['first', 'third_frog'];
-      const nextIdx = (order.indexOf(this.viewMode) + 1) % order.length;
-      this.viewMode = order[nextIdx];
+      if (forceMode && order.includes(forceMode)) {
+        this.viewMode = forceMode;
+      } else {
+        const nextIdx = (order.indexOf(this.viewMode) + 1) % order.length;
+        this.viewMode = order[nextIdx];
+      }
+      if (this.viewMode === 'first') {
+        this.orbitYawOffset = 0;
+        this.orbitPitchOffset = 0;
+        this.orbitDistOffset = 0;
+      }
 
       const labels = {
         first: { btn: '👁 第一人称', state: '第一人称', toast: '👁 已切回第一人称双手视角（按 Tab 或 P 切换第三人称）' },
-        third_hero: { btn: '🎖 3A 战士视角', state: '第三人称战士', toast: '🎖 已切换第三人称 · 真实 3A 骨骼战士实时同步你的手势与奔跑动作！' },
-        third_frog: { btn: '🐸 奶蛙视角', state: '第三人称奶蛙', toast: '🐸 已切换第三人称 · 3D 奶蛙会实时跟着你做全部手势动作！' },
+        third_hero: { btn: '🎖 3A 战士视角', state: '第三人称战士', toast: '🎖 已切换第三人称 · 按住鼠标滚轮拖动可围绕人物 360° 旋转！' },
+        third_frog: { btn: '🐸 奶蛙视角', state: '第三人称奶蛙', toast: '🐸 已切换第三人称奶蛙 · 按住鼠标滚轮拖动可围绕奶蛙 360° 旋转！' },
       };
       const cur = labels[this.viewMode] || labels.first;
 
@@ -366,7 +383,9 @@
         this.ui.guideViewState.textContent = cur.state;
         this.ui.guideViewState.classList.toggle('on', this.viewMode !== 'first');
       }
-      this.showToast(cur.toast);
+      if (!forceMode) {
+        this.showToast(cur.toast);
+      }
     }
 
     showSkillCallout(title, skillId) {
@@ -910,13 +929,43 @@
         this.keys[e.code] = false;
       });
 
-      // Mouse Draw-Circle (Left Drag) + Look Around (Right Drag)
+      // Mouse Draw-Circle (Left Drag) + Middle-Click 360° Orbit Around Character + Look Around (Right Drag)
       this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+      // Prevent browser middle-click auto-scroll icon on Windows/Chrome!
+      this.canvas.addEventListener('mousedown', (e) => {
+        if (e.button === 1) e.preventDefault();
+      });
+      this.canvas.addEventListener('auxclick', (e) => {
+        if (e.button === 1) e.preventDefault();
+      });
+
+      this.canvas.addEventListener(
+        'wheel',
+        (e) => {
+          if (!this.isThirdPerson) return;
+          e.preventDefault();
+          this.orbitDistOffset = THREE.MathUtils.clamp(
+            this.orbitDistOffset + Math.sign(e.deltaY) * 0.35,
+            -1.65,
+            3.0
+          );
+        },
+        { passive: false }
+      );
 
       this.canvas.addEventListener('pointerdown', (e) => {
         this.audio.init();
         this.lastMouse = { x: e.clientX, y: e.clientY };
-        if (e.button === 2) {
+        if (e.button === 1) {
+          e.preventDefault();
+          if (!this.isThirdPerson) {
+            this.toggleCameraPerspective(this.heroAvatar ? 'third_hero' : 'third_frog');
+            this.showToast('🎥 已自动切换第三人称 · 按住滚轮滑动可 360° 围绕人物旋转（轻点滚轮重置视角）');
+          }
+          this.isMouseOrbiting = true;
+          this.orbitDragMoved = 0;
+          this.canvas.style.cursor = 'grabbing';
+        } else if (e.button === 2) {
           this.isMouseLooking = true;
         } else if (e.button === 0) {
           if (this.portalState === 'OPEN') {
@@ -936,6 +985,13 @@
         this.lastMouse = { x: e.clientX, y: e.clientY };
         this.mouseNorm.x = e.clientX / window.innerWidth;
         this.mouseNorm.y = e.clientY / window.innerHeight;
+
+        if (this.isMouseOrbiting) {
+          this.orbitYawOffset -= dx * 0.0072;
+          this.orbitPitchOffset = THREE.MathUtils.clamp(this.orbitPitchOffset + dy * 0.0055, -0.42, 0.92);
+          this.orbitDragMoved += Math.hypot(dx, dy);
+          return;
+        }
 
         if (this.isMouseLooking) {
           this.yaw -= dx * 0.0045;
@@ -991,7 +1047,22 @@
         }
       });
 
-      window.addEventListener('pointerup', () => {
+      window.addEventListener('pointerup', (e) => {
+        if (this.isMouseOrbiting) {
+          if (
+            this.orbitDragMoved < 6 &&
+            (Math.abs(this.orbitYawOffset) > 0.02 ||
+              Math.abs(this.orbitPitchOffset) > 0.02 ||
+              Math.abs(this.orbitDistOffset) > 0.05)
+          ) {
+            this.orbitYawOffset = 0;
+            this.orbitPitchOffset = 0;
+            this.orbitDistOffset = 0;
+            this.showToast('🎯 已重置为标准第三人称跟随视角');
+          }
+          this.isMouseOrbiting = false;
+          this.canvas.style.cursor = '';
+        }
         if (this.isMouseDrawing && this.portalState === 'CHARGING') {
           if (this.chargeProgress >= 0.72) {
             this.openPortal();
@@ -1280,13 +1351,33 @@
           this.frogAvatar.update(dt, elapsed, avatarState);
         }
 
-        // Heroic over-the-shoulder 3rd-person camera framing both the avatar & forward combat/portals!
+        // Smooth spring-damped 360° spherical orbit around character (hold middle mouse button & drag, wheel to zoom!)
+        const damp = Math.min(1, dt * 14);
+        this._curOrbitYaw += (this.orbitYawOffset - this._curOrbitYaw) * damp;
+        this._curOrbitPitch += (this.orbitPitchOffset - this._curOrbitPitch) * damp;
+        this._curOrbitDist += (this.orbitDistOffset - this._curOrbitDist) * damp;
+
+        const baseDist = showHero ? 3.55 : 3.85;
+        const camDist = THREE.MathUtils.clamp(baseDist + this._curOrbitDist, 1.85, 6.85);
+        const pivotY = showHero ? 1.28 : 1.12;
+
+        const orbitAz = this.yaw + this._curOrbitYaw;
+        const orbitEl = THREE.MathUtils.clamp(0.26 - this.pitch * 0.55 + this._curOrbitPitch, -0.16, 1.12);
+        const horizR = camDist * Math.cos(orbitEl);
+        const vertY = camDist * Math.sin(orbitEl);
+
+        // Blend cleanly between over-the-shoulder aim (when orbit = 0) and centered 360° character inspection (when orbiting!)
+        const orbitBlend = Math.min(1, (Math.abs(this._curOrbitYaw) + Math.abs(this._curOrbitPitch)) * 2.8);
+        const shoulderRight = 0.44 * (1 - orbitBlend);
+
         const fwdX = -Math.sin(this.yaw);
         const fwdZ = -Math.cos(this.yaw);
         const rgtX = Math.cos(this.yaw);
         const rgtZ = -Math.sin(this.yaw);
-        const camDist = showHero ? 3.55 : 3.85;
-        const camY = THREE.MathUtils.clamp((showHero ? 2.28 : 2.35) - this.pitch * 1.4, 0.95, 4.4);
+
+        // Behind vector for azimuth `orbitAz` is (+sin(orbitAz), +cos(orbitAz))
+        const backX = Math.sin(orbitAz);
+        const backZ = Math.cos(orbitAz);
 
         const shake = Math.max(
           this.ultimateVFX ? this.ultimateVFX.shakeIntensity : 0,
@@ -1298,14 +1389,17 @@
         const oy = shSq > 0.01 ? (Math.random() - 0.5) * 0.22 * shSq : 0;
 
         this.camera.position.set(
-          this.playerPos.x - fwdX * camDist + rgtX * 0.44 + ox,
-          camY + oy,
-          this.playerPos.z - fwdZ * camDist + rgtZ * 0.44
+          this.playerPos.x + backX * horizR + rgtX * shoulderRight + ox,
+          Math.max(0.42, pivotY + vertY) + oy,
+          this.playerPos.z + backZ * horizR + rgtZ * shoulderRight
         );
+
+        const lookFwdDist = 6.5 * (1 - orbitBlend);
+        const lookY = (showHero ? 1.52 : 1.45) + this.pitch * 3.8;
         this.camera.lookAt(
-          this.playerPos.x + fwdX * 6.5,
-          (showHero ? 1.52 : 1.45) + this.pitch * 3.8,
-          this.playerPos.z + fwdZ * 6.5
+          this.playerPos.x + fwdX * lookFwdDist,
+          lookY * (1 - orbitBlend) + pivotY * orbitBlend,
+          this.playerPos.z + fwdZ * lookFwdDist
         );
       } else {
         this.handsRig.group.visible = true;
