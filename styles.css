@@ -391,22 +391,35 @@ html, body {
 .guide-popover {
   position: absolute;
   left: 0;
-  bottom: 40px;
-  width: 288px;
-  background: rgba(12, 9, 16, 0.9);
-  border: 1px solid rgba(255, 175, 55, 0.42);
-  border-radius: 14px;
-  padding: 12px 14px;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  bottom: 42px;
+  width: 456px;
+  max-width: calc(100vw - 28px);
+  max-height: calc(100vh - 88px);
+  overflow-y: auto;
+  background: rgba(10, 8, 15, 0.92);
+  border: 1px solid rgba(255, 175, 55, 0.44);
+  border-radius: 16px;
+  padding: 14px 15px 13px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.72), inset 0 0 22px rgba(255, 145, 30, 0.07);
   font-size: 12px;
-  line-height: 1.55;
+  line-height: 1.45;
   color: var(--text-muted);
   opacity: 0;
   pointer-events: none;
   transform: translateY(8px);
   transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+/* Transparent hover bridge so moving mouse from pill up to popover never drops hover */
+.guide-popover::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -16px;
+  height: 16px;
 }
 
 #guide-panel:hover .guide-popover,
@@ -416,34 +429,207 @@ html, body {
   transform: translateY(0);
 }
 
-.guide-popover h4 {
-  color: var(--gold-main);
-  font-size: 12px;
-  margin-bottom: 6px;
+.guide-head {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding-bottom: 8px;
+  margin-bottom: 9px;
+  border-bottom: 1px solid rgba(255, 175, 55, 0.2);
 }
 
-.guide-popover ul {
-  list-style: none;
+.guide-head h4 {
+  color: var(--gold-bright);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin: 0;
+}
+
+.guide-tip {
+  font-size: 10.5px;
+  color: rgba(255, 224, 165, 0.65);
+}
+
+.guide-section {
+  margin-bottom: 10px;
+}
+
+.guide-section:last-child {
+  margin-bottom: 0;
+}
+
+.guide-sec-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--gold-main);
+  margin-bottom: 5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.guide-sec-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255, 175, 55, 0.28), transparent);
+}
+
+.guide-list {
   display: flex;
   flex-direction: column;
+  gap: 4px;
+}
+
+.guide-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 7px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.guide-row.clickable {
+  cursor: pointer;
+}
+
+.guide-row.clickable:hover {
+  background: rgba(255, 165, 45, 0.12);
+  border-color: rgba(255, 190, 80, 0.42);
+}
+
+.guide-row.ultimate-row {
+  margin-bottom: 6px;
+  background: linear-gradient(90deg, rgba(220, 28, 36, 0.22), rgba(255, 110, 15, 0.14));
+  border-color: rgba(255, 125, 55, 0.42);
+}
+
+.guide-row.ultimate-row:hover {
+  background: linear-gradient(90deg, rgba(245, 42, 42, 0.34), rgba(255, 130, 20, 0.24));
+  border-color: rgba(255, 215, 120, 0.78);
+}
+
+.guide-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  min-width: 78px;
+}
+
+.guide-label {
+  flex: 1;
+  font-size: 11.8px;
+  color: var(--text-muted);
+}
+
+.guide-label b {
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+
+.guide-state {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #b7aca0;
+}
+
+.guide-state.on {
+  background: rgba(48, 224, 120, 0.16);
+  border-color: rgba(68, 238, 136, 0.48);
+  color: #8affba;
+}
+
+.guide-skill-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 5px;
 }
 
-.guide-popover li b {
+.guide-skill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 175, 55, 0.14);
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.guide-skill.clickable {
+  cursor: pointer;
+}
+
+.guide-skill.clickable:hover {
+  background: rgba(255, 165, 45, 0.14);
+  border-color: rgba(255, 200, 90, 0.5);
+}
+
+.guide-skill > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.guide-skill b {
   color: var(--gold-bright);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.guide-skill em {
+  font-style: normal;
+  font-size: 10.2px;
+  color: rgba(210, 195, 172, 0.78);
 }
 
 .kbd {
-  display: inline-block;
-  padding: 0 5px;
-  border-radius: 4px;
-  background: rgba(255, 175, 60, 0.16);
-  border: 1px solid rgba(255, 175, 60, 0.35);
-  color: var(--gold-bright);
-  font-family: Consolas, monospace;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, rgba(255, 195, 85, 0.24), rgba(255, 135, 20, 0.14));
+  border: 1px solid rgba(255, 190, 75, 0.48);
+  border-bottom-width: 2px;
+  color: #fff5d6;
+  font-family: Consolas, "SFMono-Regular", monospace;
   font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.kbd.sm {
+  min-width: 18px;
+  height: 17px;
+  padding: 0 4px;
+  font-size: 10px;
+  vertical-align: middle;
+}
+
+.kbd.ult {
+  background: linear-gradient(180deg, #ff3a28, #b81218);
+  border-color: #ffdd8a;
+  color: #fff9e6;
+  box-shadow: 0 0 10px rgba(255, 50, 25, 0.55);
 }
 
 /* Clean Compact Start Overlay */
@@ -1055,7 +1241,8 @@ html, body {
 }
 
 @media (max-width: 780px) {
-  #guide-panel { display: none; }
+  .guide-popover { width: 340px; }
+  .guide-skill-grid { grid-template-columns: 1fr; }
   #webcam-panel { width: 176px; }
   .webcam-stage { width: 176px; height: 132px; }
   .gesture-grid { grid-template-columns: 1fr; }

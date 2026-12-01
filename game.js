@@ -165,14 +165,12 @@
         camDot: document.getElementById('cam-dot'),
         camTitle: document.getElementById('cam-title'),
         gestureTag: document.getElementById('gesture-tag'),
-        btnCamToggle: document.getElementById('btn-cam-toggle'),
-        btnMute: document.getElementById('btn-mute'),
+        guidePanel: document.getElementById('guide-panel'),
+        guideCamState: document.getElementById('guide-cam-state'),
+        guideMuteState: document.getElementById('guide-mute-state'),
         btnEnter: document.getElementById('btn-enter-portal'),
         btnSwap: document.getElementById('btn-swap-scene'),
         btnClose: document.getElementById('btn-close-portal'),
-        btnQuickOpen: document.getElementById('btn-quick-open'),
-        btnKangkang: document.getElementById('btn-kangkang'),
-        btnLibrary: document.getElementById('btn-gesture-lib'),
         libModal: document.getElementById('gesture-lib-modal'),
         btnCloseLib: document.getElementById('btn-close-lib'),
         startOverlay: document.getElementById('start-overlay'),
@@ -188,8 +186,10 @@
         onStatus: (state, msg) => {
           this.ui.camDot.className = 'cam-dot ' + (state === 'live' ? 'live' : state === 'loading' ? 'loading' : '');
           this.ui.camTitle.textContent = state === 'live' ? '手势追踪中' : state === 'loading' ? '启动中...' : '摄像头';
-          this.ui.btnCamToggle.classList.toggle('active', state === 'live');
-          this.ui.btnCamToggle.textContent = state === 'live' ? '📷 关闭' : '📷 摄像头';
+          if (this.ui.guideCamState) {
+            this.ui.guideCamState.textContent = state === 'live' ? '追踪中' : state === 'loading' ? '启动中' : '已关闭';
+            this.ui.guideCamState.classList.toggle('on', state === 'live');
+          }
           const camPanel = document.getElementById('webcam-panel');
           if (camPanel) camPanel.classList.toggle('cam-off', state === 'off');
           this.showToast(msg);
@@ -531,6 +531,17 @@
       }, durationMs);
     }
 
+    toggleMute() {
+      this.audio.init();
+      const nextMuted = !this.audio.muted;
+      this.audio.setMuted(nextMuted);
+      if (this.ui.guideMuteState) {
+        this.ui.guideMuteState.textContent = nextMuted ? '已静音' : '已开启';
+        this.ui.guideMuteState.classList.toggle('on', !nextMuted);
+      }
+      this.showToast(nextMuted ? '🔇 游戏音效已静音（按 M 恢复）' : '🔊 游戏音效已开启');
+    }
+
     async toggleCamera(forceEnable = false) {
       this.audio.init();
       if (this.gestureEngine.active && !forceEnable) {
@@ -592,8 +603,13 @@
           this.triggerKangkangUltimate();
         } else if (code === 'KeyG') {
           this.toggleGestureLibrary();
+        } else if (code === 'KeyV') {
+          this.toggleCamera(false);
+        } else if (code === 'KeyM') {
+          this.toggleMute();
         } else if (code === 'Escape') {
           this.toggleGestureLibrary(false);
+          if (this.ui.guidePanel) this.ui.guidePanel.classList.remove('open');
         } else if (code === 'Digit1') {
           this.triggerCombatSkill('tiga');
         } else if (code === 'Digit2') {
@@ -726,20 +742,50 @@
         this.showToast('✨ 按住鼠标左键在空中画圈，即可召唤奇异博士任意门！');
       });
 
-      this.ui.btnCamToggle.addEventListener('click', () => this.toggleCamera(false));
-
-      this.ui.btnMute.addEventListener('click', () => {
-        this.audio.init();
-        const nextMuted = !this.audio.muted;
-        this.audio.setMuted(nextMuted);
-        this.ui.btnMute.textContent = nextMuted ? '🔇' : '🔊';
-      });
-
       // Click toggles for minimal hover/click info pills
-      const guidePanel = document.getElementById('guide-panel');
+      const guidePanel = this.ui.guidePanel;
       const btnGuide = document.getElementById('btn-guide-toggle');
       if (btnGuide && guidePanel) {
-        btnGuide.addEventListener('click', () => guidePanel.classList.toggle('open'));
+        btnGuide.addEventListener('click', (e) => {
+          e.stopPropagation();
+          guidePanel.classList.toggle('open');
+        });
+        document.addEventListener('click', (e) => {
+          if (guidePanel.classList.contains('open') && !guidePanel.contains(e.target)) {
+            guidePanel.classList.remove('open');
+          }
+        });
+        guidePanel.querySelectorAll('[data-guide-action]').forEach((item) => {
+          item.addEventListener('click', () => {
+            const action = item.getAttribute('data-guide-action');
+            if (action === 'cam') {
+              this.toggleCamera(false);
+            } else if (action === 'mute') {
+              this.toggleMute();
+            } else if (action === 'lib') {
+              guidePanel.classList.remove('open');
+              this.toggleGestureLibrary();
+            } else if (action === 'kangkang') {
+              guidePanel.classList.remove('open');
+              this.triggerKangkangUltimate();
+            } else if (action === 'portal_open') {
+              guidePanel.classList.remove('open');
+              if (this.portalState === 'OPEN') this.rerollTargetWorld();
+              else this.openPortal();
+            } else if (action === 'portal_enter') {
+              guidePanel.classList.remove('open');
+              if (this.portalState !== 'OPEN') this.openPortal();
+              setTimeout(() => this.startAutoWalkIntoPortal(), 450);
+            } else if (action === 'portal_swap') {
+              this.rerollTargetWorld();
+            } else if (action === 'portal_close') {
+              this.closePortal();
+            } else {
+              guidePanel.classList.remove('open');
+              this.triggerCombatSkill(action);
+            }
+          });
+        });
       }
       const worldBadge = document.getElementById('world-badge');
       if (worldBadge) {
@@ -749,21 +795,7 @@
       this.ui.btnEnter.addEventListener('click', () => this.startAutoWalkIntoPortal());
       this.ui.btnSwap.addEventListener('click', () => this.rerollTargetWorld());
       this.ui.btnClose.addEventListener('click', () => this.closePortal());
-      this.ui.btnQuickOpen.addEventListener('click', () => {
-        if (this.portalState === 'OPEN') {
-          this.rerollTargetWorld();
-        } else {
-          this.openPortal();
-        }
-      });
 
-      if (this.ui.btnKangkang) {
-        this.ui.btnKangkang.addEventListener('click', () => this.triggerKangkangUltimate());
-      }
-
-      if (this.ui.btnLibrary) {
-        this.ui.btnLibrary.addEventListener('click', () => this.toggleGestureLibrary());
-      }
       if (this.ui.btnCloseLib) {
         this.ui.btnCloseLib.addEventListener('click', () => this.toggleGestureLibrary(false));
       }
