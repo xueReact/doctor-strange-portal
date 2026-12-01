@@ -45,6 +45,279 @@
     return tex;
   }
 
+  // Ultra-Crisp 512x256 HD Callout Texture specifically for bold, razor-sharp 「肘击！」 orbiting text!
+  function createCrispElbowWordTexture(text, fillTop, fillBot, glowColor) {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    const cx = 256;
+    const cy = 132;
+
+    // Subtle localized halo behind text (does NOT wash out legibility!)
+    const g = ctx.createRadialGradient(cx, cy, 18, cx, cy, 210);
+    g.addColorStop(0.0, glowColor);
+    g.addColorStop(0.55, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 256);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.font = '900 128px "Microsoft YaHei", "PingFang SC", "SimHei", sans-serif';
+
+    // 1) Heavy pitch-black contrast outline so text is 100% razor-sharp against bright explosions & skies!
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.92)';
+    ctx.shadowBlur = 12;
+    ctx.lineWidth = 24;
+    ctx.strokeStyle = '#070a14';
+    ctx.strokeText(text, cx, cy);
+
+    // 2) Crisp bright white inner rim
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = '#ffffff';
+    ctx.strokeText(text, cx, cy);
+
+    // 3) Vivid gradient fill
+    const tg = ctx.createLinearGradient(0, 56, 0, 206);
+    tg.addColorStop(0.0, fillTop);
+    tg.addColorStop(1.0, fillBot);
+    ctx.fillStyle = tg;
+    ctx.fillText(text, cx, cy);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  // Build Seamless Sculpted 3D Milk-Frog Character (奶蛙) matching the uploaded reference photo!
+  function createMilkFrog3D() {
+    const frog = new THREE.Group();
+
+    // 1) Seamless Warm Buttercup-Yellow Skin + Soft Cream Oval Belly Patch UV Texture (512x512)
+    const bodyCanvas = document.createElement('canvas');
+    bodyCanvas.width = 512;
+    bodyCanvas.height = 512;
+    const bctx = bodyCanvas.getContext('2d');
+
+    // Vertical warm yellow clay shading (brighter top/head, slightly warmer deeper yellow under belly)
+    const bg = bctx.createLinearGradient(0, 0, 0, 512);
+    bg.addColorStop(0.0, '#ffe359');
+    bg.addColorStop(0.45, '#ffd440');
+    bg.addColorStop(0.82, '#f5b726');
+    bg.addColorStop(1.0, '#e39e1c');
+    bctx.fillStyle = bg;
+    bctx.fillRect(0, 0, 512, 512);
+
+    // Soft Cream/Beige Oval Belly Patch centered on front (+Z corresponds to u = 0.25 in Three.js SphereGeometry!)
+    bctx.save();
+    bctx.translate(512 * 0.25, 512 * 0.56);
+    bctx.scale(1.0, 1.38);
+    const bellyGrad = bctx.createRadialGradient(0, 0, 16, 0, 0, 96);
+    bellyGrad.addColorStop(0.0, '#f7dfb0');
+    bellyGrad.addColorStop(0.76, '#efd096');
+    bellyGrad.addColorStop(0.94, '#e6c07d');
+    bellyGrad.addColorStop(1.0, 'rgba(255, 212, 64, 0)');
+    bctx.fillStyle = bellyGrad;
+    bctx.beginPath();
+    bctx.arc(0, 0, 96, 0, Math.PI * 2);
+    bctx.fill();
+    bctx.restore();
+
+    // Subtle rosy blush right under each eye
+    [0.205, 0.295].forEach((u) => {
+      const rg = bctx.createRadialGradient(512 * u, 512 * 0.21, 2, 512 * u, 512 * 0.21, 20);
+      rg.addColorStop(0, 'rgba(255, 132, 96, 0.42)');
+      rg.addColorStop(1, 'rgba(255, 132, 96, 0)');
+      bctx.fillStyle = rg;
+      bctx.fillRect(512 * u - 22, 512 * 0.21 - 22, 44, 44);
+    });
+
+    const bodyTex = new THREE.CanvasTexture(bodyCanvas);
+    bodyTex.encoding = THREE.sRGBEncoding;
+
+    // Materials (soft Pixar matte-clay look with gentle self-illumination so frog reads crisply in any world!)
+    const bodyMat = new THREE.MeshStandardMaterial({
+      map: bodyTex,
+      roughness: 0.58,
+      metalness: 0.02,
+      emissive: new THREE.Color(0x553b06),
+      emissiveIntensity: 0.24,
+    });
+    const yellowMat = new THREE.MeshStandardMaterial({
+      color: 0xffd13b,
+      roughness: 0.58,
+      metalness: 0.02,
+      emissive: new THREE.Color(0x553b06),
+      emissiveIntensity: 0.24,
+    });
+    const oliveMat = new THREE.MeshStandardMaterial({
+      color: 0x564e24,
+      roughness: 0.62,
+      metalness: 0.04,
+      emissive: new THREE.Color(0x1f1b0a),
+      emissiveIntensity: 0.2,
+    });
+    const eyeGreenMat = new THREE.MeshStandardMaterial({
+      color: 0x90cb86,
+      roughness: 0.22,
+      metalness: 0.04,
+      emissive: new THREE.Color(0x284d22),
+      emissiveIntensity: 0.3,
+    });
+    const pupilMat = new THREE.MeshStandardMaterial({ color: 0x0b0d0e, roughness: 0.12, metalness: 0.1 });
+    const whiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const mouthMat = new THREE.MeshBasicMaterial({ color: 0x2a1f10 });
+
+    // 2) Organic Sculpted Single-Piece Pear-Shaped Chubby Body + Head + Snout!
+    const bodyGeo = new THREE.SphereGeometry(1, 44, 34);
+    const pos = bodyGeo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      let x = pos.getX(i);
+      let y = pos.getY(i); // -1 (bottom) .. +1 (top of head)
+      let z = pos.getZ(i);
+
+      // Map vertical normalized t = 0 (bottom) .. 1 (top)
+      const t = (y + 1) * 0.5;
+      // Pear profile: wide chubby lower belly (t ~ 0.34), smoothly narrowing into cute head (t ~ 0.86)
+      let rx, rz, zShift = 0;
+      if (t >= 0.72) {
+        // Head dome & gentle chin
+        const ht = (t - 0.72) / 0.28;
+        rx = 0.29 - ht * 0.04;
+        rz = 0.31 - ht * 0.04;
+        // Cute protruding frog snout around t = 0.78..0.88 on +Z front!
+        if (z > 0.2) {
+          const snout = Math.exp(-Math.pow((t - 0.82) / 0.075, 2.0)) * Math.max(0, z - 0.2);
+          zShift += snout * 0.14;
+        }
+      } else {
+        // Big chubby pear torso & belly!
+        const bellyBulge = Math.sin(Math.pow(t / 0.72, 0.85) * Math.PI);
+        rx = 0.28 + bellyBulge * 0.28;
+        rz = 0.29 + bellyBulge * 0.31;
+        // Protruding round front belly (+Z) & slight curved back
+        if (z > 0) {
+          zShift += bellyBulge * 0.11 * z;
+        } else {
+          zShift += Math.sin(t * Math.PI) * 0.04;
+        }
+      }
+
+      // Smoothly lift y to frog torso height (y = 0.42 .. 1.92)
+      const ny = 1.16 + y * 0.76;
+      pos.setXYZ(i, x * rx, ny, z * rz + zShift);
+    }
+    bodyGeo.computeVertexNormals();
+    const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+    frog.add(bodyMesh);
+
+    // 3) Iconic Pop-Out Sage-Green Frog Eyes + Big Black Pupils + Specular Catchlights!
+    [-1, 1].forEach((side) => {
+      const eyeGroup = new THREE.Group();
+      eyeGroup.position.set(side * 0.145, 1.72, 0.195);
+      eyeGroup.rotation.y = side * 0.42;
+
+      const eyeball = new THREE.Mesh(new THREE.SphereGeometry(0.088, 18, 14), eyeGreenMat);
+      eyeball.scale.set(1.0, 1.04, 0.78);
+      eyeGroup.add(eyeball);
+
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.052, 14, 12), pupilMat);
+      pupil.position.set(0, 0, 0.048);
+      pupil.scale.set(1.0, 1.0, 0.65);
+      eyeGroup.add(pupil);
+
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), whiteMat);
+      glint.position.set(-0.018 * side, 0.022, 0.08);
+      eyeGroup.add(glint);
+
+      frog.add(eyeGroup);
+    });
+
+    // 4) Iconic Deadpan Straight Mouth Line under Snout!
+    const mouthCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.085, 1.605, 0.305),
+      new THREE.Vector3(0.0, 1.602, 0.342),
+      new THREE.Vector3(0.085, 1.605, 0.305),
+    ]);
+    const mouthMesh = new THREE.Mesh(new THREE.TubeGeometry(mouthCurve, 12, 0.009, 6, false), mouthMat);
+    frog.add(mouthMesh);
+
+    // 5) Chubby Bent Yellow Arms + Dark Olive-Brown 4-Fingered Hands hugging the belly (elbows flared!)
+    [-1, 1].forEach((side) => {
+      const armCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side * 0.37, 1.28, -0.02),
+        new THREE.Vector3(side * 0.62, 1.05, 0.10), // flared chubby elbow!
+        new THREE.Vector3(side * 0.44, 0.96, 0.44),
+        new THREE.Vector3(side * 0.24, 0.96, 0.56),
+      ]);
+      const armGeo = new THREE.TubeGeometry(armCurve, 20, 0.095, 12, false);
+      const armMesh = new THREE.Mesh(armGeo, yellowMat);
+      frog.add(armMesh);
+
+      // Cute olive-brown palm + 4 chubby stubby fingers resting on the belly!
+      const handGroup = new THREE.Group();
+      handGroup.position.set(side * 0.21, 0.96, 0.565);
+      handGroup.rotation.set(0.08, -side * 0.45, -side * 0.12);
+
+      const palm = new THREE.Mesh(new THREE.SphereGeometry(0.086, 12, 10), oliveMat);
+      palm.scale.set(1.15, 0.92, 0.62);
+      handGroup.add(palm);
+
+      const fingerOffsets = [
+        { x: -side * 0.075, y: 0.055, r: 0.022, len: 0.075, rz: side * 0.35 },
+        { x: -side * 0.095, y: 0.020, r: 0.023, len: 0.085, rz: side * 0.08 },
+        { x: -side * 0.095, y: -0.018, r: 0.023, len: 0.082, rz: -side * 0.08 },
+        { x: -side * 0.078, y: -0.052, r: 0.021, len: 0.070, rz: -side * 0.28 },
+      ];
+      fingerOffsets.forEach((f) => {
+        const fg = new THREE.Mesh(new THREE.CylinderGeometry(f.r * 0.85, f.r, f.len, 8), oliveMat);
+        fg.rotation.z = Math.PI * 0.5 + f.rz;
+        fg.position.set(f.x, f.y, 0.01);
+        const tip = new THREE.Mesh(new THREE.SphereGeometry(f.r * 0.9, 8, 8), oliveMat);
+        tip.position.set(f.x - side * f.len * 0.45, f.y, 0.01);
+        handGroup.add(fg, tip);
+      });
+      frog.add(handGroup);
+    });
+
+    // 6) Plump Tapered Yellow Legs + Big Flat Dark Olive-Brown 3-Toed Frog Feet!
+    [-1, 1].forEach((side) => {
+      const legProfile = [
+        new THREE.Vector2(0.068, 0.0),
+        new THREE.Vector2(0.085, 0.12),
+        new THREE.Vector2(0.145, 0.32),
+        new THREE.Vector2(0.185, 0.50),
+        new THREE.Vector2(0.165, 0.58),
+      ];
+      const legMesh = new THREE.Mesh(new THREE.LatheGeometry(legProfile, 16), yellowMat);
+      legMesh.position.set(side * 0.23, 0.06, 0.04);
+      legMesh.rotation.z = -side * 0.12;
+      frog.add(legMesh);
+
+      // Flat wide dark olive-brown 3-toed frog foot!
+      const footGroup = new THREE.Group();
+      footGroup.position.set(side * 0.25, 0.045, 0.14);
+      footGroup.rotation.y = side * 0.24;
+
+      const footPad = new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 10), oliveMat);
+      footPad.scale.set(0.95, 0.38, 1.45);
+      footGroup.add(footPad);
+
+      [-0.062, 0.0, 0.062].forEach((tx, idx) => {
+        const toe = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), oliveMat);
+        toe.scale.set(0.82, 0.72, 1.55);
+        toe.position.set(tx, -0.008, 0.155 + (idx === 1 ? 0.025 : 0));
+        footGroup.add(toe);
+      });
+      frog.add(footGroup);
+    });
+
+    return frog;
+  }
+
   // Flowing Turbulent GLSL Plasma Beam Shader (for Ultraman Tiga Zeperion Beam & Iron Man Repulsor!)
   function createPlasmaBeamShader() {
     return new THREE.ShaderMaterial({
@@ -859,87 +1132,38 @@
       this.group.add(this.spiritGroup);
     }
 
-    // 14) 《生死狙击》3rd-Person Madly Spinning Silhouette Cyclone + 44 Varied-Size Orbiting 「肘击！」 + Climax Mega Blast!
+    // 14) 《生死狙击》3rd-Person Spinning 3D Milk-Frog (奶蛙) Cyclone + 44 Ultra-Crisp Varied-Size 「肘击！」 + Climax Blast!
     _buildElbowRig() {
       this.elbowGroup = new THREE.Group();
       this.elbowGroup.visible = false;
 
-      // 1) Blurred High-Speed Spinning Energy Silhouette Avatar + 3 Motion-Blur Ghost Clones (no clear face needed!)
+      // 1) Sculpted 3D Milk-Frog (奶蛙) standing prominently in the center of the cyclone + subtle speed ghost aura!
       this.elbowAvatar = new THREE.Group();
-      this.elbowAvatarMats = [];
+      this.milkFrog = createMilkFrog3D();
+      this.milkFrog.scale.setScalar(1.08);
+      this.elbowAvatar.add(this.milkFrog);
 
-      const headGeo = new THREE.SphereGeometry(0.19, 12, 10);
-      const torsoGeo = new THREE.CylinderGeometry(0.24, 0.16, 0.78, 10);
-      const legGeo = new THREE.CylinderGeometry(0.085, 0.065, 0.74, 8);
-      const upperArmGeo = new THREE.CylinderGeometry(0.075, 0.068, 0.44, 8);
-      const foreArmGeo = new THREE.CylinderGeometry(0.068, 0.055, 0.36, 8);
+      // Dedicated bright warm studio key light pinned inside elbowGroup so the 3D Milk-Frog looks lush & sculpted!
+      this.frogKeyLight = new THREE.PointLight(0xfff6e0, 0, 9.0);
+      this.frogKeyLight.position.set(1.6, 2.8, 2.2);
+      this.elbowGroup.add(this.frogKeyLight);
 
-      const ghostConfigs = [
-        { angle: 0.0, opacity: 0.92, color: 0x0e2a45, additive: false },
-        { angle: -0.44, opacity: 0.62, color: 0x3ce8ff, additive: true },
-        { angle: -0.96, opacity: 0.38, color: 0x80f4ff, additive: true },
-        { angle: -1.58, opacity: 0.22, color: 0xffc848, additive: true },
-      ];
-
-      ghostConfigs.forEach((cfg) => {
-        const clone = new THREE.Group();
-        clone.rotation.y = cfg.angle;
-        const mat = new THREE.MeshBasicMaterial({
-          color: cfg.color,
-          transparent: true,
-          opacity: cfg.opacity,
-          blending: cfg.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-          depthWrite: !cfg.additive,
-        });
-        this.elbowAvatarMats.push({ mat, baseOpacity: cfg.opacity });
-
-        const head = new THREE.Mesh(headGeo, mat);
-        head.position.set(0, 1.56, 0);
-        const torso = new THREE.Mesh(torsoGeo, mat);
-        torso.position.set(0, 1.04, 0);
-        const legL = new THREE.Mesh(legGeo, mat);
-        legL.position.set(-0.14, 0.38, 0.05);
-        legL.rotation.z = 0.1;
-        const legR = new THREE.Mesh(legGeo, mat);
-        legR.position.set(0.14, 0.38, -0.05);
-        legR.rotation.z = -0.1;
-
-        // Aggressive bent horizontal ELBOW-STRIKE stance (both elbows flared wide for tornado smash!)
-        const armL = new THREE.Mesh(upperArmGeo, mat);
-        armL.position.set(-0.38, 1.24, 0.04);
-        armL.rotation.z = Math.PI * 0.48;
-        const foreL = new THREE.Mesh(foreArmGeo, mat);
-        foreL.position.set(-0.36, 1.24, -0.22);
-        foreL.rotation.x = Math.PI * 0.48;
-        foreL.rotation.z = -0.45;
-
-        const armR = new THREE.Mesh(upperArmGeo, mat);
-        armR.position.set(0.38, 1.28, -0.04);
-        armR.rotation.z = -Math.PI * 0.48;
-        const foreR = new THREE.Mesh(foreArmGeo, mat);
-        foreR.position.set(0.36, 1.28, 0.22);
-        foreR.rotation.x = -Math.PI * 0.48;
-        foreR.rotation.z = 0.45;
-
-        clone.add(head, torso, legL, legR, armL, foreL, armR, foreR);
-        this.elbowAvatar.add(clone);
-      });
-
-      // Glowing blurred energy core aura around the silhouette so it reads as pure kinetic speed!
+      // Subtle translucent golden-cyan kinetic ring aura around the frog (NEVER obscures the frog!)
       this.elbowCoreAuraMat = new THREE.MeshBasicMaterial({
-        color: 0x5aeaff,
+        color: 0xffe46b,
         transparent: true,
-        opacity: 0.42,
+        opacity: 0.22,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
-      const auraMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.35, 1.78, 16, 1, true), this.elbowCoreAuraMat);
-      auraMesh.position.y = 0.94;
+      const auraMesh = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.04, 8, 32), this.elbowCoreAuraMat);
+      auraMesh.rotation.x = Math.PI / 2;
+      auraMesh.position.y = 0.16;
       this.elbowAvatar.add(auraMesh);
       this.elbowGroup.add(this.elbowAvatar);
 
-      // 2) Custom GLSL Swirling Vortex Tornado Cylinder around the spinning figure!
-      const vortexGeo = new THREE.CylinderGeometry(2.75, 0.72, 3.8, 28, 16, true);
+      // 2) Custom GLSL Swirling Vortex Tornado Cylinder (widened slightly so the 3D Milk-Frog is crystal clear inside!)
+      const vortexGeo = new THREE.CylinderGeometry(3.2, 1.15, 3.8, 28, 16, true);
       vortexGeo.translate(0, 1.9, 0);
       this.elbowVortexMat = createCycloneVortexShader();
       this.elbowVortex = new THREE.Mesh(vortexGeo, this.elbowVortexMat);
@@ -949,30 +1173,30 @@
       this.elbowSlashRings = [];
       for (let i = 0; i < 5; i++) {
         const mat = new THREE.MeshBasicMaterial({
-          color: i % 3 === 0 ? 0xffffff : i % 3 === 1 ? 0x4ae8ff : 0xffcc44,
+          color: i % 3 === 0 ? 0xffffff : i % 3 === 1 ? 0x4ae8ff : 0xffd244,
           transparent: true,
           opacity: 0,
           side: THREE.DoubleSide,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         });
-        const rIn = 1.05 + i * 0.42;
+        const rIn = 1.28 + i * 0.44;
         const ring = new THREE.Mesh(
-          new THREE.RingGeometry(rIn, rIn + 0.36 + (i % 2) * 0.14, 36, 1, 0, Math.PI * 1.45),
+          new THREE.RingGeometry(rIn, rIn + 0.34 + (i % 2) * 0.12, 36, 1, 0, Math.PI * 1.45),
           mat
         );
-        ring.position.y = 0.45 + i * 0.44;
+        ring.position.y = 0.42 + i * 0.45;
         ring.rotation.x = Math.PI * 0.5 + (i % 2 === 0 ? 0.22 : -0.22);
         this.elbowGroup.add(ring);
-        this.elbowSlashRings.push({ mesh: ring, mat, baseY: 0.45 + i * 0.44, speed: (i % 2 === 0 ? 1 : -1) * (10 + i * 3.5) });
+        this.elbowSlashRings.push({ mesh: ring, mat, baseY: 0.42 + i * 0.45, speed: (i % 2 === 0 ? 1 : -1) * (10 + i * 3.5) });
       }
 
-      // 4) 44 Varied-Size 「肘击！」 Orbiting Text Sprites whipping around the spinning circle!
+      // 4) 44 RAZOR-SHARP 512x256 HD Varied-Size 「肘击！」 Orbiting Sprites whipping around the Milk-Frog!
       const wordTexes = [
-        createEmojiSpriteTexture('肘击！', 'rgba(55,225,255,0.98)', '#ffffff', '#1ebeff', 88),
-        createEmojiSpriteTexture('肘击！', 'rgba(255,195,40,0.98)', '#fffef0', '#ff8800', 92),
-        createEmojiSpriteTexture('肘击！', 'rgba(255,55,95,0.98)', '#ffffff', '#ff2455', 86),
-        createEmojiSpriteTexture('肘击！', 'rgba(130,245,255,0.98)', '#ffffff', '#0077ff', 90),
+        createCrispElbowWordTexture('肘击！', '#ffffff', '#4ce8ff', 'rgba(40,210,255,0.52)'),
+        createCrispElbowWordTexture('肘击！', '#fffef0', '#ffaa18', 'rgba(255,180,30,0.52)'),
+        createCrispElbowWordTexture('肘击！', '#ffffff', '#ff3b5c', 'rgba(255,45,90,0.52)'),
+        createCrispElbowWordTexture('肘击！', '#f5ffff', '#38a4ff', 'rgba(65,175,255,0.52)'),
       ];
       this.elbowOrbitWords = [];
       for (let i = 0; i < 44; i++) {
@@ -985,14 +1209,15 @@
             depthWrite: false,
           })
         );
+        sp.renderOrder = 18;
         this.elbowGroup.add(sp);
-        // Widely varied sizes (tiny 0.65m inner sparks up to giant 2.95m outer billboards!)
-        const tier = i % 3; // 0=small, 1=medium, 2=huge
-        const baseScale = tier === 0 ? 0.68 + Math.random() * 0.38 : tier === 1 ? 1.25 + Math.random() * 0.55 : 2.05 + Math.random() * 0.95;
-        const radius = 1.25 + (i / 44) * 3.85 + (Math.random() - 0.5) * 0.55;
-        const baseY = 0.35 + Math.random() * 3.25;
-        const angle = (i / 44) * Math.PI * 6 + Math.random() * 0.6;
-        const speedMult = 0.85 + Math.random() * 1.15;
+        // Dramatic size contrast (small 0.55m height -> medium 1.05m -> HUGE 1.85m height, 2:1 crisp aspect!)
+        const tier = i % 3;
+        const baseScale = tier === 0 ? 0.52 + Math.random() * 0.25 : tier === 1 ? 0.92 + Math.random() * 0.38 : 1.48 + Math.random() * 0.52;
+        const radius = 1.85 + (i / 44) * 3.65 + (Math.random() - 0.5) * 0.5;
+        const baseY = 0.42 + Math.random() * 3.15;
+        const angle = (i / 44) * Math.PI * 6 + Math.random() * 0.55;
+        const speedMult = 0.78 + Math.random() * 1.1;
         this.elbowOrbitWords.push({
           sprite: sp,
           radius,
@@ -1312,6 +1537,9 @@
         this.elbowSkyPillarMat.opacity = 0;
         this.elbowGroundRings.forEach((r) => { r.mesh.scale.setScalar(1); r.mat.opacity = 0; });
         this.elbowSlashRings.forEach((r) => { r.mesh.scale.setScalar(1); r.mat.opacity = 0; });
+        this.elbowAvatar.visible = true;
+        this.elbowAvatar.scale.setScalar(0.01);
+        this.frogKeyLight.intensity = 2.6;
         this.cameraOverride.active = true;
         this.skillLight.color.setHex(0x52e8ff);
         this.audio?.playHeilongjiangElbow?.();
@@ -1802,48 +2030,52 @@
           const centerLook = new THREE.Vector3(anchor.x, 1.32, anchor.z);
 
           if (t < spinEnd) {
-            // PHASE 1 & 2: Pull into 3rd-person orbit + figure spins WILDLY faster & faster!
+            // PHASE 1 & 2: Pull into 3rd-person orbit + Sculpted 3D Milk-Frog (奶蛙) spins faster & faster!
             const pullP = Math.min(1, t / 0.32);
             const pullEase = 1 - Math.pow(1 - pullP, 3);
             const spinP = t / spinEnd;
 
-            // Ramp spin velocity from 14 -> 56 rad/s (total blurred cyclone!)
-            const spinSpeed = 14 + Math.pow(spinP, 1.45) * 44;
+            // Start readable (7 rad/s so you clearly see the derpy 3D Milk-Frog!), then go full tornado (48 rad/s)!
+            const spinSpeed = 7 + Math.pow(spinP, 1.65) * 44;
             this.elbowSpinAngle += spinSpeed * clampedDt;
             this.elbowAvatar.visible = true;
-            this.elbowAvatar.rotation.y = this.elbowSpinAngle;
-            this.elbowAvatar.position.y = Math.sin(elapsed * 22) * 0.06 + spinP * 0.25;
-            this.elbowAvatarMats.forEach((m) => (m.mat.opacity = m.baseOpacity * pullEase));
-            this.elbowCoreAuraMat.opacity = (0.3 + spinP * 0.55) * pullEase;
+            this.elbowAvatar.rotation.y = this.elbowStartYaw + this.elbowSpinAngle;
+            const bounce = 1.0 + Math.sin(elapsed * 18) * 0.04;
+            const frogScale = Math.max(0.01, pullEase * 1.12);
+            this.elbowAvatar.scale.set(frogScale * bounce, frogScale / Math.sqrt(bounce), frogScale * bounce);
+            this.elbowAvatar.position.y = Math.abs(Math.sin(elapsed * 14)) * 0.14 + spinP * 0.22;
+            this.elbowCoreAuraMat.opacity = (0.35 + spinP * 0.45) * pullEase;
+            this.frogKeyLight.intensity = 2.8 * pullEase;
 
-            // Swirling GLSL vortex funnel
+            // Swirling GLSL vortex funnel (balanced alpha so Milk-Frog & 「肘击！」 stay crystal sharp!)
             this.elbowVortexMat.uniforms.uSpin.value = this.elbowSpinAngle;
-            this.elbowVortexMat.uniforms.uAlpha.value = Math.min(1, pullEase * (0.45 + spinP * 0.65));
-            const vScale = 0.72 + spinP * 0.65;
-            this.elbowVortex.scale.set(vScale, 0.85 + spinP * 0.45, vScale);
+            this.elbowVortexMat.uniforms.uAlpha.value = Math.min(0.68, pullEase * (0.34 + spinP * 0.36));
+            const vScale = 0.78 + spinP * 0.55;
+            this.elbowVortex.scale.set(vScale, 0.85 + spinP * 0.42, vScale);
 
-            // 5 tilted high-speed slash rings whipping around the spinning figure
+            // 5 tilted high-speed slash rings whipping around the spinning Milk-Frog
             this.elbowSlashRings.forEach((r, idx) => {
               r.mesh.rotation.z = this.elbowSpinAngle * (idx % 2 === 0 ? 0.55 : -0.62) + idx;
-              r.mesh.scale.setScalar(0.75 + spinP * 0.65);
-              r.mat.opacity = (0.45 + spinP * 0.5) * pullEase;
+              r.mesh.scale.setScalar(0.8 + spinP * 0.58);
+              r.mat.opacity = (0.42 + spinP * 0.46) * pullEase;
             });
 
-            // 44 Varied-Size 「肘击！」 Orbiting in concentric rings around the spinning figure!
+            // 44 ULTRA-CRISP 2:1 HD Varied-Size 「肘击！」 Orbiting in concentric rings around the Milk-Frog!
             this.elbowOrbitWords.forEach((w, idx) => {
-              const curAngle = w.angle + this.elbowSpinAngle * 0.26 * w.speedMult;
-              const rad = w.radius * (0.55 + pullEase * 0.45 + spinP * 0.32);
-              const wy = w.baseY + Math.sin(elapsed * 6.5 + w.bobPhase) * 0.28 + spinP * 0.35;
+              const curAngle = w.angle + this.elbowSpinAngle * 0.24 * w.speedMult;
+              const rad = w.radius * (0.62 + pullEase * 0.38 + spinP * 0.28);
+              const wy = w.baseY + Math.sin(elapsed * 6.5 + w.bobPhase) * 0.25 + spinP * 0.3;
               w.sprite.position.set(Math.cos(curAngle) * rad, wy, Math.sin(curAngle) * rad);
-              const pop = 1.0 + Math.sin(elapsed * 16 + idx) * 0.14;
-              w.sprite.scale.setScalar(w.baseScale * (0.55 + spinP * 0.65) * pop);
-              w.sprite.material.opacity = Math.min(1, pullEase * (0.75 + spinP * 0.25));
+              const pop = 1.0 + Math.sin(elapsed * 14 + idx) * 0.1;
+              const sz = w.baseScale * (0.68 + spinP * 0.48) * pop;
+              w.sprite.scale.set(sz * 2.0, sz, 1);
+              w.sprite.material.opacity = Math.min(1, pullEase * 1.15);
             });
 
             // Dynamic 3rd-person heroic orbital camera!
-            const orbitAngle = this.elbowStartYaw + spinP * 3.35; // ~192° sweeping heroic orbit!
-            const camDist = 6.4 - spinP * 1.15;
-            const camHeight = 2.35 + Math.sin(spinP * Math.PI) * 0.85;
+            const orbitAngle = this.elbowStartYaw + spinP * 3.35;
+            const camDist = 6.2 - spinP * 0.95;
+            const camHeight = 2.25 + Math.sin(spinP * Math.PI) * 0.75;
             const tpPos = new THREE.Vector3(
               anchor.x + Math.sin(orbitAngle) * camDist,
               camHeight,
@@ -1853,13 +2085,13 @@
             this.cameraOverride.active = true;
             this.cameraOverride.pos.lerpVectors(fpPos, tpPos, pullEase);
             this.cameraOverride.lookAt.lerpVectors(fpLook, centerLook, pullEase);
-            this.cameraOverride.roll = Math.sin(spinP * Math.PI) * 0.11 * pullEase;
+            this.cameraOverride.roll = Math.sin(spinP * Math.PI) * 0.09 * pullEase;
 
-            this.fovOffset = spinP > 0.72 ? -((spinP - 0.72) / 0.28) * 11.0 : pullEase * 4.0;
-            this.speedlineAlpha = (0.35 + spinP * 0.55) * pullEase;
-            this.shakeIntensity = Math.max(this.shakeIntensity, 0.12 + spinP * 0.45);
+            this.fovOffset = spinP > 0.72 ? -((spinP - 0.72) / 0.28) * 11.0 : pullEase * 3.5;
+            this.speedlineAlpha = (0.3 + spinP * 0.52) * pullEase;
+            this.shakeIntensity = Math.max(this.shakeIntensity, 0.1 + spinP * 0.42);
             this.skillLight.position.set(anchor.x, 2.2, anchor.z);
-            this.skillLight.intensity = 10 + spinP * 22;
+            this.skillLight.intensity = 10 + spinP * 20;
           } else {
             // PHASE 3: CLIMAX ULTIMATE ELBOW DETONATION (t = 2.25 .. 3.45s) -> SMOOTH RETURN TO 1ST PERSON!
             if (!this.elbowSmashed) {
@@ -1879,7 +2111,7 @@
                 setTimeout(() => { flash.style.opacity = '0'; }, 240);
               }
 
-              // Launch all 44 「肘击！」 words radially outward in 360°!
+              // Launch all 44 crisp 「肘击！」 words radially outward in 360°!
               this.elbowOrbitWords.forEach((w) => {
                 w.outDir.copy(w.sprite.position);
                 w.outDir.y = Math.max(0.15, w.outDir.y * 0.35);
@@ -1892,19 +2124,27 @@
             const bp = bt / (this.skillDuration - spinEnd);
             const fade = 1.0 - smoothstepJS(0.32, 1.0, bp);
 
-            // Fade out tornado & silhouette after climax release
-            this.elbowVortexMat.uniforms.uAlpha.value = Math.max(0, (1 - bt * 4.0) * 0.9);
-            this.elbowAvatarMats.forEach((m) => (m.mat.opacity = m.baseOpacity * (1 - smoothstepJS(0.45, 0.85, bp))));
-            this.elbowCoreAuraMat.opacity = Math.max(0, 0.85 * fade);
+            // Fade tornado & smoothly shrink Milk-Frog right before camera returns into 1st-person!
+            this.elbowVortexMat.uniforms.uAlpha.value = Math.max(0, (1 - bt * 4.0) * 0.72);
+            const frogShrink = 1.0 - smoothstepJS(0.45, 0.74, bp);
+            if (frogShrink > 0.02) {
+              this.elbowAvatar.visible = true;
+              this.elbowAvatar.scale.setScalar(1.12 * frogShrink);
+            } else {
+              this.elbowAvatar.visible = false;
+            }
+            this.frogKeyLight.intensity = 2.8 * frogShrink;
+            this.elbowCoreAuraMat.opacity = Math.max(0, 0.75 * fade);
             this.elbowSlashRings.forEach((r) => {
               r.mesh.scale.addScalar(clampedDt * 18);
               r.mat.opacity = Math.max(0, fade * 0.85);
             });
 
-            // 44 「肘击！」 explode radially outward across the entire world!
+            // 44 crisp 2:1 「肘击！」 explode radially outward across the entire world!
             this.elbowOrbitWords.forEach((w) => {
               w.sprite.position.addScaledVector(w.outDir, (18 + w.speedMult * 12) * clampedDt);
-              w.sprite.scale.setScalar(w.baseScale * (1.25 + bt * 1.4));
+              const sz = w.baseScale * (1.15 + bt * 1.15);
+              w.sprite.scale.set(sz * 2.0, sz, 1);
               w.sprite.material.opacity = fade;
             });
 
@@ -1965,6 +2205,7 @@
           this.shushGroup.visible = false;
           this.spiritGroup.visible = false;
           this.elbowGroup.visible = false;
+          this.frogKeyLight.intensity = 0;
           this.spiritRing1.rotation.set(0, 0, 0);
           this.skillLight.intensity = 0;
         }
