@@ -185,9 +185,11 @@
       this.gestureEngine = new window.StrangeGestureEngine(video, overlay, {
         onStatus: (state, msg) => {
           this.ui.camDot.className = 'cam-dot ' + (state === 'live' ? 'live' : state === 'loading' ? 'loading' : '');
-          this.ui.camTitle.textContent = state === 'live' ? '摄像头手势 · 运行中' : state === 'loading' ? '加载模型中...' : '摄像头未开启';
+          this.ui.camTitle.textContent = state === 'live' ? '手势追踪中' : state === 'loading' ? '启动中...' : '摄像头';
           this.ui.btnCamToggle.classList.toggle('active', state === 'live');
-          this.ui.btnCamToggle.textContent = state === 'live' ? '📷 关闭摄像头' : '📷 开启摄像头手势';
+          this.ui.btnCamToggle.textContent = state === 'live' ? '📷 关闭' : '📷 摄像头';
+          const camPanel = document.getElementById('webcam-panel');
+          if (camPanel) camPanel.classList.toggle('cam-off', state === 'off');
           this.showToast(msg);
         },
         onGestureLabel: (text) => {
@@ -508,8 +510,14 @@
       this.ui.chargeFill.style.width = `${Math.round(clamped * 100)}%`;
     }
 
-    showToast(msg) {
+    showToast(msg, durationMs = 2400) {
+      if (!msg) return;
       this.ui.toast.textContent = msg;
+      this.ui.toast.classList.add('visible');
+      clearTimeout(this._toastTimer);
+      this._toastTimer = setTimeout(() => {
+        this.ui.toast.classList.remove('visible');
+      }, durationMs);
     }
 
     async toggleCamera(forceEnable = false) {
@@ -713,8 +721,19 @@
         this.audio.init();
         const nextMuted = !this.audio.muted;
         this.audio.setMuted(nextMuted);
-        this.ui.btnMute.textContent = nextMuted ? '🔇 已静音' : '🔊 音效';
+        this.ui.btnMute.textContent = nextMuted ? '🔇' : '🔊';
       });
+
+      // Click toggles for minimal hover/click info pills
+      const guidePanel = document.getElementById('guide-panel');
+      const btnGuide = document.getElementById('btn-guide-toggle');
+      if (btnGuide && guidePanel) {
+        btnGuide.addEventListener('click', () => guidePanel.classList.toggle('open'));
+      }
+      const worldBadge = document.getElementById('world-badge');
+      if (worldBadge) {
+        worldBadge.addEventListener('click', () => worldBadge.classList.toggle('expanded'));
+      }
 
       this.ui.btnEnter.addEventListener('click', () => this.startAutoWalkIntoPortal());
       this.ui.btnSwap.addEventListener('click', () => this.rerollTargetWorld());

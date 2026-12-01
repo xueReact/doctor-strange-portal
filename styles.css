@@ -179,10 +179,10 @@ html, body {
   box-shadow: 0 0 24px rgba(255, 155, 30, 0.75);
 }
 
-/* Center Gesture Status & Charge Ring */
+/* Center Gesture Charge & Auto-Fading Toast */
 #center-prompt {
   position: fixed;
-  bottom: 92px;
+  bottom: 72px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 20;
@@ -190,14 +190,14 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 #charge-bar-wrap {
-  width: 240px;
-  height: 7px;
+  width: 210px;
+  height: 5px;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.12);
   border: 1px solid rgba(255, 175, 65, 0.4);
   overflow: hidden;
   opacity: 0;
@@ -217,58 +217,69 @@ html, body {
 }
 
 #status-toast {
-  background: rgba(12, 8, 12, 0.78);
-  border: 1px solid rgba(255, 175, 55, 0.45);
+  background: rgba(10, 7, 12, 0.62);
+  border: 1px solid rgba(255, 175, 55, 0.35);
   color: var(--gold-bright);
-  padding: 8px 18px;
+  padding: 6px 15px;
   border-radius: 999px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   backdrop-filter: blur(8px);
   text-align: center;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
-  transition: all 0.25s ease;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.42);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
   white-space: nowrap;
 }
 
-/* Portal Quick Action Bar (visible when portal is open) */
+#status-toast.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Portal Quick Action Bar (ONLY visible when portal is open! 100% hidden when closed) */
 #portal-controls {
   position: fixed;
-  bottom: 24px;
+  bottom: 18px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 22;
   display: flex;
-  gap: 10px;
-  padding: 8px 12px;
-  border-radius: 16px;
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border);
-  backdrop-filter: blur(12px);
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: rgba(10, 8, 14, 0.56);
+  border: 1px solid rgba(255, 175, 55, 0.32);
+  backdrop-filter: blur(10px);
+  transition: opacity 0.28s ease, transform 0.28s ease;
 }
 
 #portal-controls.hidden {
-  opacity: 0.32;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 14px);
 }
 
-#portal-controls:hover {
-  opacity: 1;
-}
-
-/* Webcam PiP Box (Bottom Right) */
+/* Webcam PiP Box (Bottom Right — hidden completely when camera OFF, compact when ON!) */
 #webcam-panel {
   position: fixed;
-  right: 18px;
-  bottom: 18px;
-  width: 248px;
-  border-radius: 14px;
+  right: 14px;
+  bottom: 14px;
+  width: 192px;
+  border-radius: 12px;
   overflow: hidden;
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  background: rgba(10, 8, 14, 0.65);
+  border: 1px solid rgba(255, 175, 55, 0.32);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   z-index: 25;
-  transition: all 0.25s ease;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+#webcam-panel.cam-off {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(12px);
 }
 
 #webcam-panel.minimized .webcam-stage {
@@ -279,19 +290,19 @@ html, body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 7px 11px;
-  font-size: 12px;
-  border-bottom: 1px solid rgba(255, 175, 55, 0.2);
+  padding: 5px 9px;
+  font-size: 11px;
+  border-bottom: 1px solid rgba(255, 175, 55, 0.18);
   color: var(--gold-bright);
 }
 
 .cam-dot {
   display: inline-block;
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: #666;
-  margin-right: 6px;
+  margin-right: 5px;
 }
 
 .cam-dot.live {
@@ -306,8 +317,8 @@ html, body {
 
 .webcam-stage {
   position: relative;
-  width: 248px;
-  height: 186px;
+  width: 192px;
+  height: 144px;
   background: #0d0a12;
   overflow: hidden;
 }
@@ -332,46 +343,95 @@ html, body {
 
 #gesture-tag {
   position: absolute;
-  left: 8px;
-  bottom: 8px;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.68);
-  border: 1px solid rgba(255, 175, 55, 0.4);
-  font-size: 11px;
+  left: 6px;
+  bottom: 6px;
+  right: 6px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(255, 175, 55, 0.32);
+  font-size: 10.5px;
   color: var(--gold-bright);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* Bottom Left Mini Guide */
+/* Bottom Left Hover/Click-Only Mini Help Pill (Zero permanent screen clutter!) */
 #guide-panel {
   position: fixed;
-  left: 18px;
-  bottom: 18px;
-  max-width: 270px;
-  z-index: 20;
+  left: 14px;
+  bottom: 14px;
+  z-index: 22;
+  pointer-events: auto;
+}
+
+.guide-trigger {
+  background: rgba(10, 8, 14, 0.5);
+  border: 1px solid rgba(255, 175, 55, 0.3);
+  color: var(--gold-bright);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0.68;
+  transition: all 0.2s ease;
+}
+
+#guide-panel:hover .guide-trigger,
+#guide-panel.open .guide-trigger {
+  opacity: 1;
+  border-color: var(--gold-bright);
+  background: rgba(25, 15, 12, 0.85);
+}
+
+.guide-popover {
+  position: absolute;
+  left: 0;
+  bottom: 40px;
+  width: 288px;
+  background: rgba(12, 9, 16, 0.9);
+  border: 1px solid rgba(255, 175, 55, 0.42);
+  border-radius: 14px;
+  padding: 12px 14px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
   font-size: 12px;
   line-height: 1.55;
   color: var(--text-muted);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
-#guide-panel h4 {
+#guide-panel:hover .guide-popover,
+#guide-panel.open .guide-popover {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.guide-popover h4 {
   color: var(--gold-main);
   font-size: 12px;
-  letter-spacing: 0.08em;
   margin-bottom: 6px;
   display: flex;
   justify-content: space-between;
-  align-items: center;
 }
 
-#guide-panel ul {
+.guide-popover ul {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
-#guide-panel li b {
+.guide-popover li b {
   color: var(--gold-bright);
 }
 
@@ -386,18 +446,18 @@ html, body {
   font-size: 11px;
 }
 
-/* Intro / Start Overlay Modal */
+/* Clean Compact Start Overlay */
 #start-overlay {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: radial-gradient(circle at center, rgba(28, 14, 6, 0.86) 0%, rgba(7, 5, 10, 0.96) 72%);
-  backdrop-filter: blur(10px);
+  background: radial-gradient(circle at center, rgba(24, 12, 6, 0.62) 0%, rgba(6, 5, 10, 0.84) 76%);
+  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
-  transition: opacity 0.4s ease;
+  transition: opacity 0.35s ease;
 }
 
 #start-overlay.hidden {
@@ -406,27 +466,27 @@ html, body {
 }
 
 .intro-box {
-  max-width: 560px;
+  max-width: 440px;
   width: 100%;
-  background: rgba(16, 11, 14, 0.9);
-  border: 1px solid rgba(255, 170, 50, 0.5);
-  border-radius: 22px;
-  padding: 32px 30px;
+  background: rgba(14, 10, 14, 0.88);
+  border: 1px solid rgba(255, 170, 50, 0.45);
+  border-radius: 20px;
+  padding: 28px 26px 24px;
   text-align: center;
-  box-shadow: 0 0 60px rgba(255, 120, 10, 0.25), 0 24px 64px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 0 50px rgba(255, 120, 10, 0.2), 0 20px 56px rgba(0, 0, 0, 0.78);
 }
 
 .intro-sigil {
-  width: 74px;
-  height: 74px;
-  margin: 0 auto 14px;
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 12px;
   border-radius: 50%;
   border: 2px solid var(--gold-main);
-  box-shadow: 0 0 28px rgba(255, 150, 20, 0.65), inset 0 0 18px rgba(255, 150, 20, 0.4);
+  box-shadow: 0 0 22px rgba(255, 150, 20, 0.55), inset 0 0 14px rgba(255, 150, 20, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 32px;
+  font-size: 26px;
   animation: slowSpin 14s linear infinite;
 }
 
@@ -436,60 +496,36 @@ html, body {
 }
 
 .intro-box h1 {
-  font-size: 28px;
+  font-size: 24px;
   color: var(--gold-bright);
-  text-shadow: 0 0 20px rgba(255, 155, 30, 0.6);
-  margin-bottom: 8px;
+  text-shadow: 0 0 18px rgba(255, 155, 30, 0.55);
+  margin-bottom: 6px;
 }
 
 .intro-box p.subtitle {
   color: var(--text-muted);
-  font-size: 14px;
-  line-height: 1.6;
-  margin-bottom: 20px;
-}
-
-.gesture-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  text-align: left;
-  margin-bottom: 24px;
-}
-
-.gesture-item {
-  background: rgba(255, 165, 45, 0.08);
-  border: 1px solid rgba(255, 165, 45, 0.24);
-  border-radius: 12px;
-  padding: 10px 12px;
-  font-size: 12.5px;
-  line-height: 1.45;
-}
-
-.gesture-item strong {
-  display: block;
-  color: var(--gold-bright);
-  margin-bottom: 2px;
   font-size: 13px;
+  line-height: 1.55;
+  margin-bottom: 20px;
 }
 
 .intro-btns {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   justify-content: center;
   flex-wrap: wrap;
 }
 
 .intro-btns .arcane-btn {
-  padding: 12px 22px;
-  font-size: 15px;
+  padding: 10px 18px;
+  font-size: 14px;
 }
 
 #load-note {
-  margin-top: 14px;
-  font-size: 12px;
+  margin-top: 12px;
+  font-size: 11.5px;
   color: var(--text-muted);
-  min-height: 18px;
+  opacity: 0.78;
 }
 
 /* Reticle */
