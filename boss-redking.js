@@ -300,10 +300,17 @@
       this.flinchTimer = 0;
       this.shakeIntensity = 0;
 
-      // Build Sculpted 3D Red King Boss!
+      // Build Sculpted Red King Fallback + Upgrade Seamlessly to Real Studio-Rigged Animated Boss GLB!
       this.kaiju = createRedKingMesh();
       this.kaiju.root.position.set(0, 0, -15.5);
       this.group.add(this.kaiju.root);
+
+      this.glbMixer = null;
+      this.glbActions = {};
+      this.glbCurAnim = '';
+      this.glbHitMats = [];
+      this.glbAttackTimer = 2.8;
+      this._loadStudioBossGLB();
 
       // Landing / Death Fiery Shockwave Rings & Impact Crater Glow
       this.shockRingMat = new THREE.MeshBasicMaterial({
@@ -349,6 +356,69 @@
 
       this.deathExplodeTimer = 0;
       this._cacheUI();
+    }
+
+    _loadStudioBossGLB() {
+      const loader = window.PBRKit?.getGLTFLoader?.() || (THREE.GLTFLoader ? new THREE.GLTFLoader() : null);
+      if (!loader) return;
+      const skinTex = createRedKingSkinTexture();
+      loader.load(
+        'assets/models/MechBoss.glb',
+        (gltf) => {
+          const bossModel = gltf.scene;
+          bossModel.scale.setScalar(2.35); // Towering ~9.5m tall Kaiju-Titan Boss!
+          bossModel.traverse((obj) => {
+            if (obj.isMesh && obj.material) {
+              obj.frustumCulled = false;
+              const mat = obj.material.clone();
+              // Re-skin into authentic Red King sandy-gold armored hide + blazing crimson eyes/core!
+              if (mat.color) {
+                const lum = mat.color.r * 0.3 + mat.color.g * 0.59 + mat.color.b * 0.11;
+                if (lum > 0.35) {
+                  mat.color.setHex(0xe5c578);
+                  mat.map = skinTex;
+                  mat.roughness = 0.52;
+                  mat.metalness = 0.28;
+                } else {
+                  mat.color.setHex(0x402116);
+                  mat.roughness = 0.42;
+                  mat.metalness = 0.55;
+                }
+              }
+              mat.envMapIntensity = 1.4;
+              obj.material = mat;
+              this.glbHitMats.push(mat);
+            }
+          });
+
+          // Hide procedural fallback body parts cleanly while keeping root/bodyPivot transform hierarchy!
+          this.kaiju.bodyPivot.children.forEach((ch) => (ch.visible = false));
+          this.kaiju.bodyPivot.add(bossModel);
+          this.kaiju.hitMats = this.glbHitMats;
+
+          this.glbMixer = new THREE.AnimationMixer(bossModel);
+          (gltf.animations || []).forEach((clip) => {
+            const act = this.glbMixer.clipAction(clip);
+            this.glbActions[clip.name] = act;
+          });
+          this._playBossAnim('Idle', true);
+        },
+        undefined,
+        () => {}
+      );
+    }
+
+    _playBossAnim(name, loop = true) {
+      if (!this.glbActions[name]) return;
+      if (this.glbCurAnim === name && loop) return;
+      const prev = this.glbActions[this.glbCurAnim];
+      const next = this.glbActions[name];
+      next.reset();
+      next.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+      next.clampWhenFinished = !loop;
+      next.play();
+      if (prev && prev !== next) prev.crossFadeTo(next, 0.25, true);
+      this.glbCurAnim = name;
     }
 
     _cacheUI() {
@@ -518,6 +588,7 @@
           this.state = 'DYING';
           this.timer = 0;
           this.deathExplodeTimer = 0;
+          this._playBossAnim('Death', false);
           if (this.ui.finalAlert) this.ui.finalAlert.classList.add('hidden');
           this._showBanner('💥 终结一击命中 · 雷德王崩溃爆炸！', '地球守护成功！', 'victory');
           this.audio?.playBossDefeat?.();
@@ -538,6 +609,7 @@
       const cdt = Math.min(dt, 0.05);
       this.timer += cdt;
       this.shakeIntensity = Math.max(0, this.shakeIntensity - cdt * 1.6);
+      if (this.glbMixer) this.glbMixer.update(cdt);
 
       // Update pooled impact explosion orbs
       this.burstOrbs.forEach((b) => {
@@ -603,6 +675,8 @@
           this.shockRingMat.opacity = 0.96;
           this._spawnBurst(new THREE.Vector3(0, 1.5, -15.5), 9.5, 0xff6a18);
           this.audio?.playRedKingRoar?.();
+          this._playBossAnim('Jump', false);
+          setTimeout(() => { if (this.state === 'ACTIVE') this._playBossAnim('Idle', true); }, 900);
           if (this.ui.hud) this.ui.hud.classList.remove('hidden');
           setTimeout(() => {
             if (this.state === 'ACTIVE') this._hideBanner();
@@ -614,6 +688,14 @@
       // ================= STATE 3: ACTIVE KAIJU COMBAT =================
       if (this.state === 'ACTIVE') {
         const isLowHp = this.hp <= 155;
+        if (this.glbMixer) {
+          this.glbAttackTimer -= cdt;
+          if (this.glbAttackTimer <= 0) {
+            this.glbAttackTimer = 3.2 + Math.random() * 2.0;
+            this._playBossAnim(Math.random() > 0.45 ? 'Punch' : 'Jump', false);
+            setTimeout(() => { if (this.state === 'ACTIVE') this._playBossAnim('Idle', true); }, 1100);
+          }
+        }
         const breathe = Math.sin(elapsed * (isLowHp ? 6.5 : 2.6));
         this.kaiju.bodyPivot.position.y = Math.abs(breathe) * 0.16;
         this.kaiju.tailPivot.rotation.y = Math.sin(elapsed * 2.1) * 0.32;

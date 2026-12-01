@@ -686,6 +686,59 @@
     return new THREE.Mesh(new THREE.RingGeometry(innerR, outerR, 64), mat);
   }
 
+  // 14) Shared Studio GLTF + Draco + Real 360° Photographic HDRI Loader!
+  let _sharedGLTF = null;
+  let _sharedRGBE = null;
+  let _sharedPMREM = null;
+
+  function getGLTFLoader() {
+    if (!_sharedGLTF && window.THREE && THREE.GLTFLoader) {
+      _sharedGLTF = new THREE.GLTFLoader();
+      if (THREE.DRACOLoader) {
+        const draco = new THREE.DRACOLoader();
+        draco.setDecoderPath('assets/draco/');
+        _sharedGLTF.setDRACOLoader(draco);
+      }
+    }
+    return _sharedGLTF;
+  }
+
+  // Progressively upgrades a world with a real 360° photographic HDRI sky + physically-based IBL reflections!
+  function applyRealHDRI(renderer, scene, hdrPath, opts = {}) {
+    const { setBackground = true, hideMesh = null, delayMs = 0 } = opts;
+    if (!renderer || !window.THREE || !THREE.RGBELoader) return;
+    if (!_sharedRGBE) {
+      _sharedRGBE = new THREE.RGBELoader();
+      _sharedRGBE.setDataType(THREE.HalfFloatType);
+    }
+    if (!_sharedPMREM) {
+      _sharedPMREM = new THREE.PMREMGenerator(renderer);
+      _sharedPMREM.compileEquirectangularShader();
+    }
+    const run = () => {
+      _sharedRGBE.load(
+        hdrPath,
+        (tex) => {
+          tex.mapping = THREE.EquirectangularReflectionMapping;
+          const envRT = _sharedPMREM.fromEquirectangular(tex);
+          scene.environment = envRT.texture;
+          if (setBackground) {
+            scene.background = tex;
+            if (hideMesh) hideMesh.visible = false;
+          } else {
+            tex.dispose();
+          }
+        },
+        undefined,
+        () => {
+          // Keep procedural sky cleanly if offline/missing
+        }
+      );
+    };
+    if (delayMs > 0) setTimeout(run, delayMs);
+    else run();
+  }
+
   window.PBRKit = {
     seededRandom,
     createFlagstoneTextures,
@@ -701,5 +754,7 @@
     createGroundMistLayer,
     createMagmaCrackedFloorTextures,
     createCelestialRingMesh,
+    getGLTFLoader,
+    applyRealHDRI,
   };
 })();

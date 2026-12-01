@@ -359,6 +359,56 @@
     const ktMist = kit.createGroundMistLayer(0xffb866, 78, 0.22);
     scene.add(ktMist.mesh);
 
+    // AAA Studio Upgrades: Real Photographic Sunrise HDRI + Sculpted Jade-Gold Guardian Dragon + Animated Soaring Birds!
+    kit.applyRealHDRI(renderer, scene, 'assets/env/blouberg_sunrise_2_1k.hdr', { setBackground: true, hideMesh: sky.mesh, delayMs: 120 });
+
+    const ktMixers = [];
+    const ktBirds = [];
+    let ktDragon = null;
+    const gltfLoaderKT = kit.getGLTFLoader();
+    if (gltfLoaderKT) {
+      // Sculpted Museum-Grade Guardian Dragon floating in golden sanctum light (MeshStandardMaterial -> 0 stutter!)
+      gltfLoaderKT.load('assets/models/DragonSculpt.glb', (gltf) => {
+        const drg = gltf.scene;
+        const jadeGoldMat = new THREE.MeshStandardMaterial({
+          color: 0xffd268,
+          emissive: new THREE.Color(0x6b3200),
+          emissiveIntensity: 0.28,
+          roughness: 0.22,
+          metalness: 0.78,
+          envMapIntensity: 1.6,
+        });
+        drg.traverse((o) => {
+          if (o.isMesh) {
+            o.material = jadeGoldMat;
+            o.frustumCulled = false;
+          }
+        });
+        drg.scale.setScalar(2.6);
+        drg.position.set(0, 7.2, -18.5);
+        scene.add(drg);
+        ktDragon = drg;
+      });
+
+      // 3 Animated Soaring Birds circling the sunlit Himalayan temple!
+      gltfLoaderKT.load('assets/models/Flamingo.glb', (gltf) => {
+        for (let i = 0; i < 3; i++) {
+          const bird = i === 0 ? gltf.scene : gltf.scene.clone(true);
+          bird.scale.setScalar(0.032);
+          const mixer = new THREE.AnimationMixer(bird);
+          if (gltf.animations && gltf.animations[0]) {
+            const act = mixer.clipAction(gltf.animations[0]);
+            act.time = i * 0.45;
+            act.play();
+          }
+          bird.userData = { rad: 12 + i * 3.5, speed: 0.35 + i * 0.08, y: 11 + i * 2.2, phase: i * 2.1 };
+          scene.add(bird);
+          ktMixers.push(mixer);
+          ktBirds.push(bird);
+        }
+      });
+    }
+
     const embers = createAmbientParticles({ count: 240, color: 0xffb347, size: 0.11, velY: 0.58, driftX: 0.32, seed: 11 });
     scene.add(embers);
 
@@ -374,6 +424,16 @@
         ktMist.uniforms.uTime.value = elapsed;
         sanctumHalo.rotation.z = elapsed * 0.14;
         sanctumHalo2.rotation.z = -elapsed * 0.22;
+        if (ktDragon) {
+          ktDragon.rotation.y = elapsed * 0.26;
+          ktDragon.position.y = 7.2 + Math.sin(elapsed * 1.4) * 0.45;
+        }
+        ktMixers.forEach((m) => m.update(dt));
+        ktBirds.forEach((b) => {
+          const a = elapsed * b.userData.speed + b.userData.phase;
+          b.position.set(Math.cos(a) * b.userData.rad, b.userData.y + Math.sin(a * 2) * 0.6, Math.sin(a) * b.userData.rad - 12);
+          b.rotation.y = -a;
+        });
         mandalaMesh.rotation.z = elapsed * 0.1;
         sealOuter.rotation.z = -elapsed * 0.22;
         sealInner.rotation.z = elapsed * 0.38;
@@ -598,6 +658,31 @@
     const cyberMist = kit.createGroundMistLayer(0x1488cc, 84, 0.24);
     scene.add(cyberMist.mesh);
 
+    // AAA Studio Upgrade: Real Urban Night HDRI + LEGENDARY Studio-Crafted Animated LittlestTokyo.glb Street Diorama!
+    kit.applyRealHDRI(renderer, scene, 'assets/env/pedestrian_overpass_1k.hdr', { setBackground: true, hideMesh: sky.mesh, delayMs: 280 });
+    let tokyoMixer = null;
+    const gltfLoaderCP = kit.getGLTFLoader();
+    if (gltfLoaderCP) {
+      setTimeout(() => {
+        gltfLoaderCP.load('assets/models/LittlestTokyo.glb', (gltf) => {
+          const tokyo = gltf.scene;
+          tokyo.scale.setScalar(0.036);
+          tokyo.position.set(0, 7.6, -17.5);
+          tokyo.rotation.y = -Math.PI * 0.22;
+          tokyo.traverse((o) => {
+            if (o.isMesh && o.material && o.material.envMapIntensity !== undefined) {
+              o.material.envMapIntensity = 1.25;
+            }
+          });
+          scene.add(tokyo);
+          if (gltf.animations && gltf.animations[0]) {
+            tokyoMixer = new THREE.AnimationMixer(tokyo);
+            tokyoMixer.clipAction(gltf.animations[0]).play();
+          }
+        });
+      }, 450);
+    }
+
     const neonRain = createAmbientParticles({ count: 340, color: 0x8beeff, size: 0.09, velY: -7.8, driftX: 0.12, seed: 22 });
     scene.add(neonRain);
 
@@ -611,6 +696,7 @@
       update(dt, elapsed) {
         sky.uniforms.uTime.value = elapsed;
         cyberMist.uniforms.uTime.value = elapsed;
+        if (tokyoMixer) tokyoMixer.update(dt);
         cyberHalo.rotation.z = elapsed * 0.28;
         monoTrain.position.x = ((elapsed * 16 + 24) % 52) - 26;
         holoRing.rotation.z = elapsed * 0.5;
@@ -840,6 +926,9 @@
     const auroraMist = kit.createGroundMistLayer(0x52f2d2, 86, 0.20);
     scene.add(auroraMist.mesh);
 
+    // Real deep night HDRI IBL reflections for sparkling alpine crystal glaciers!
+    kit.applyRealHDRI(renderer, scene, 'assets/env/moonless_golf_1k.hdr', { setBackground: false, delayMs: 420 });
+
     const snow = createAmbientParticles({ count: 340, color: 0xf0fbff, size: 0.13, velY: -1.15, driftX: 0.5, seed: 33 });
     scene.add(snow);
 
@@ -1056,6 +1145,22 @@
     const marsMist = kit.createGroundMistLayer(0xe6723c, 88, 0.22);
     scene.add(marsMist.mesh);
 
+    // AAA Studio Upgrade: Real Rocky Quarry Canyon 360° HDRI + Iconic PBR DamagedHelmet.glb Sci-Fi Relic!
+    kit.applyRealHDRI(renderer, scene, 'assets/env/quarry_01_1k.hdr', { setBackground: true, hideMesh: sky.mesh, delayMs: 560 });
+    let marsHelmet = null;
+    const gltfLoaderMars = kit.getGLTFLoader();
+    if (gltfLoaderMars) {
+      setTimeout(() => {
+        gltfLoaderMars.load('assets/models/DamagedHelmet.glb', (gltf) => {
+          const h = gltf.scene;
+          h.scale.setScalar(2.4);
+          h.position.set(0, 4.4, -10.5);
+          scene.add(h);
+          marsHelmet = h;
+        });
+      }, 680);
+    }
+
     const dust = createAmbientParticles({ count: 280, color: 0xffa873, size: 0.12, velY: 0.18, driftX: 1.9, seed: 44 });
     scene.add(dust);
 
@@ -1069,6 +1174,10 @@
       update(dt, elapsed) {
         sky.uniforms.uTime.value = elapsed;
         marsMist.uniforms.uTime.value = elapsed;
+        if (marsHelmet) {
+          marsHelmet.rotation.y = elapsed * 0.45;
+          marsHelmet.position.y = 4.4 + Math.sin(elapsed * 1.8) * 0.32;
+        }
         elevatorBeam.material.opacity = 0.36 + Math.sin(elapsed * 3.5) * 0.12;
         radarGroup.rotation.y = elapsed * 1.15;
         beacon.scale.setScalar(0.85 + Math.sin(elapsed * 4.5) * 0.22);
@@ -1215,6 +1324,27 @@
     const astralMist = kit.createGroundMistLayer(0x884eff, 82, 0.22);
     scene.add(astralMist.mesh);
 
+    // AAA Studio Upgrade: Royal Esplanade HDRI Reflections + Animated Glowing PrimaryIonDrive.glb Cosmic Core!
+    kit.applyRealHDRI(renderer, scene, 'assets/env/royal_esplanade_1k.hdr', { setBackground: false, delayMs: 700 });
+    let ionMixer = null;
+    let ionCore = null;
+    const gltfLoaderAst = kit.getGLTFLoader();
+    if (gltfLoaderAst) {
+      setTimeout(() => {
+        gltfLoaderAst.load('assets/models/PrimaryIonDrive.glb', (gltf) => {
+          const ion = gltf.scene;
+          ion.scale.setScalar(2.8);
+          ion.position.set(0, 6.2, -16);
+          scene.add(ion);
+          ionCore = ion;
+          if (gltf.animations && gltf.animations[0]) {
+            ionMixer = new THREE.AnimationMixer(ion);
+            ionMixer.clipAction(gltf.animations[0]).play();
+          }
+        });
+      }, 820);
+    }
+
     const stardust = createAmbientParticles({ count: 340, color: 0xaef9ff, size: 0.13, velY: 0.38, driftX: 0.45, seed: 55 });
     scene.add(stardust);
 
@@ -1228,6 +1358,8 @@
       update(dt, elapsed) {
         sky.uniforms.uTime.value = elapsed;
         astralMist.uniforms.uTime.value = elapsed;
+        if (ionMixer) ionMixer.update(dt);
+        if (ionCore) ionCore.rotation.y = elapsed * 0.35;
         astralHalo.rotation.z = elapsed * 0.18;
         aRing1.rotation.y = elapsed * 0.45;
         aRing1.rotation.x = elapsed * 0.22;
@@ -1459,6 +1591,9 @@
     const sakuraMist = kit.createGroundMistLayer(0xffb8d2, 82, 0.20);
     scene.add(sakuraMist.mesh);
 
+    // AAA Studio Upgrade: Real Golden-Crimson Venice Sunset 360° HDRI Panorama!
+    kit.applyRealHDRI(renderer, scene, 'assets/env/venice_sunset_1k.hdr', { setBackground: true, hideMesh: sky.mesh, delayMs: 840 });
+
     const petals = createAmbientParticles({ count: 360, color: 0xffb8d5, size: 0.15, velY: -0.78, driftX: 0.85, seed: 66 });
     scene.add(petals);
 
@@ -1616,6 +1751,9 @@
     }
 
     // Rising glowing battle embers & burning ash
+    // Real Apocalyptic Fiery Sunset 360° HDRI Sky & Reflections for Red King Showdown!
+    kit.applyRealHDRI(renderer, scene, 'assets/env/venice_sunset_1k.hdr', { setBackground: true, hideMesh: sky.mesh, delayMs: 200 });
+
     const embers = createAmbientParticles({ count: 340, color: 0xff6e24, size: 0.14, velY: 1.35, driftX: 0.7, seed: 77 });
     scene.add(embers);
 

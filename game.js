@@ -72,12 +72,16 @@
       this.handsRig = new window.FirstPersonHandsRig();
       this.camera.add(this.handsRig.group);
 
-      // Playable Articulated 3D Milk-Frog Character Rig for Third-Person Mode (Tab / P)!
+      // Playable Third-Person Characters:
+      // 1) Real 3A rigged humanoid hero (Soldier.glb Mixamo skeleton + real Idle/Walk/Run + gesture acting)
+      // 2) Articulated 3D Milk-Frog character rig
+      this.heroAvatar = window.PlayableHeroRig ? new window.PlayableHeroRig() : null;
       this.frogAvatar = new window.PlayableMilkFrogRig();
-      this.isThirdPerson = false;
+      this.viewMode = 'first'; // 'first' | 'third_hero' | 'third_frog'
 
-      // Attach camera, playable Milk-Frog, portal, ultimate VFX, skills VFX & drawing spark trail to current world's scene
+      // Attach camera, playable avatars, portal, ultimate VFX, skills VFX & drawing spark trail to current world's scene
       this.currentWorld.scene.add(this.camera);
+      if (this.heroAvatar) this.currentWorld.scene.add(this.heroAvatar.group);
       this.currentWorld.scene.add(this.frogAvatar.group);
       this.currentWorld.scene.add(this.portalVFX.group);
       this.currentWorld.scene.add(this.portalVFX.trailLines);
@@ -188,6 +192,10 @@
       return this.worlds[this.targetWorldIdx];
     }
 
+    get isThirdPerson() {
+      return this.viewMode !== 'first';
+    }
+
     _cacheUI() {
       this.ui = {
         worldIcon: document.getElementById('world-icon'),
@@ -242,6 +250,7 @@
         },
         onHandsLandmarks: (handsMirrored) => {
           this.handsRig.setWebcamHands(handsMirrored);
+          if (this.heroAvatar) this.heroAvatar.setWebcamHands(handsMirrored);
           this.frogAvatar.setWebcamHands(handsMirrored);
         },
         onCircleDraw: ({ nx, ny, vx, vy, charge, twoHands }) => {
@@ -293,6 +302,7 @@
       const fired = this.ultimateVFX.trigger(this.playerPos, this.yaw);
       if (fired) {
         this.handsRig.triggerKangkangPose(2.4);
+        if (this.heroAvatar) this.heroAvatar.triggerKangkang(2.6);
         this.frogAvatar.triggerKangkang(2.6);
         this.gestureEngine?.lockActions(6500, '⚡ 以下犯上');
         if (this.currentWorld.isBossArena && this.redKingBoss?.isBossTargetable()) {
@@ -326,6 +336,7 @@
       const fired = this.skillsVFX.trigger(skillId, this.playerPos, this.yaw, this.pitch);
       if (fired) {
         this.handsRig.triggerSkillPose(skillId, meta.dur);
+        if (this.heroAvatar) this.heroAvatar.triggerSkill(skillId, meta.dur);
         this.frogAvatar.triggerSkill(skillId, meta.dur);
         this.gestureEngine?.lockActions(meta.lock, meta.name);
         this.showSkillCallout(meta.name, skillId);
@@ -337,19 +348,25 @@
 
     toggleCameraPerspective() {
       this.audio.init();
-      this.isThirdPerson = !this.isThirdPerson;
+      const order = this.heroAvatar ? ['first', 'third_hero', 'third_frog'] : ['first', 'third_frog'];
+      const nextIdx = (order.indexOf(this.viewMode) + 1) % order.length;
+      this.viewMode = order[nextIdx];
+
+      const labels = {
+        first: { btn: '👁 第一人称', state: '第一人称', toast: '👁 已切回第一人称双手视角（按 Tab 或 P 切换第三人称）' },
+        third_hero: { btn: '🎖 3A 战士视角', state: '第三人称战士', toast: '🎖 已切换第三人称 · 真实 3A 骨骼战士实时同步你的手势与奔跑动作！' },
+        third_frog: { btn: '🐸 奶蛙视角', state: '第三人称奶蛙', toast: '🐸 已切换第三人称 · 3D 奶蛙会实时跟着你做全部手势动作！' },
+      };
+      const cur = labels[this.viewMode] || labels.first;
+
       if (this.ui.btnToggleView) {
-        this.ui.btnToggleView.textContent = this.isThirdPerson ? '🐸 第三人称' : '👁 第一人称';
+        this.ui.btnToggleView.textContent = cur.btn;
       }
       if (this.ui.guideViewState) {
-        this.ui.guideViewState.textContent = this.isThirdPerson ? '第三人称奶蛙' : '第一人称';
-        this.ui.guideViewState.classList.toggle('on', this.isThirdPerson);
+        this.ui.guideViewState.textContent = cur.state;
+        this.ui.guideViewState.classList.toggle('on', this.viewMode !== 'first');
       }
-      this.showToast(
-        this.isThirdPerson
-          ? '🐸 已切换第三人称视角 · 3D 奶蛙会实时跟着你做全部手势动作！'
-          : '👁 已切回第一人称双手视角（按 Tab 或 P 随时切换）'
-      );
+      this.showToast(cur.toast);
     }
 
     showSkillCallout(title, skillId) {
@@ -605,6 +622,7 @@
 
       // Detach shared rigs from old world
       this.currentWorld.scene.remove(this.camera);
+      if (this.heroAvatar) this.currentWorld.scene.remove(this.heroAvatar.group);
       this.currentWorld.scene.remove(this.frogAvatar.group);
       this.currentWorld.scene.remove(this.portalVFX.group);
       this.currentWorld.scene.remove(this.portalVFX.trailLines);
@@ -618,6 +636,7 @@
 
       // Attach shared rigs to Red King Earth Showdown world
       this.currentWorld.scene.add(this.camera);
+      if (this.heroAvatar) this.currentWorld.scene.add(this.heroAvatar.group);
       this.currentWorld.scene.add(this.frogAvatar.group);
       this.currentWorld.scene.add(this.portalVFX.group);
       this.currentWorld.scene.add(this.portalVFX.trailLines);
@@ -656,8 +675,9 @@
 
       const euler = new THREE.Euler().setFromQuaternion(newQuat, 'YXZ');
 
-      // Detach camera (with 3D hands), Milk-Frog, portal, ultimate VFX, skills VFX & trail from old scene
+      // Detach camera (with 3D hands), avatars, portal, ultimate VFX, skills VFX & trail from old scene
       this.currentWorld.scene.remove(this.camera);
+      if (this.heroAvatar) this.currentWorld.scene.remove(this.heroAvatar.group);
       this.currentWorld.scene.remove(this.frogAvatar.group);
       this.currentWorld.scene.remove(this.portalVFX.group);
       this.currentWorld.scene.remove(this.portalVFX.trailLines);
@@ -672,8 +692,9 @@
       this.yaw = euler.y;
       this.pitch = THREE.MathUtils.clamp(euler.x, -0.55, 0.55);
 
-      // Attach camera (with 3D hands), Milk-Frog, portal, ultimate VFX, skills VFX & trail to new world
+      // Attach camera (with 3D hands), avatars, portal, ultimate VFX, skills VFX & trail to new world
       this.currentWorld.scene.add(this.camera);
+      if (this.heroAvatar) this.currentWorld.scene.add(this.heroAvatar.group);
       this.currentWorld.scene.add(this.frogAvatar.group);
       this.currentWorld.scene.add(this.portalVFX.group);
       this.currentWorld.scene.add(this.portalVFX.trailLines);
@@ -1227,10 +1248,11 @@
 
       // Seamless 3rd-person camera modes:
       // 1) Priority A: Skill Cinematic Override (e.g. 《生死狙击》 spinning Milk-Frog cyclone!)
-      // 2) Priority B: User-toggled 3rd-Person Playable Milk-Frog Mode (Tab / P)!
+      // 2) Priority B: User-toggled 3rd-Person Playable 3A Soldier OR Milk-Frog Mode (Tab / P)!
       const camOv = this.skillsVFX.cameraOverride;
       if (camOv && camOv.active) {
         this.handsRig.group.visible = false;
+        if (this.heroAvatar) this.heroAvatar.group.visible = false;
         this.frogAvatar.group.visible = false;
         const sh = Math.min(2.4, this.skillsVFX.shakeIntensity * this.skillsVFX.shakeIntensity);
         const ox = sh > 0.01 ? (Math.random() - 0.5) * 0.28 * sh : 0;
@@ -1240,7 +1262,8 @@
         if (camOv.roll) this.camera.rotateZ(camOv.roll);
       } else if (this.isThirdPerson) {
         this.handsRig.group.visible = false;
-        this.frogAvatar.update(dt, elapsed, {
+        const showHero = this.viewMode === 'third_hero' && Boolean(this.heroAvatar);
+        const avatarState = {
           playerPos: this.playerPos,
           yaw: this.yaw,
           isMoving,
@@ -1248,15 +1271,22 @@
           portalState: this.portalState,
           chargeProgress: this.chargeProgress,
           visible: true,
-        });
+        };
+        if (showHero) {
+          this.frogAvatar.group.visible = false;
+          this.heroAvatar.update(dt, elapsed, avatarState);
+        } else {
+          if (this.heroAvatar) this.heroAvatar.group.visible = false;
+          this.frogAvatar.update(dt, elapsed, avatarState);
+        }
 
-        // Heroic over-the-shoulder 3rd-person camera framing both the 3D Milk-Frog & forward combat/portals!
+        // Heroic over-the-shoulder 3rd-person camera framing both the avatar & forward combat/portals!
         const fwdX = -Math.sin(this.yaw);
         const fwdZ = -Math.cos(this.yaw);
         const rgtX = Math.cos(this.yaw);
         const rgtZ = -Math.sin(this.yaw);
-        const camDist = 3.85;
-        const camY = THREE.MathUtils.clamp(2.35 - this.pitch * 1.4, 0.95, 4.4);
+        const camDist = showHero ? 3.55 : 3.85;
+        const camY = THREE.MathUtils.clamp((showHero ? 2.28 : 2.35) - this.pitch * 1.4, 0.95, 4.4);
 
         const shake = Math.max(
           this.ultimateVFX ? this.ultimateVFX.shakeIntensity : 0,
@@ -1268,17 +1298,18 @@
         const oy = shSq > 0.01 ? (Math.random() - 0.5) * 0.22 * shSq : 0;
 
         this.camera.position.set(
-          this.playerPos.x - fwdX * camDist + rgtX * 0.42 + ox,
+          this.playerPos.x - fwdX * camDist + rgtX * 0.44 + ox,
           camY + oy,
-          this.playerPos.z - fwdZ * camDist + rgtZ * 0.42
+          this.playerPos.z - fwdZ * camDist + rgtZ * 0.44
         );
         this.camera.lookAt(
           this.playerPos.x + fwdX * 6.5,
-          1.45 + this.pitch * 3.8,
+          (showHero ? 1.52 : 1.45) + this.pitch * 3.8,
           this.playerPos.z + fwdZ * 6.5
         );
       } else {
         this.handsRig.group.visible = true;
+        if (this.heroAvatar) this.heroAvatar.group.visible = false;
         this.frogAvatar.group.visible = false;
       }
 
