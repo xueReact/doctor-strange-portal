@@ -119,12 +119,22 @@
       this.skillsVFX.beamGroup.visible = true;
       this.skillsVFX.crossGroup.visible = true;
       this.skillsVFX.shieldGroup.visible = true;
+      this.skillsVFX.namasteGroup.visible = true;
+      this.skillsVFX.webGroup.visible = true;
+      this.skillsVFX.okGroup.visible = true;
+      this.skillsVFX.shushGroup.visible = true;
+      this.skillsVFX.spiritGroup.visible = true;
       this.renderer.compile(this.currentWorld.scene, this.camera);
       this.portalVFX.group.visible = prevVisP;
       this.ultimateVFX.group.visible = prevVisU;
       this.skillsVFX.beamGroup.visible = false;
       this.skillsVFX.crossGroup.visible = false;
       this.skillsVFX.shieldGroup.visible = false;
+      this.skillsVFX.namasteGroup.visible = false;
+      this.skillsVFX.webGroup.visible = false;
+      this.skillsVFX.okGroup.visible = false;
+      this.skillsVFX.shushGroup.visible = false;
+      this.skillsVFX.spiritGroup.visible = false;
 
       // Stagger remaining 5 destination worlds one-by-one every 85ms:
       // 1 tiny offscreen pre-render into portalRT uploads ALL textures + compiles ALL shaders into VRAM during welcome screen!
@@ -266,6 +276,15 @@
         six_double: { dur: 2.15, lock: 2400, name: '双倍 666！这波操作太秀啦！' },
         repulsor:   { dur: 2.05, lock: 2300, name: '贾维斯，给我轰他丫的！' },
         shield:     { dur: 2.95, lock: 3200, name: '想打我？绝对防御弹反！' },
+        thumbsdown: { dur: 1.85, lock: 2050, name: '菜就多练，给你差评！' },
+        namaste:    { dur: 2.35, lock: 2550, name: '功德 +999，佛祖原谅你！' },
+        heart:      { dur: 1.95, lock: 2150, name: '疯狂星期四，V我50！' },
+        spider:     { dur: 1.95, lock: 2150, name: '你的好邻居来咯，粘住你！' },
+        ok:         { dur: 1.75, lock: 1950, name: '尊嘟假嘟？小小拿捏！' },
+        peace:      { dur: 1.85, lock: 2050, name: '汗流浃背了吧老弟！' },
+        shush:      { dur: 2.05, lock: 2250, name: '全员闭嘴，听我指挥！' },
+        spiritbomb: { dur: 2.95, lock: 3150, name: '元气弹 · 把大家的点赞借给我！' },
+        kamehameha: { dur: 2.65, lock: 2850, name: '龟——派——气——功！' },
       };
       const meta = metaMap[skillId];
       if (!meta) return;
@@ -292,6 +311,96 @@
       if (!this.ui.libModal) return;
       const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : this.ui.libModal.classList.contains('hidden');
       this.ui.libModal.classList.toggle('hidden', !shouldOpen);
+    }
+
+    _initGestureLibraryUI() {
+      const body = document.getElementById('lib-body');
+      const tabs = document.querySelectorAll('#lib-tabs .lib-tab');
+      const searchInput = document.getElementById('lib-search-input');
+      const catalog = window.GESTURE_CATALOG || [];
+      if (!body || catalog.length === 0) return;
+
+      const sections = [
+        { key: 'meme', title: '🔥 当下热梗 & 经典新招（共 9 招）' },
+        { key: 'classic', title: '⚔ 超能力 & 康康终极核爆（共 9 招）' },
+        { key: 'portal', title: '🌀 奇异博士 · 悬戒任意门基础秘法（共 4 招）' },
+      ];
+
+      let activeFilter = 'all';
+
+      const runDemo = (action) => {
+        this.toggleGestureLibrary(false);
+        this.ui.startOverlay.classList.add('hidden');
+        if (action === 'kangkang') this.triggerKangkangUltimate();
+        else if (action === 'portal_open') this.openPortal();
+        else if (action === 'portal_swap') this.rerollTargetWorld();
+        else if (action === 'portal_enter') {
+          if (this.portalState !== 'OPEN') this.openPortal();
+          setTimeout(() => this.startAutoWalkIntoPortal(), 500);
+        } else if (action === 'portal_close') this.closePortal();
+        else this.triggerCombatSkill(action);
+      };
+
+      const renderLib = () => {
+        const q = searchInput ? searchInput.value.trim().toLowerCase() : '';
+        let html = '';
+        sections.forEach((sec) => {
+          if (activeFilter !== 'all' && activeFilter !== sec.key) return;
+          const items = catalog.filter((item) => {
+            if (item.category !== sec.key) return false;
+            if (!q) return true;
+            const hay = `${item.name} ${item.pose} ${item.effect} ${item.key} ${item.tags.join(' ')}`.toLowerCase();
+            return hay.includes(q);
+          });
+          if (items.length === 0) return;
+
+          html += `<div class="lib-section-title">${sec.title}</div><div class="lib-grid">`;
+          items.forEach((item) => {
+            const tagsHtml = item.tags
+              .map((t) => {
+                const cls = t === '热梗' ? 'lib-tag meme' : t === '双手' || t === '最强终极' ? 'lib-tag two' : 'lib-tag';
+                return `<span class="${cls}">${t}</span>`;
+              })
+              .join(' ');
+            const btnCls = item.id === 'kangkang' ? 'arcane-btn kangkang lib-demo-btn' : 'arcane-btn primary lib-demo-btn';
+            html += `
+              <div class="lib-card">
+                <div class="lib-card-top">
+                  <div class="lib-icon">${item.icon}</div>
+                  <div class="lib-title-wrap">
+                    <div class="lib-title">${item.name} ${tagsHtml}</div>
+                  </div>
+                </div>
+                <div class="lib-desc"><b>手势做法：</b>${item.pose}<br/><b>特效亮点：</b>${item.effect}</div>
+                <div class="lib-card-foot">
+                  <span class="kbd">按键 ${item.key}</span>
+                  <button class="${btnCls}" data-demo-skill="${item.id}">▶ 立即演示</button>
+                </div>
+              </div>`;
+          });
+          html += '</div>';
+        });
+
+        body.innerHTML = html || '<div style="text-align:center;padding:36px;color:#c6b69d;">没有找到匹配的手势，换个关键词试试~</div>';
+        body.querySelectorAll('[data-demo-skill]').forEach((btn) => {
+          btn.addEventListener('click', () => runDemo(btn.getAttribute('data-demo-skill')));
+        });
+      };
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          tabs.forEach((t) => t.classList.remove('active'));
+          tab.classList.add('active');
+          activeFilter = tab.getAttribute('data-lib-filter');
+          renderLib();
+        });
+      });
+
+      if (searchInput) {
+        searchInput.addEventListener('input', renderLib);
+      }
+
+      renderLib();
     }
 
     _pickRandomNextWorldIdx(excludeCurrent = true, excludeTarget = false) {
@@ -584,8 +693,15 @@
         this.portalVFX.setResolution(drawBuf.x, drawBuf.y);
       });
 
-      // Keyboard controls
+      // Keyboard controls (ignore single-letter shortcuts while typing inside gesture library search!)
       window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
+          if (e.code === 'Escape') {
+            e.target.blur();
+            this.toggleGestureLibrary(false);
+          }
+          return;
+        }
         const code = e.code;
         this.keys[code] = true;
         if (code === 'Space' || code === 'Enter') {
@@ -626,6 +742,24 @@
           this.triggerCombatSkill('repulsor');
         } else if (code === 'Digit8') {
           this.triggerCombatSkill('shield');
+        } else if (code === 'Digit9') {
+          this.triggerCombatSkill('thumbsdown');
+        } else if (code === 'Digit0') {
+          this.triggerCombatSkill('namaste');
+        } else if (code === 'KeyZ') {
+          this.triggerCombatSkill('heart');
+        } else if (code === 'KeyF') {
+          this.triggerCombatSkill('spider');
+        } else if (code === 'KeyT') {
+          this.triggerCombatSkill('ok');
+        } else if (code === 'KeyY') {
+          this.triggerCombatSkill('peace');
+        } else if (code === 'KeyU') {
+          this.triggerCombatSkill('shush');
+        } else if (code === 'KeyI') {
+          this.triggerCombatSkill('spiritbomb');
+        } else if (code === 'KeyJ') {
+          this.triggerCombatSkill('kamehameha');
         }
       });
 
@@ -796,6 +930,11 @@
       this.ui.btnSwap.addEventListener('click', () => this.rerollTargetWorld());
       this.ui.btnClose.addEventListener('click', () => this.closePortal());
 
+      const btnOpenLibPill = document.getElementById('btn-open-lib-pill');
+      if (btnOpenLibPill) {
+        btnOpenLibPill.addEventListener('click', () => this.toggleGestureLibrary());
+      }
+
       if (this.ui.btnCloseLib) {
         this.ui.btnCloseLib.addEventListener('click', () => this.toggleGestureLibrary(false));
       }
@@ -803,22 +942,7 @@
         this.ui.libModal.addEventListener('click', (e) => {
           if (e.target === this.ui.libModal) this.toggleGestureLibrary(false);
         });
-        // Bind all 1-click "▶ 立即演示" buttons inside the Gesture Library!
-        this.ui.libModal.querySelectorAll('[data-demo-skill]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const action = btn.getAttribute('data-demo-skill');
-            this.toggleGestureLibrary(false);
-            this.ui.startOverlay.classList.add('hidden');
-            if (action === 'kangkang') this.triggerKangkangUltimate();
-            else if (action === 'portal_open') this.openPortal();
-            else if (action === 'portal_swap') this.rerollTargetWorld();
-            else if (action === 'portal_enter') {
-              if (this.portalState !== 'OPEN') this.openPortal();
-              setTimeout(() => this.startAutoWalkIntoPortal(), 500);
-            } else if (action === 'portal_close') this.closePortal();
-            else this.triggerCombatSkill(action);
-          });
-        });
+        this._initGestureLibraryUI();
       }
 
       document.getElementById('btn-min-cam').addEventListener('click', () => {

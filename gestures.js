@@ -118,6 +118,8 @@
     // Distinct single-hand canonical shapes (mutually exclusive bitmasks!)
     const isTwoFingerSword = index && middle && ringCurled && pinkyCurled;
     const isOnlyIndex = index && middleCurled && ringCurled && pinkyCurled;
+    const isOkSign = dist2D(lm[4], lm[8]) < plen * 0.44 && middle && ring && pinky;
+    const isSpider = thumb && index && middleCurled && ringCurled && pinky;
     const isShaka6 = thumb && indexCurled && middleCurled && ringCurled && pinky;
     const isThumbsUp =
       thumb &&
@@ -127,9 +129,26 @@
       pinkyCurled &&
       lm[4].y < lm[2].y - 0.038 &&
       lm[4].y < lm[5].y - 0.025;
+    const isThumbsDown =
+      thumb &&
+      indexCurled &&
+      middleCurled &&
+      ringCurled &&
+      pinkyCurled &&
+      lm[4].y > lm[2].y + 0.038 &&
+      lm[4].y > lm[5].y + 0.025;
     const isFingerGun = thumb && index && middleCurled && ringCurled && pinkyCurled;
-    const isOpenPalm = fourCount >= 4;
-    const isClosedFist = fourCount === 0 && !isThumbsUp && !isShaka6;
+    const isPeaceV =
+      index &&
+      middle &&
+      ringCurled &&
+      pinkyCurled &&
+      !thumb &&
+      dist2D(lm[8], lm[12]) > plen * 0.28 &&
+      idxDirY < -0.35;
+    const isShush = !thumb && index && middleCurled && ringCurled && pinkyCurled && idxDirY < -0.62;
+    const isOpenPalm = fourCount >= 4 && !isOkSign;
+    const isClosedFist = fourCount === 0 && !isThumbsUp && !isThumbsDown && !isShaka6;
 
     return {
       lm,
@@ -146,9 +165,14 @@
       idxDirY,
       isTwoFingerSword,
       isOnlyIndex,
+      isOkSign,
+      isSpider,
       isShaka6,
       isThumbsUp,
+      isThumbsDown,
       isFingerGun,
+      isPeaceV,
+      isShush,
       isOpenPalm,
       isClosedFist,
     };
@@ -180,14 +204,23 @@
 
   const POSE_META = {
     kangkang:   { hold: 0.22, lock: 6600, label: '⚡ 康康「以下犯上」终极核爆' },
-    crossx:     { hold: 0.22, lock: 1950, label: '❌ 猩红十字斩击' },
-    tiga:       { hold: 0.25, lock: 2750, label: '✨ 迪迦哉佩利敖光波' },
-    six_double: { hold: 0.24, lock: 2450, label: '🤙🤙 双手超级666' },
-    shield:     { hold: 0.28, lock: 3250, label: '🛡️ 双手六边形神盾' },
-    six:        { hold: 0.26, lock: 1950, label: '🤙 单手666攻击' },
-    thumbsup:   { hold: 0.26, lock: 2050, label: '👍 金色点赞暴雨' },
-    gun:        { hold: 0.24, lock: 1850, label: '🔫 战术手指打枪' },
-    repulsor:   { hold: 0.38, lock: 2350, label: '💥 钢铁侠掌心炮' },
+    crossx:     { hold: 0.22, lock: 1950, label: '❌ 不要再打啦，给你叉叉！' },
+    heart:      { hold: 0.26, lock: 2150, label: '🫶 疯狂星期四，V我50！' },
+    namaste:    { hold: 0.28, lock: 2550, label: '🙏 功德 +999，佛祖原谅你！' },
+    spiritbomb: { hold: 0.30, lock: 3150, label: '🙌 元气弹 · 借我点赞！' },
+    kamehameha: { hold: 0.28, lock: 2850, label: '👐 龟——派——气——功！' },
+    tiga:       { hold: 0.25, lock: 2750, label: '✨ 哉佩利敖射线！' },
+    six_double: { hold: 0.24, lock: 2450, label: '🤙🤙 双倍 666！这波操作太秀啦！' },
+    shield:     { hold: 0.28, lock: 3250, label: '🛡️ 想打我？绝对防御弹反！' },
+    spider:     { hold: 0.24, lock: 2150, label: '🤟 你的好邻居来咯，粘住你！' },
+    ok:         { hold: 0.24, lock: 1950, label: '👌 尊嘟假嘟？小小拿捏！' },
+    six:        { hold: 0.26, lock: 1950, label: '🤙 哈哈哈哈可以呀 666 呀！' },
+    thumbsup:   { hold: 0.26, lock: 2050, label: '👍 收藏加关注后台私信' },
+    thumbsdown: { hold: 0.26, lock: 2050, label: '👎 菜就多练，给你差评！' },
+    gun:        { hold: 0.24, lock: 1850, label: '🔫 biubiubiu打你打你' },
+    peace:      { hold: 0.25, lock: 2050, label: '✌️ 汗流浃背了吧老弟！' },
+    shush:      { hold: 0.28, lock: 2250, label: '🤫 全员闭嘴，听我指挥！' },
+    repulsor:   { hold: 0.38, lock: 2350, label: '💥 贾维斯，给我轰他丫的！' },
   };
 
   class StrangeGestureEngine {
@@ -282,7 +315,7 @@
 
       this.active = true;
       this.lastFrameTime = performance.now();
-      this.cb.onStatus?.('live', '摄像头手势已开启 · 12 种手势全部就绪（点右上角手势库学习）');
+      this.cb.onStatus?.('live', '摄像头手势已开启 · 21 种手势全部就绪（按 G 打开手势库）');
 
       const loop = async () => {
         if (!this.active) return;
@@ -325,11 +358,14 @@
       if (analyzed.length >= 2) {
         const a = analyzed[0];
         const b = analyzed[1];
+        const wristDist = dist2D(a.lm[0], b.lm[0]);
+        const palmDist = dist2D(a.lm[9], b.lm[9]);
+        const midTipDist = dist2D(a.lm[12], b.lm[12]);
 
         // 1) 康康「以下犯上」: Both two-finger sword, one UP + one DOWN, close together
         if (a.isTwoFingerSword && b.isTwoFingerSword) {
           const oppVert = (a.idxDirY < -0.45 && b.idxDirY > 0.45) || (b.idxDirY < -0.45 && a.idxDirY > 0.45);
-          const close = dist2D(a.lm[9], b.lm[9]) < 0.44 || dist2D(a.lm[4], b.lm[4]) < 0.32;
+          const close = palmDist < 0.44 || dist2D(a.lm[4], b.lm[4]) < 0.32;
           if (oppVert && close) return 'kangkang';
         }
 
@@ -337,11 +373,55 @@
         if (a.isOnlyIndex && b.isOnlyIndex) {
           const segDist = segmentsDistance2D(a.lm[5], a.lm[8], b.lm[5], b.lm[8]);
           const dot = Math.abs(a.idxDirX * b.idxDirX + a.idxDirY * b.idxDirY);
-          // dot < 0.90 means angle between fingers is > 25 degrees (forming an X, not parallel!)
           if (segDist < 0.085 && dot < 0.90) return 'crossx';
         }
 
-        // 3) 迪迦光波 (L-Cross): Both hands open/flat (>=3 fingers), ONE vertical + ONE horizontal forming L/+!
+        // 3) 双手比心 🫶 (疯狂星期四，V我50！): Index tips meet at top, thumb tips meet below, wrists arched apart
+        const idxTipDist = dist2D(a.lm[8], b.lm[8]);
+        const thumbTipDist = dist2D(a.lm[4], b.lm[4]);
+        const thumbsBelowIndex = (a.lm[4].y + b.lm[4].y) * 0.5 > (a.lm[8].y + b.lm[8].y) * 0.5 + 0.028;
+        if (idxTipDist < 0.145 && thumbTipDist < 0.165 && thumbsBelowIndex && wristDist > 0.105) {
+          return 'heart';
+        }
+
+        // 4) 双手合十 🙏 (赛博木鱼功德+999): Both hands upright & pressed tightly together (wrists, palms & fingertips)
+        if (
+          a.fourCount >= 3 &&
+          b.fourCount >= 3 &&
+          a.palmDirY < -0.42 &&
+          b.palmDirY < -0.42 &&
+          palmDist < 0.14 &&
+          wristDist < 0.16 &&
+          midTipDist < 0.145
+        ) {
+          return 'namaste';
+        }
+
+        // 5) 双手高举过头顶 🙌 (元气弹): Both open palms raised high near top of frame & apart!
+        if (
+          a.fourCount >= 3 &&
+          b.fourCount >= 3 &&
+          a.lm[9].y < 0.34 &&
+          b.lm[9].y < 0.34 &&
+          palmDist > 0.22 &&
+          a.palmDirY < -0.22 &&
+          b.palmDirY < -0.22
+        ) {
+          return 'spiritbomb';
+        }
+
+        // 6) 龟派气功 👐: Wrists/heels pressed together while fingers cup open around energy sphere (not Namaste!)
+        if (
+          a.fourCount >= 3 &&
+          b.fourCount >= 3 &&
+          wristDist < 0.19 &&
+          midTipDist > 0.145 &&
+          palmDist < 0.26
+        ) {
+          return 'kamehameha';
+        }
+
+        // 7) 迪迦光波 (L-Cross): Both hands open/flat (>=3 fingers), ONE vertical + ONE horizontal forming L/+!
         if (a.fourCount >= 3 && b.fourCount >= 3) {
           const aVert = Math.abs(a.palmDirY) > 0.68 && Math.abs(a.palmDirX) < 0.52;
           const aHoriz = Math.abs(a.palmDirX) > 0.68 && Math.abs(a.palmDirY) < 0.52;
@@ -351,25 +431,37 @@
           const handsNear =
             dist2D(a.lm[0], b.lm[9]) < 0.34 ||
             dist2D(b.lm[0], a.lm[9]) < 0.34 ||
-            dist2D(a.lm[9], b.lm[9]) < 0.36;
+            palmDist < 0.36;
           if (perpendicular && handsNear) return 'tiga';
         }
 
-        // 4) 双手 666 强化攻击: BOTH hands making Shaka 6!
+        // 8) 双手 666 强化攻击: BOTH hands making Shaka 6!
         if (a.isShaka6 && b.isShaka6) return 'six_double';
 
-        // 5) 双手能量护盾: BOTH hands open palms upright & steady facing forward!
-        if (a.isOpenPalm && b.isOpenPalm && a.palmDirY < -0.32 && b.palmDirY < -0.32 && speed < 0.38) {
+        // 9) 双手能量护盾: BOTH hands open palms upright at chest height, clearly separated & steady!
+        if (
+          a.isOpenPalm &&
+          b.isOpenPalm &&
+          a.palmDirY < -0.32 &&
+          b.palmDirY < -0.32 &&
+          palmDist > 0.19 &&
+          (a.lm[9].y + b.lm[9].y) * 0.5 >= 0.34 &&
+          speed < 0.38
+        ) {
           return 'shield';
         }
 
-        // If 2 hands are visible and neither is a 2-hand skill, allow single-hand iconic shapes
-        // ONLY if the other hand isn't actively circling!
+        // Single-hand iconic shapes when second hand is idle nearby
         if (speed < 0.28) {
           for (const h of analyzed) {
+            if (h.isSpider) return 'spider';
+            if (h.isOkSign) return 'ok';
             if (h.isShaka6) return 'six';
             if (h.isThumbsUp) return 'thumbsup';
+            if (h.isThumbsDown) return 'thumbsdown';
             if (h.isFingerGun) return 'gun';
+            if (h.isPeaceV) return 'peace';
+            if (h.isShush) return 'shush';
           }
         }
         return null;
@@ -377,12 +469,16 @@
 
       // ==================== SINGLE-HAND GESTURES ====================
       const h = analyzed[0];
+      if (h.isSpider) return 'spider';
+      if (h.isOkSign) return 'ok';
       if (h.isShaka6) return 'six';
       if (h.isThumbsUp) return 'thumbsup';
+      if (h.isThumbsDown) return 'thumbsdown';
       if (h.isFingerGun) return 'gun';
+      if (h.isPeaceV) return 'peace';
+      if (h.isShush) return 'shush';
 
       // Iron Man Repulsor: 1 open palm upright & held STEADY facing forward while portal is CLOSED
-      // (Requires low speed so drawing circles never falsely triggers Repulsor!)
       if (!this.portalOpen && h.isOpenPalm && h.palmDirY < -0.28 && speed < 0.20) {
         return 'repulsor';
       }
@@ -633,7 +729,7 @@
       if (decayCharge > 0.02) {
         this.cb.onCircleDecay?.(decayCharge);
       }
-      this.cb.onGestureLabel?.('✨ 空中画圈开传送门 · 或比出 8 大招牌手势');
+      this.cb.onGestureLabel?.('✨ 空中画圈开传送门 · 或比出 17 大热梗招牌手势');
     }
 
     _drawHandSkeleton(lm, isAnchor) {

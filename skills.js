@@ -245,6 +245,12 @@
       this._buildCrossX();
       this._buildSixPool();
       this._buildShieldRig();
+      this._buildMemeBarragePool();
+      this._buildNamasteRig();
+      this._buildSpiderWebRig();
+      this._buildOkStampRig();
+      this._buildShushRig();
+      this._buildSpiritBombRig();
     }
 
     // 1 & 6) GLSL Turbulent Plasma Beam Rig (Tiga Zeperion Beam & Iron Man Repulsor)
@@ -533,6 +539,341 @@
       this.group.add(this.shieldGroup);
     }
 
+    // 8) Shared Zero-GC Meme Sprite Barrage Pool (reused by ThumbsDown, Namaste, Heart/V50, Peace, SpiritBomb gather!)
+    _buildMemeBarragePool() {
+      this.memeTextures = {
+        thumbsdownA: createEmojiSpriteTexture('👎', 'rgba(180,30,255,0.96)', null, null, 150),
+        thumbsdownB: createEmojiSpriteTexture('差评', 'rgba(255,35,90,0.95)', '#ffe0ff', '#a818ff', 92),
+        merit1:      createEmojiSpriteTexture('功德+1', 'rgba(255,205,55,0.96)', '#fffbe0', '#ff9900', 64),
+        merit999:    createEmojiSpriteTexture('功德+999', 'rgba(255,175,30,0.98)', '#ffffff', '#ff6e00', 52),
+        heartPink:   createEmojiSpriteTexture('💖', 'rgba(255,95,185,0.96)', null, null, 146),
+        money50:     createEmojiSpriteTexture('¥50', 'rgba(255,195,40,0.98)', '#fffce0', '#ff5500', 102),
+        v50:         createEmojiSpriteTexture('V我50', 'rgba(255,75,145,0.98)', '#ffffff', '#ff2a78', 72),
+        peaceV:      createEmojiSpriteTexture('✌️', 'rgba(70,245,255,0.95)', null, null, 148),
+        sweat:       createEmojiSpriteTexture('💦', 'rgba(60,210,255,0.95)', null, null, 138),
+        starGold:    createEmojiSpriteTexture('✦', 'rgba(255,220,85,0.98)', '#ffffff', '#ff9900', 142),
+        spiritStar:  createEmojiSpriteTexture('✦', 'rgba(90,235,255,0.98)', '#ffffff', '#1a9cff', 135),
+      };
+
+      this.memePool = [];
+      for (let i = 0; i < 48; i++) {
+        const sp = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: this.memeTextures.thumbsdownA,
+            transparent: true,
+            opacity: 0,
+            depthWrite: false,
+          })
+        );
+        sp.visible = false;
+        this.group.add(sp);
+        this.memePool.push({
+          sprite: sp,
+          vel: new THREE.Vector3(),
+          target: new THREE.Vector3(),
+          mode: 'fly', // 'fly' | 'suck'
+          life: 0,
+          maxLife: 1.4,
+          baseScale: 0.9,
+          gravity: 0,
+        });
+      }
+    }
+
+    // 9) Namaste Cyber Wooden Fish + Golden Buddha Halo Rig!
+    _buildNamasteRig() {
+      this.namasteGroup = new THREE.Group();
+      this.namasteGroup.visible = false;
+
+      this.buddhaHaloMat = new THREE.MeshBasicMaterial({
+        color: 0xffcf48,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      this.buddhaHaloOuter = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.08, 10, 48), this.buddhaHaloMat);
+      this.buddhaHaloInner = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.055, 10, 36), this.buddhaHaloMat);
+      this.namasteGroup.add(this.buddhaHaloOuter, this.buddhaHaloInner);
+
+      // Glowing Cyber Wooden Fish centerpiece
+      this.woodfishSprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: createEmojiSpriteTexture('🪵', 'rgba(255,195,45,0.98)', null, null, 152),
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+        })
+      );
+      this.woodfishSprite.scale.setScalar(1.9);
+      this.namasteGroup.add(this.woodfishSprite);
+
+      this.namasteWaveMat = new THREE.MeshBasicMaterial({
+        color: 0xffe680,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      this.namasteWave = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.09, 8, 36), this.namasteWaveMat);
+      this.namasteGroup.add(this.namasteWave);
+
+      this.namasteBeatIdx = 0;
+      this.group.add(this.namasteGroup);
+    }
+
+    // 10) Spider-Man High-Speed 3D Geometric Web Trap!
+    _buildSpiderWebRig() {
+      this.webGroup = new THREE.Group();
+      this.webGroup.visible = false;
+
+      // Build 12 radial spokes + 5 concentric silk rings into a single zero-drawcall-overhead LineSegments!
+      const pts = [];
+      const spokes = 12;
+      const rings = 5;
+      const maxR = 4.4;
+      for (let i = 0; i < spokes; i++) {
+        const a = (i / spokes) * Math.PI * 2;
+        pts.push(new THREE.Vector3(0, 0, 0), new THREE.Vector3(Math.cos(a) * maxR, Math.sin(a) * maxR, 0));
+      }
+      for (let rIdx = 1; rIdx <= rings; rIdx++) {
+        const rad = (rIdx / rings) * maxR;
+        for (let i = 0; i < spokes; i++) {
+          const a1 = (i / spokes) * Math.PI * 2;
+          const a2 = ((i + 1) / spokes) * Math.PI * 2;
+          pts.push(
+            new THREE.Vector3(Math.cos(a1) * rad, Math.sin(a1) * rad, 0),
+            new THREE.Vector3(Math.cos(a2) * rad, Math.sin(a2) * rad, 0)
+          );
+        }
+      }
+      const webGeo = new THREE.BufferGeometry().setFromPoints(pts);
+      this.webLineMat = new THREE.LineBasicMaterial({
+        color: 0xf2fbff,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      this.webNet = new THREE.LineSegments(webGeo, this.webLineMat);
+      this.webGroup.add(this.webNet);
+
+      // Tether strand shooting straight from player's wrist to the web center!
+      const strandPts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1)];
+      this.webStrandMat = new THREE.LineBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      this.webStrand = new THREE.Line(new THREE.BufferGeometry().setFromPoints(strandPts), this.webStrandMat);
+      this.group.add(this.webStrand);
+      this.webStrand.visible = false;
+
+      this.group.add(this.webGroup);
+    }
+
+    // 11) OK Pinch Snap -> Giant Golden 「拿捏」 Seal Stamp + Shock Rings!
+    _buildOkStampRig() {
+      this.okGroup = new THREE.Group();
+      this.okGroup.visible = false;
+
+      this.okStampSprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: createEmojiSpriteTexture('拿捏', 'rgba(255,195,40,0.98)', '#ffffff', '#ff7b00', 108),
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+        })
+      );
+      this.okStampSprite.scale.setScalar(3.4);
+      this.okGroup.add(this.okStampSprite);
+
+      this.okRings = [];
+      for (let i = 0; i < 3; i++) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: i === 0 ? 0xffffff : 0xffbe38,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(1.4 + i * 0.65, 0.08, 10, 40), mat);
+        this.okGroup.add(ring);
+        this.okRings.push(ring);
+      }
+      this.okSnapped = false;
+      this.group.add(this.okGroup);
+    }
+
+    // 12) Shush Time-Stop Crystalline Ice Dome + Giant 🔇 Rune!
+    _buildShushRig() {
+      this.shushGroup = new THREE.Group();
+      this.shushGroup.visible = false;
+
+      this.shushDomeMat = new THREE.MeshBasicMaterial({
+        color: 0x4de8ff,
+        transparent: true,
+        opacity: 0,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      this.shushDome = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), this.shushDomeMat);
+      this.shushGroup.add(this.shushDome);
+
+      this.shushRingMat = new THREE.MeshBasicMaterial({
+        color: 0xaef6ff,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      this.shushRing = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.075, 10, 48), this.shushRingMat);
+      this.shushGroup.add(this.shushRing);
+
+      this.shushRune = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: createEmojiSpriteTexture('🔇', 'rgba(70,230,255,0.98)', null, null, 152),
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+        })
+      );
+      this.shushRune.scale.setScalar(2.8);
+      this.shushGroup.add(this.shushRune);
+
+      this.group.add(this.shushGroup);
+    }
+
+    // 13) Overhead Spirit Bomb (元气弹) Sphere + Twin Energy Rings + Detonation Blast!
+    _buildSpiritBombRig() {
+      this.spiritGroup = new THREE.Group();
+      this.spiritGroup.visible = false;
+
+      this.spiritCoreMat = new THREE.MeshBasicMaterial({
+        color: 0xe6fbff,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      this.spiritCore = new THREE.Mesh(new THREE.SphereGeometry(1.0, 28, 20), this.spiritCoreMat);
+
+      this.spiritAuraMat = new THREE.MeshBasicMaterial({
+        color: 0x1e9eff,
+        transparent: true,
+        opacity: 0,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      this.spiritAura = new THREE.Mesh(new THREE.SphereGeometry(1.38, 28, 20), this.spiritAuraMat);
+
+      this.spiritRing1 = new THREE.Mesh(
+        new THREE.TorusGeometry(1.65, 0.065, 10, 44),
+        new THREE.MeshBasicMaterial({
+          color: 0x8ef2ff,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      this.spiritRing2 = new THREE.Mesh(
+        new THREE.TorusGeometry(1.95, 0.055, 10, 44),
+        new THREE.MeshBasicMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      this.spiritRing2.rotation.x = Math.PI * 0.45;
+
+      this.spiritGroup.add(this.spiritCore, this.spiritAura, this.spiritRing1, this.spiritRing2);
+      this.spiritDetonated = false;
+      this.spiritTargetPos = new THREE.Vector3();
+      this.spiritStartPos = new THREE.Vector3();
+      this.group.add(this.spiritGroup);
+    }
+
+    _spawnMemeBarrage(textures, count, opts = {}) {
+      const {
+        spread = 5.4,
+        speedMin = 17,
+        speedRange = 17,
+        gravity = 0,
+        scaleMin = 0.72,
+        scaleRange = 0.72,
+        lifeMin = 1.05,
+        lifeRange = 0.65,
+        originPos = this.origin,
+      } = opts;
+      for (let i = 0; i < this.memePool.length; i++) {
+        const item = this.memePool[i];
+        if (i >= count) {
+          item.life = 0;
+          item.sprite.visible = false;
+          continue;
+        }
+        item.mode = 'fly';
+        item.gravity = gravity;
+        item.sprite.material.map = textures[i % textures.length];
+        item.sprite.material.needsUpdate = false;
+
+        const sx = (Math.random() - 0.5) * spread;
+        const sy = (Math.random() - 0.45) * spread * 0.68;
+        const zLag = -Math.random() * 2.8;
+        item.sprite.position
+          .copy(originPos)
+          .addScaledVector(this.forward, 0.7 + zLag)
+          .addScaledVector(this.right, sx * 0.36)
+          .addScaledVector(this.up, sy * 0.36);
+
+        const spd = speedMin + Math.random() * speedRange;
+        item.vel
+          .copy(this.forward)
+          .multiplyScalar(spd)
+          .addScaledVector(this.right, sx * 1.45)
+          .addScaledVector(this.up, sy * 1.2 + (gravity < 0 ? 3.5 : 0.4));
+
+        item.baseScale = scaleMin + Math.random() * scaleRange;
+        item.maxLife = lifeMin + Math.random() * lifeRange;
+        item.life = item.maxLife;
+        item.sprite.visible = true;
+      }
+    }
+
+    _spawnInwardGather(tex, centerPos, count = 42, radius = 14, maxLife = 1.05) {
+      for (let i = 0; i < this.memePool.length; i++) {
+        const item = this.memePool[i];
+        if (i >= count) {
+          item.life = 0;
+          item.sprite.visible = false;
+          continue;
+        }
+        item.mode = 'suck';
+        item.gravity = 0;
+        item.sprite.material.map = tex;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const r = radius * (0.45 + Math.random() * 0.65);
+        item.sprite.position.set(
+          centerPos.x + Math.sin(phi) * Math.cos(theta) * r,
+          centerPos.y + Math.cos(phi) * r * 0.7,
+          centerPos.z + Math.sin(phi) * Math.sin(theta) * r
+        );
+        item.target.copy(centerPos);
+        item.baseScale = 0.55 + Math.random() * 0.65;
+        item.maxLife = maxLife * (0.7 + Math.random() * 0.35);
+        item.life = item.maxLife;
+        item.sprite.visible = true;
+      }
+    }
+
     isLocked() {
       return this.activeSkill !== null;
     }
@@ -605,6 +946,100 @@
         });
         this.skillLight.color.setHex(0x36e6ff);
         this.audio?.playShieldDeploy?.();
+      } else if (skillId === 'thumbsdown') {
+        this.skillDuration = 1.85;
+        this._spawnMemeBarrage([this.memeTextures.thumbsdownA, this.memeTextures.thumbsdownA, this.memeTextures.thumbsdownB], 40, {
+          spread: 5.8,
+          speedMin: 18,
+          speedRange: 18,
+          gravity: -12,
+          scaleMin: 0.78,
+          scaleRange: 0.82,
+        });
+        this.skillLight.color.setHex(0xb824ff);
+        this.shakeIntensity = 0.55;
+        this.fovOffset = 6.5;
+        this.audio?.playThumbsDown?.();
+      } else if (skillId === 'namaste') {
+        this.skillDuration = 2.35;
+        this.namasteGroup.visible = true;
+        this.namasteBeatIdx = 0;
+        this.skillLight.color.setHex(0xffcb45);
+        this.audio?.playNamasteWoodfish?.();
+      } else if (skillId === 'heart') {
+        this.skillDuration = 1.95;
+        this._spawnMemeBarrage(
+          [this.memeTextures.heartPink, this.memeTextures.money50, this.memeTextures.v50, this.memeTextures.heartPink],
+          46,
+          { spread: 6.4, speedMin: 15, speedRange: 18, scaleMin: 0.78, scaleRange: 0.85, lifeMin: 1.2, lifeRange: 0.7 }
+        );
+        this.skillLight.color.setHex(0xff5eb8);
+        this.shakeIntensity = 0.34;
+        this.fovOffset = 6.0;
+        this.audio?.playHeartV50?.();
+      } else if (skillId === 'spider') {
+        this.skillDuration = 1.95;
+        this.webGroup.visible = true;
+        this.webStrand.visible = true;
+        this.webGroup.position.copy(this.origin).addScaledVector(this.forward, 1.0);
+        this.webGroup.quaternion.copy(qAim);
+        this.webGroup.scale.setScalar(0.08);
+        this.skillLight.color.setHex(0xdcf6ff);
+        this.shakeIntensity = 0.32;
+        this.fovOffset = 5.5;
+        this.audio?.playSpiderWeb?.();
+      } else if (skillId === 'ok') {
+        this.skillDuration = 1.75;
+        this.okGroup.visible = true;
+        this.okSnapped = false;
+        this.okGroup.position.copy(this.origin).addScaledVector(this.forward, 0.9);
+        this.okGroup.quaternion.copy(qAim);
+        this.okGroup.scale.setScalar(0.12);
+        this.skillLight.color.setHex(0xffc942);
+        this.audio?.playOkSnap?.();
+      } else if (skillId === 'peace') {
+        this.skillDuration = 1.85;
+        this._spawnMemeBarrage(
+          [this.memeTextures.peaceV, this.memeTextures.sweat, this.memeTextures.starGold, this.memeTextures.peaceV],
+          44,
+          { spread: 6.6, speedMin: 16, speedRange: 19, scaleMin: 0.72, scaleRange: 0.78 }
+        );
+        this.skillLight.color.setHex(0x4cf0ff);
+        this.shakeIntensity = 0.36;
+        this.fovOffset = 9.0;
+        this.audio?.playPeaceShutter?.();
+      } else if (skillId === 'shush') {
+        this.skillDuration = 2.05;
+        this.shushGroup.visible = true;
+        this.shushGroup.position.copy(this.origin).addScaledVector(this.forward, 2.2);
+        this.shushGroup.quaternion.copy(qAim);
+        this.shushDome.scale.setScalar(0.4);
+        this.skillLight.color.setHex(0x52e8ff);
+        this.shakeIntensity = 0.38;
+        this.audio?.playShushTimeStop?.();
+      } else if (skillId === 'spiritbomb') {
+        this.skillDuration = 2.95;
+        this.spiritGroup.visible = true;
+        this.spiritDetonated = false;
+        this.spiritStartPos.copy(playerPos).addScaledVector(this.forward, 3.8).add(new THREE.Vector3(0, 4.6, 0));
+        this.spiritTargetPos.copy(playerPos).addScaledVector(this.forward, 22.0);
+        this.spiritTargetPos.y = 0.6;
+        this.spiritGroup.position.copy(this.spiritStartPos);
+        this.spiritGroup.scale.setScalar(0.2);
+        this._spawnInwardGather(this.memeTextures.spiritStar, this.spiritStartPos, 46, 15, 1.12);
+        this.skillLight.color.setHex(0x3ad4ff);
+        this.audio?.playSpiritBomb?.();
+      } else if (skillId === 'kamehameha') {
+        this.skillDuration = 2.65;
+        this.beamGroup.visible = true;
+        this.beamShaderMat.uniforms.uColorCore.value.setHex(0xffffff);
+        this.beamShaderMat.uniforms.uColorMid.value.setHex(0x3ec8ff);
+        this.beamShaderMat.uniforms.uColorOuter.value.setHex(0x0048ff);
+        this.beamSpirals.forEach((l) => (l.visible = true));
+        const gatherPos = playerPos.clone().addScaledVector(this.forward, 0.9).addScaledVector(this.up, -0.1);
+        this._spawnInwardGather(this.memeTextures.spiritStar, gatherPos, 36, 7.5, 0.78);
+        this.skillLight.color.setHex(0x28a8ff);
+        this.audio?.playKamehameha?.();
       }
 
       return true;
@@ -735,14 +1170,15 @@
         const t = this.skillTimer;
         const p = Math.min(1, t / this.skillDuration);
 
-        // --- TIGA ZEPERION BEAM & IRON MAN REPULSOR (GLSL Plasma + FOV Compression/Kick + Impact Orb!) ---
-        if (this.activeSkill === 'tiga' || this.activeSkill === 'repulsor') {
+        // --- TIGA ZEPERION BEAM, IRON MAN REPULSOR & KAMEHAMEHA (GLSL Plasma + FOV Compression/Kick + Impact Orb!) ---
+        if (this.activeSkill === 'tiga' || this.activeSkill === 'repulsor' || this.activeSkill === 'kamehameha') {
           const isTiga = this.activeSkill === 'tiga';
-          const chargeTime = isTiga ? 0.56 : 0.46;
+          const isKame = this.activeSkill === 'kamehameha';
+          const chargeTime = isKame ? 0.80 : isTiga ? 0.56 : 0.46;
           const beamOrigin = playerPos
             .clone()
             .addScaledVector(liveFwd, 0.76)
-            .addScaledVector(liveRight, isTiga ? 0.04 : 0.14)
+            .addScaledVector(liveRight, isTiga || isKame ? 0.02 : 0.14)
             .addScaledVector(liveUp, -0.09);
 
           this.beamGroup.position.copy(beamOrigin);
@@ -750,16 +1186,15 @@
           this.beamShaderMat.uniforms.uTime.value = elapsed;
 
           if (t < chargeTime) {
-            // High-pressure charge compression (FOV zooms inward!)
             const cp = t / chargeTime;
-            this.fovOffset = -cp * (isTiga ? 8.5 : 7.5);
+            this.fovOffset = -cp * (isKame ? 11.5 : isTiga ? 8.5 : 7.5);
             this.beamShaderMat.uniforms.uAlpha.value = 0;
             this.beamCoreMat.opacity = 0;
             this.farImpactOrb.material.opacity = 0;
             this.beamSpirals.forEach((l) => l.scale.setScalar(0.001));
 
             this.chargeOrb.material.opacity = cp;
-            this.chargeOrb.scale.setScalar((0.35 + cp * 1.45) * (0.9 + Math.sin(elapsed * 42) * 0.14));
+            this.chargeOrb.scale.setScalar((0.35 + cp * (isKame ? 2.1 : 1.45)) * (0.9 + Math.sin(elapsed * 42) * 0.14));
 
             this.beamRings.forEach((r, idx) => {
               r.position.z = -0.15;
@@ -768,18 +1203,17 @@
               r.material.opacity = cp * 0.85;
             });
             this.skillLight.position.copy(beamOrigin);
-            this.skillLight.intensity = 6 + cp * 14;
+            this.skillLight.intensity = 6 + cp * (isKame ? 20 : 14);
           } else {
-            // FULL-POWER PLASMA BEAM ROAR!
             const fireT = t - chargeTime;
             const fireP = fireT / (this.skillDuration - chargeTime);
             const fadeOut = 1.0 - smoothstepJS(0.74, 1.0, fireP);
             const punch = Math.exp(-fireT * 5.0);
-            const girth = (isTiga ? 1.65 : 1.08) * fadeOut * (1.0 + punch * 0.5 + Math.sin(elapsed * 48) * 0.1);
+            const girth = (isKame ? 2.15 : isTiga ? 1.65 : 1.08) * fadeOut * (1.0 + punch * 0.55 + Math.sin(elapsed * 48) * 0.1);
             const lenScale = Math.min(1, fireT * 12);
 
-            this.fovOffset = (isTiga ? 10.5 : 8.5) * fadeOut * (0.65 + 0.55 * punch);
-            this.speedlineAlpha = (isTiga ? 0.85 : 0.65) * fadeOut;
+            this.fovOffset = (isKame ? 13.5 : isTiga ? 10.5 : 8.5) * fadeOut * (0.65 + 0.55 * punch);
+            this.speedlineAlpha = (isKame ? 0.96 : isTiga ? 0.85 : 0.65) * fadeOut;
 
             this.beamMesh.scale.set(girth, girth, lenScale);
             this.beamCore.scale.set(girth * 0.9, girth * 0.9, lenScale);
@@ -787,10 +1221,10 @@
             this.beamCoreMat.opacity = 0.98 * fadeOut;
 
             this.chargeOrb.material.opacity = fadeOut;
-            this.chargeOrb.scale.setScalar((isTiga ? 2.4 : 1.7) * fadeOut * (0.9 + Math.sin(elapsed * 52) * 0.15));
+            this.chargeOrb.scale.setScalar((isKame ? 3.2 : isTiga ? 2.4 : 1.7) * fadeOut * (0.9 + Math.sin(elapsed * 52) * 0.15));
 
             this.farImpactOrb.material.opacity = fadeOut * lenScale;
-            this.farImpactOrb.scale.setScalar((isTiga ? 9.5 : 6.2) * fadeOut * (0.85 + Math.sin(elapsed * 34) * 0.2));
+            this.farImpactOrb.scale.setScalar((isKame ? 12.5 : isTiga ? 9.5 : 6.2) * fadeOut * (0.85 + Math.sin(elapsed * 34) * 0.2));
 
             this.beamSpirals.forEach((l, idx) => {
               l.scale.set(girth * 1.15, girth * 1.15, lenScale);
@@ -800,13 +1234,13 @@
             this.beamRings.forEach((r, idx) => {
               const travel = ((elapsed * 7.5 + idx * 0.125) % 1.0) * 38;
               r.position.z = -0.35 - travel;
-              r.scale.setScalar((isTiga ? 1.35 : 0.88) * fadeOut * (0.85 + travel * 0.032));
+              r.scale.setScalar((isKame ? 1.75 : isTiga ? 1.35 : 0.88) * fadeOut * (0.85 + travel * 0.032));
               r.material.opacity = 0.88 * fadeOut * (1 - travel / 40);
             });
 
-            this.shakeIntensity = Math.max(this.shakeIntensity, (isTiga ? 0.52 : 0.36) * fadeOut);
+            this.shakeIntensity = Math.max(this.shakeIntensity, (isKame ? 0.78 : isTiga ? 0.52 : 0.36) * fadeOut);
             this.skillLight.position.copy(beamOrigin).addScaledVector(liveFwd, 3.0);
-            this.skillLight.intensity = 22 * fadeOut;
+            this.skillLight.intensity = (isKame ? 28 : 22) * fadeOut;
           }
         }
 
@@ -920,11 +1354,176 @@
           });
         }
 
+        // --- NAMASTE CYBER WOODEN FISH + GOLDEN MERIT RAIN ---
+        if (this.activeSkill === 'namaste') {
+          const anchor = playerPos.clone().addScaledVector(liveFwd, 3.4).addScaledVector(liveUp, 0.25);
+          this.namasteGroup.position.copy(anchor);
+          this.namasteGroup.quaternion.copy(qAim);
+          const fadeIn = smoothstepJS(0.0, 0.12, p);
+          const fadeOut = 1.0 - smoothstepJS(0.76, 1.0, p);
+          const alpha = fadeIn * fadeOut;
+          this.buddhaHaloOuter.rotation.z = elapsed * 1.8;
+          this.buddhaHaloInner.rotation.z = -elapsed * 2.6;
+          this.buddhaHaloMat.opacity = alpha * 0.92;
+          this.woodfishSprite.material.opacity = alpha;
+
+          const beats = [0.02, 0.36, 0.70, 1.04];
+          if (this.namasteBeatIdx < beats.length && t >= beats[this.namasteBeatIdx]) {
+            this.namasteBeatIdx++;
+            this.shakeIntensity = Math.max(this.shakeIntensity, 0.28);
+            this.fovOffset = -3.0;
+            this.namasteWave.scale.setScalar(0.5);
+            this.namasteWaveMat.opacity = 0.95;
+            this._spawnMemeBarrage([this.memeTextures.merit1, this.memeTextures.merit999], 24, {
+              spread: 6.2,
+              speedMin: 12,
+              speedRange: 14,
+              scaleMin: 0.95,
+              scaleRange: 0.7,
+              originPos: anchor,
+            });
+          }
+          const beatBounce = 1.0 + Math.max(0, 1 - ((t % 0.34) / 0.14)) * 0.28;
+          this.woodfishSprite.scale.setScalar(1.75 * beatBounce);
+          this.namasteWave.scale.addScalar(clampedDt * 9.5);
+          this.namasteWaveMat.opacity = Math.max(0, this.namasteWaveMat.opacity - clampedDt * 2.8);
+          this.skillLight.position.copy(anchor);
+          this.skillLight.intensity = 14 * alpha;
+        }
+
+        // --- SPIDER-MAN HIGH-SPEED WEB TRAP ---
+        if (this.activeSkill === 'spider') {
+          const flyP = Math.min(1, t / 0.26);
+          const ease = 1 - Math.pow(1 - flyP, 3);
+          const fadeOut = 1.0 - smoothstepJS(0.72, 1.0, p);
+          const webPos = this.origin.clone().addScaledVector(this.forward, 1.0 + ease * 7.2);
+          this.webGroup.position.copy(webPos);
+          this.webGroup.scale.setScalar(0.12 + ease * 1.15);
+          this.webGroup.rotation.z = ease * 0.35;
+          this.webLineMat.opacity = Math.min(1, flyP * 2.2) * fadeOut;
+
+          const wristPos = playerPos.clone().addScaledVector(liveFwd, 0.6).addScaledVector(liveRight, 0.14).addScaledVector(liveUp, -0.14);
+          const posAttr = this.webStrand.geometry.attributes.position;
+          posAttr.setXYZ(0, wristPos.x, wristPos.y, wristPos.z);
+          posAttr.setXYZ(1, webPos.x, webPos.y, webPos.z);
+          posAttr.needsUpdate = true;
+          this.webStrandMat.opacity = (1 - smoothstepJS(0.42, 0.65, p)) * 0.95;
+          this.speedlineAlpha = (1 - flyP) * 0.68;
+          this.skillLight.position.copy(webPos);
+          this.skillLight.intensity = 10 * fadeOut;
+        }
+
+        // --- OK PINCH SNAP -> GIANT GOLDEN 「拿捏」 STAMP ---
+        if (this.activeSkill === 'ok') {
+          if (t < 0.32) {
+            const cp = t / 0.32;
+            this.fovOffset = -cp * 7.0;
+            this.okGroup.position.copy(playerPos).addScaledVector(liveFwd, 1.25).addScaledVector(liveUp, -0.05);
+            this.okGroup.quaternion.copy(qAim);
+            this.okGroup.scale.setScalar(0.15 + cp * 0.3);
+            this.okStampSprite.material.opacity = cp;
+            this.okRings.forEach((r) => (r.material.opacity = cp * 0.85));
+            this.skillLight.position.copy(this.okGroup.position);
+            this.skillLight.intensity = 10 * cp;
+          } else {
+            if (!this.okSnapped) {
+              this.okSnapped = true;
+              this.shakeIntensity = 0.68;
+              this.fovOffset = 10.5;
+              this.forward.copy(liveFwd);
+            }
+            const st = t - 0.32;
+            const sp = st / (this.skillDuration - 0.32);
+            const fade = 1.0 - smoothstepJS(0.60, 1.0, sp);
+            this.okGroup.position.addScaledVector(this.forward, 26 * clampedDt);
+            this.okGroup.scale.setScalar(Math.min(2.4, 0.5 + st * 4.2));
+            this.okStampSprite.material.opacity = fade;
+            this.okRings.forEach((r, idx) => {
+              r.rotation.z = (idx % 2 === 0 ? 1 : -1) * elapsed * 5.0;
+              r.material.opacity = fade * 0.88;
+            });
+            this.speedlineAlpha = 0.72 * fade;
+            this.skillLight.position.copy(this.okGroup.position);
+            this.skillLight.intensity = 18 * fade;
+          }
+        }
+
+        // --- SHUSH TIME-STOP ICE WAVE + 🔇 SEAL ---
+        if (this.activeSkill === 'shush') {
+          const fadeOut = 1.0 - smoothstepJS(0.70, 1.0, p);
+          const waveScale = 0.6 + Math.pow(p, 0.65) * 26.0;
+          this.shushDome.scale.setScalar(waveScale);
+          this.shushDomeMat.opacity = (1.0 - smoothstepJS(0.18, 0.75, p)) * 0.36;
+          this.shushRing.scale.setScalar(0.6 + Math.min(1, t * 2.8) * 1.15);
+          this.shushRing.rotation.z = elapsed * 1.6;
+          this.shushRingMat.opacity = fadeOut * 0.92;
+          this.shushRune.material.opacity = fadeOut;
+          this.shushRune.scale.setScalar(2.6 + Math.sin(elapsed * 8) * 0.12);
+          this.fovOffset = -10.5 * (1.0 - smoothstepJS(0.25, 0.92, p));
+          this.skillLight.position.copy(this.shushGroup.position);
+          this.skillLight.intensity = 14 * fadeOut;
+        }
+
+        // --- OVERHEAD SPIRIT BOMB (0..1.15s gather -> 1.15..1.55s slam -> 1.55..2.95s supernova!) ---
+        if (this.activeSkill === 'spiritbomb') {
+          if (t < 1.15) {
+            const cp = t / 1.15;
+            const sz = 0.35 + cp * 3.1;
+            this.spiritGroup.position.copy(this.spiritStartPos);
+            this.spiritGroup.scale.setScalar(sz * (0.96 + Math.sin(elapsed * 26) * 0.04));
+            this.spiritCoreMat.opacity = 0.4 + cp * 0.6;
+            this.spiritAuraMat.opacity = 0.25 + cp * 0.48;
+            this.spiritRing1.material.opacity = cp * 0.9;
+            this.spiritRing2.material.opacity = cp * 0.85;
+            this.spiritRing1.rotation.z = elapsed * 4.5;
+            this.spiritRing2.rotation.y = -elapsed * 5.2;
+            this.fovOffset = -cp * 10.5;
+            this.skillLight.position.copy(this.spiritStartPos);
+            this.skillLight.intensity = 10 + cp * 20;
+          } else if (t < 1.55) {
+            const dp = (t - 1.15) / 0.40;
+            const ease = dp * dp;
+            this.spiritGroup.position.lerpVectors(this.spiritStartPos, this.spiritTargetPos, ease);
+            this.spiritGroup.scale.setScalar(3.45);
+            this.spiritRing1.rotation.z = elapsed * 9.0;
+            this.spiritRing2.rotation.y = -elapsed * 9.0;
+            this.speedlineAlpha = 0.72 * dp;
+            this.skillLight.position.copy(this.spiritGroup.position);
+            this.skillLight.intensity = 28;
+          } else {
+            if (!this.spiritDetonated) {
+              this.spiritDetonated = true;
+              this.shakeIntensity = 1.35;
+              this.fovOffset = 14.5;
+            }
+            const bp = (t - 1.55) / (this.skillDuration - 1.55);
+            const fade = 1.0 - smoothstepJS(0.35, 1.0, bp);
+            const boomScale = 3.5 + Math.pow(bp, 0.48) * 18.5;
+            this.spiritGroup.position.copy(this.spiritTargetPos);
+            this.spiritGroup.scale.setScalar(boomScale);
+            this.spiritCoreMat.opacity = fade * 0.95;
+            this.spiritAuraMat.opacity = fade * 0.62;
+            this.spiritRing1.material.opacity = fade * 0.9;
+            this.spiritRing2.material.opacity = fade * 0.85;
+            this.spiritRing1.rotation.x = Math.PI / 2;
+            this.speedlineAlpha = 0.85 * fade;
+            this.skillLight.position.copy(this.spiritTargetPos);
+            this.skillLight.intensity = 42 * fade;
+          }
+        }
+
         if (t >= this.skillDuration) {
           this.activeSkill = null;
           this.beamGroup.visible = false;
           this.crossGroup.visible = false;
           this.shieldGroup.visible = false;
+          this.namasteGroup.visible = false;
+          this.webGroup.visible = false;
+          this.webStrand.visible = false;
+          this.okGroup.visible = false;
+          this.shushGroup.visible = false;
+          this.spiritGroup.visible = false;
+          this.spiritRing1.rotation.set(0, 0, 0);
           this.skillLight.intensity = 0;
         }
       }
@@ -972,6 +1571,23 @@
         const lr = Math.max(0, item.life / item.maxLife);
         item.sprite.scale.setScalar(item.baseScale * (0.75 + (1 - lr) * 0.95));
         item.sprite.material.opacity = Math.min(1, lr * 2.0);
+        if (item.life <= 0) item.sprite.visible = false;
+      });
+
+      this.memePool.forEach((item) => {
+        if (item.life <= 0) return;
+        item.life -= clampedDt;
+        const lr = Math.max(0, item.life / item.maxLife);
+        if (item.mode === 'suck') {
+          item.sprite.position.lerp(item.target, Math.min(1, clampedDt * 4.4));
+          item.sprite.scale.setScalar(item.baseScale * (0.35 + lr * 0.9));
+          item.sprite.material.opacity = Math.min(1, Math.sin(lr * Math.PI) * 1.4);
+        } else {
+          if (item.gravity) item.vel.y += item.gravity * clampedDt;
+          item.sprite.position.addScaledVector(item.vel, clampedDt);
+          item.sprite.scale.setScalar(item.baseScale * (0.72 + (1 - lr) * 0.85));
+          item.sprite.material.opacity = Math.min(1, lr * 1.9);
+        }
         if (item.life <= 0) item.sprite.visible = false;
       });
     }

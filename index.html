@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>奇异博士 · 悬戒任意门 3D 小游戏</title>
-  <link rel="stylesheet" href="styles.css?v=20261201e" />
+  <link rel="stylesheet" href="styles.css?v=20261201f" />
 </head>
 <body>
   <!-- Main 3D WebGL Viewport -->
@@ -63,107 +63,154 @@
     <button class="arcane-btn" id="btn-close-portal" disabled>✊ 关闭 (C)</button>
   </div>
 
-  <!-- Bottom Left Compact Hover/Click Help Pill & Full Rewritten Key Guide -->
-  <div id="guide-panel">
-    <button class="guide-trigger" id="btn-guide-toggle">？ 操作说明</button>
-    <div class="guide-popover">
-      <div class="guide-head">
-        <h4>操作说明 · 全按键指南</h4>
-        <span class="guide-tip">按键直接生效 · 点击条目也可触发</span>
-      </div>
+  <!-- Bottom Left Minimal Twin Pills: Help Guide + Dedicated Gesture Library -->
+  <div id="bottom-left-dock">
+    <div id="guide-panel">
+      <button class="guide-trigger" id="btn-guide-toggle">？ 操作说明</button>
+      <div class="guide-popover">
+        <div class="guide-head">
+          <h4>操作说明 · 全按键指南 (22 招)</h4>
+          <span class="guide-tip">按键直接生效 · 点击条目也可触发</span>
+        </div>
 
-      <div class="guide-section">
-        <div class="guide-sec-title">系统与视角</div>
-        <div class="guide-list">
-          <div class="guide-row clickable" data-guide-action="cam">
-            <span class="guide-keys"><span class="kbd">V</span></span>
-            <span class="guide-label"><b>摄像头手势</b> · 开启 / 关闭实时追踪</span>
-            <span class="guide-state" id="guide-cam-state">已关闭</span>
-          </div>
-          <div class="guide-row clickable" data-guide-action="lib">
-            <span class="guide-keys"><span class="kbd">G</span></span>
-            <span class="guide-label"><b>手势秘籍库</b> · 12 招详细动作与 3D 演示（<span class="kbd sm">Esc</span> 关）</span>
-          </div>
-          <div class="guide-row clickable" data-guide-action="mute">
-            <span class="guide-keys"><span class="kbd">M</span></span>
-            <span class="guide-label"><b>游戏音效</b> · 切换静音 / 开启声音</span>
-            <span class="guide-state on" id="guide-mute-state">已开启</span>
-          </div>
-          <div class="guide-row">
-            <span class="guide-keys"><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span></span>
-            <span class="guide-label"><b>自由移动</b> · 探索 6 大 3D 平行世界（支持 <span class="kbd sm">↑</span><span class="kbd sm">↓</span>）</span>
-          </div>
-          <div class="guide-row">
-            <span class="guide-keys"><span class="kbd">右键</span> / <span class="kbd">Q</span><span class="kbd">E</span></span>
-            <span class="guide-label"><b>环顾视角</b> · 拖拽或按键左右旋转镜头</span>
+        <div class="guide-section">
+          <div class="guide-sec-title">系统与视角</div>
+          <div class="guide-list">
+            <div class="guide-row clickable" data-guide-action="cam">
+              <span class="guide-keys"><span class="kbd">V</span></span>
+              <span class="guide-label"><b>摄像头手势</b> · 开启 / 关闭实时追踪</span>
+              <span class="guide-state" id="guide-cam-state">已关闭</span>
+            </div>
+            <div class="guide-row clickable" data-guide-action="lib">
+              <span class="guide-keys"><span class="kbd">G</span></span>
+              <span class="guide-label"><b>手势秘籍库</b> · 22 招动作速查与 3D 演示（<span class="kbd sm">Esc</span> 关）</span>
+            </div>
+            <div class="guide-row clickable" data-guide-action="mute">
+              <span class="guide-keys"><span class="kbd">M</span></span>
+              <span class="guide-label"><b>游戏音效</b> · 切换静音 / 开启声音</span>
+              <span class="guide-state on" id="guide-mute-state">已开启</span>
+            </div>
+            <div class="guide-row">
+              <span class="guide-keys"><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span></span>
+              <span class="guide-label"><b>自由移动</b> · 探索 6 大 3D 平行世界（支持 <span class="kbd sm">↑</span><span class="kbd sm">↓</span>）</span>
+            </div>
+            <div class="guide-row">
+              <span class="guide-keys"><span class="kbd">右键</span> / <span class="kbd">Q</span><span class="kbd">E</span></span>
+              <span class="guide-label"><b>环顾视角</b> · 拖拽或按键左右旋转镜头</span>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="guide-section">
-        <div class="guide-sec-title">奇异博士 · 悬戒任意门</div>
-        <div class="guide-list">
-          <div class="guide-row clickable" data-guide-action="portal_open">
-            <span class="guide-keys"><span class="kbd">O</span> / <span class="kbd">左键画圈</span></span>
-            <span class="guide-label"><b>召唤任意门</b> · 空中手势画圈或直接按键开启</span>
-          </div>
-          <div class="guide-row clickable" data-guide-action="portal_enter">
-            <span class="guide-keys"><span class="kbd">Space</span> / <span class="kbd">W</span></span>
-            <span class="guide-label"><b>步入新世界</b> · 门开后推掌或走入门内无缝穿越</span>
-          </div>
-          <div class="guide-row clickable" data-guide-action="portal_swap">
-            <span class="guide-keys"><span class="kbd">R</span></span>
-            <span class="guide-label"><b>随机换场景</b> · 门开时挥手或按 R 切换目的地</span>
-          </div>
-          <div class="guide-row clickable" data-guide-action="portal_close">
-            <span class="guide-keys"><span class="kbd">C</span></span>
-            <span class="guide-label"><b>收拢传送门</b> · 门开时握拳或按 C 关闭火环</span>
+        <div class="guide-section">
+          <div class="guide-sec-title">奇异博士 · 悬戒任意门</div>
+          <div class="guide-list">
+            <div class="guide-row clickable" data-guide-action="portal_open">
+              <span class="guide-keys"><span class="kbd">O</span> / <span class="kbd">左键画圈</span></span>
+              <span class="guide-label"><b>召唤任意门</b> · 空中手势画圈或直接按键开启</span>
+            </div>
+            <div class="guide-row clickable" data-guide-action="portal_enter">
+              <span class="guide-keys"><span class="kbd">Space</span> / <span class="kbd">W</span></span>
+              <span class="guide-label"><b>步入新世界</b> · 门开后推掌或走入门内无缝穿越</span>
+            </div>
+            <div class="guide-row clickable" data-guide-action="portal_swap">
+              <span class="guide-keys"><span class="kbd">R</span></span>
+              <span class="guide-label"><b>随机换场景</b> · 门开时挥手或按 R 切换目的地</span>
+            </div>
+            <div class="guide-row clickable" data-guide-action="portal_close">
+              <span class="guide-keys"><span class="kbd">C</span></span>
+              <span class="guide-label"><b>收拢传送门</b> · 门开时握拳或按 C 关闭火环</span>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="guide-section">
-        <div class="guide-sec-title">大招与超能力（手势 / 按键均可触发）</div>
-        <div class="guide-row clickable ultimate-row" data-guide-action="kangkang">
-          <span class="guide-keys"><span class="kbd ult">K</span></span>
-          <span class="guide-label"><b>⚡ 康康「以下犯上」</b> · 双手一上一下互勾大拇指（最强终极核爆）</span>
+        <div class="guide-section">
+          <div class="guide-sec-title">大招与经典超能力</div>
+          <div class="guide-row clickable ultimate-row" data-guide-action="kangkang">
+            <span class="guide-keys"><span class="kbd ult">K</span></span>
+            <span class="guide-label"><b>⚡ 康康「以下犯上」</b> · 双手一上一下互勾大拇指（最强终极核爆）</span>
+          </div>
+          <div class="guide-skill-grid">
+            <div class="guide-skill clickable" data-guide-action="tiga">
+              <span class="kbd">1</span>
+              <span><b>哉佩利敖射线</b><em>双手 L 型</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="gun">
+              <span class="kbd">2</span>
+              <span><b>biubiubiu打你打你</b><em>单手比枪</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="thumbsup">
+              <span class="kbd">3</span>
+              <span><b>收藏加关注后台私信</b><em>单手点赞</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="crossx">
+              <span class="kbd">4</span>
+              <span><b>不要再打啦，给你叉叉</b><em>双食指交叉</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="six">
+              <span class="kbd">5</span>
+              <span><b>哈哈哈哈可以呀666呀</b><em>单手比 6</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="six_double">
+              <span class="kbd">6</span>
+              <span><b>双倍 666 强化</b><em>双手比 6</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="repulsor">
+              <span class="kbd">7</span>
+              <span><b>贾维斯，轰他丫的</b><em>单掌朝前</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="shield">
+              <span class="kbd">8</span>
+              <span><b>绝对防御弹反</b><em>双掌护盾</em></span>
+            </div>
+          </div>
         </div>
-        <div class="guide-skill-grid">
-          <div class="guide-skill clickable" data-guide-action="tiga">
-            <span class="kbd">1</span>
-            <span><b>哉佩利敖射线</b><em>双手 L 型</em></span>
-          </div>
-          <div class="guide-skill clickable" data-guide-action="gun">
-            <span class="kbd">2</span>
-            <span><b>biubiubiu打你打你</b><em>单手比枪</em></span>
-          </div>
-          <div class="guide-skill clickable" data-guide-action="thumbsup">
-            <span class="kbd">3</span>
-            <span><b>收藏加关注后台私信</b><em>单手点赞</em></span>
-          </div>
-          <div class="guide-skill clickable" data-guide-action="crossx">
-            <span class="kbd">4</span>
-            <span><b>不要再打啦，给你叉叉</b><em>双食指交叉</em></span>
-          </div>
-          <div class="guide-skill clickable" data-guide-action="six">
-            <span class="kbd">5</span>
-            <span><b>哈哈哈哈可以呀666呀</b><em>单手比 6</em></span>
-          </div>
-          <div class="guide-skill clickable" data-guide-action="six_double">
-            <span class="kbd">6</span>
-            <span><b>双倍 666 强化</b><em>双手比 6</em></span>
-          </div>
-          <div class="guide-skill clickable" data-guide-action="repulsor">
-            <span class="kbd">7</span>
-            <span><b>贾维斯，轰他丫的</b><em>单掌朝前</em></span>
-          </div>
-          <div class="guide-skill clickable" data-guide-action="shield">
-            <span class="kbd">8</span>
-            <span><b>绝对防御弹反</b><em>双掌护盾</em></span>
+
+        <div class="guide-section">
+          <div class="guide-sec-title">🔥 当下热梗 & 经典新招 (9 招)</div>
+          <div class="guide-skill-grid">
+            <div class="guide-skill clickable" data-guide-action="thumbsdown">
+              <span class="kbd">9</span>
+              <span><b>菜就多练，给你差评</b><em>大拇指朝下</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="namaste">
+              <span class="kbd">0</span>
+              <span><b>功德+999，佛祖原谅你</b><em>双手合十</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="heart">
+              <span class="kbd">Z</span>
+              <span><b>疯狂星期四，V我50</b><em>双手比心</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="spider">
+              <span class="kbd">F</span>
+              <span><b>好邻居来咯，粘住你</b><em>蜘蛛侠吐丝</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="ok">
+              <span class="kbd">T</span>
+              <span><b>尊嘟假嘟？小小拿捏</b><em>OK 手势</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="peace">
+              <span class="kbd">Y</span>
+              <span><b>汗流浃背了吧老弟</b><em>单手剪刀手</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="shush">
+              <span class="kbd">U</span>
+              <span><b>全员闭嘴，听我指挥</b><em>单食指嘘</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="spiritbomb">
+              <span class="kbd">I</span>
+              <span><b>元气弹 · 借我点赞</b><em>双手高举</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="kamehameha">
+              <span class="kbd">J</span>
+              <span><b>龟——派——气——功</b><em>双掌捧球</em></span>
+            </div>
           </div>
         </div>
       </div>
     </div>
+
+    <button class="guide-trigger" id="btn-open-lib-pill" title="打开全部 22 招手势秘籍库 (快捷键 G)">📖 手势库</button>
+    <a class="guide-trigger" href="gesture-library.html" target="_blank" rel="noopener" title="在新标签页打开独立手势速查页，方便边玩边看">↗ 独立手势页</a>
   </div>
 
   <!-- Bottom Right Webcam PiP (Hidden cleanly while camera is OFF!) -->
@@ -185,205 +232,41 @@
       <div class="intro-sigil">☸</div>
       <h1>奇异博士 · 悬戒任意门</h1>
       <p class="subtitle">
-        空中画圈撕开 6 大 3D 平行世界 · 12 种实时手势超能力与康康「以下犯上」
+        空中画圈撕开 6 大 3D 平行世界 · 22 种热梗手势超能力与康康「以下犯上」
       </p>
       <div class="intro-btns">
         <button class="arcane-btn primary" id="btn-start-cam">📷 摄像头手势开始</button>
         <button class="arcane-btn" id="btn-start-mouse">🖱 鼠标直接进入</button>
       </div>
-      <div id="load-note">进入后悬停或点击左下角「？操作说明」查看全部按键，按 G 打开手势库</div>
+      <div id="load-note">左下角可随时查看「？操作说明」「📖 手势库」或打开「↗ 独立手势页」防忘记</div>
     </div>
   </div>
 
-  <!-- Interactive Gesture Learning Library Modal (手势秘籍库) -->
+  <!-- Interactive Gesture Learning Library Modal (手势秘籍库 · 22 招自动渲染 + 分类搜索 + 独立页入口) -->
   <div id="gesture-lib-modal" class="hidden">
     <div class="lib-dialog">
       <div class="lib-header">
         <div>
-          <h2>📖 全部手势秘籍库 · 12 招完整指南</h2>
-          <p>所有手势互斥防干扰，识别锁定后自动完整播放完毕不卡顿 · 点击任意卡片可立即 3D 演示手势与特效！</p>
+          <h2>📖 全部手势秘籍库 · 22 招完整指南</h2>
+          <p>所有手势互斥防干扰，识别锁定后自动完整播完不卡顿 · 点击卡片可立即 3D 演示，也可打开独立速查页边玩边看！</p>
         </div>
-        <button class="arcane-btn" id="btn-close-lib">✕ 关闭 (Esc)</button>
-      </div>
-
-      <div class="lib-body">
-        <div class="lib-section-title">⚔ 超能力 & 招牌攻防手势（共 8 大招）</div>
-        <div class="lib-grid">
-          <div class="lib-card">
-            <div class="lib-card-top">
-              <div class="lib-icon">✨</div>
-              <div class="lib-title-wrap">
-                <div class="lib-title">哉佩利敖射线！ <span class="lib-tag two">迪迦 · 双手</span></div>
-              </div>
-            </div>
-            <div class="lib-desc"><b>手势做法：</b>双手五指并拢摊平，一手<b>竖直朝上</b>、另一手<b>水平横放</b>在腕前组成经典 <b>L 字型</b>，发射哉佩利敖光束！</div>
-            <div class="lib-card-foot">
-              <span class="kbd">按键 1</span>
-              <button class="arcane-btn primary lib-demo-btn" data-demo-skill="tiga">▶ 立即演示</button>
-            </div>
-          </div>
-
-          <div class="lib-card">
-            <div class="lib-card-top">
-              <div class="lib-icon">🔫</div>
-              <div class="lib-title-wrap">
-                <div class="lib-title">biubiubiu打你打你 <span class="lib-tag">打枪 · 单手</span></div>
-              </div>
-            </div>
-            <div class="lib-desc"><b>手势做法：</b>单手比出<b>手枪状</b>——<b>大拇指竖起 + 食指笔直指前</b>，中指、无名指、小指全部握紧，连续发射 8 发曳光弹！</div>
-            <div class="lib-card-foot">
-              <span class="kbd">按键 2</span>
-              <button class="arcane-btn primary lib-demo-btn" data-demo-skill="gun">▶ 立即演示</button>
-            </div>
-          </div>
-
-          <div class="lib-card">
-            <div class="lib-card-top">
-              <div class="lib-icon">👍</div>
-              <div class="lib-title-wrap">
-                <div class="lib-title">收藏加关注后台私信 <span class="lib-tag">点赞 · 单手</span></div>
-              </div>
-            </div>
-            <div class="lib-desc"><b>手势做法：</b>单手四指紧握成拳，仅<b>大拇指笔直朝上点赞</b>，面前喷涌大片金色 👍 向前发起暴雨攻击！</div>
-            <div class="lib-card-foot">
-              <span class="kbd">按键 3</span>
-              <button class="arcane-btn primary lib-demo-btn" data-demo-skill="thumbsup">▶ 立即演示</button>
-            </div>
-          </div>
-
-          <div class="lib-card">
-            <div class="lib-card-top">
-              <div class="lib-icon">❌</div>
-              <div class="lib-title-wrap">
-                <div class="lib-title">不要再打啦，给你叉叉！ <span class="lib-tag two">红X · 双手</span></div>
-              </div>
-            </div>
-            <div class="lib-desc"><b>手势做法：</b>双手仅伸出<b>食指</b>（其余手指收拢），将两根食指在胸前<b>交叉成 X 状</b>，斩出巨型猩红 X 能量波向前飞击！</div>
-            <div class="lib-card-foot">
-              <span class="kbd">按键 4</span>
-              <button class="arcane-btn primary lib-demo-btn" data-demo-skill="crossx">▶ 立即演示</button>
-            </div>
-          </div>
-
-          <div class="lib-card">
-            <div class="lib-card-top">
-              <div class="lib-icon">🤙</div>
-              <div class="lib-title-wrap">
-                <div class="lib-title">哈哈哈哈可以呀 666 呀！ <span class="lib-tag">单手</span> <span class="lib-tag two">双手强化</span></div>
-              </div>
-            </div>
-            <div class="lib-desc"><b>手势做法：</b>伸出<b>大拇指 + 小指</b>（中间三指握紧）比出 <b>6</b>；<b>单手</b>发射 666 弹幕，<b>双手同出</b>触发「双倍 666！这波操作太秀啦！」</div>
-            <div class="lib-card-foot">
-              <span><span class="kbd">5</span> 单手 / <span class="kbd">6</span> 双手</span>
-              <span style="display:flex;gap:5px;">
-                <button class="arcane-btn lib-demo-btn" data-demo-skill="six">单手</button>
-                <button class="arcane-btn primary lib-demo-btn" data-demo-skill="six_double">双手强化</button>
-              </span>
-            </div>
-          </div>
-
-          <div class="lib-card">
-            <div class="lib-card-top">
-              <div class="lib-icon">💥</div>
-              <div class="lib-title-wrap">
-                <div class="lib-title">贾维斯，给我轰他丫的！ <span class="lib-tag">钢铁侠 · 单手</span></div>
-              </div>
-            </div>
-            <div class="lib-desc"><b>手势做法：</b>（未开传送门时）<b>单手五指张开掌心朝前</b>稳稳对着镜头保持 0.4 秒，掌心聚能嗡鸣后发射蓝白冲击激光！</div>
-            <div class="lib-card-foot">
-              <span class="kbd">按键 7</span>
-              <button class="arcane-btn primary lib-demo-btn" data-demo-skill="repulsor">▶ 立即演示</button>
-            </div>
-          </div>
-
-          <div class="lib-card">
-            <div class="lib-card-top">
-              <div class="lib-icon">🛡️</div>
-              <div class="lib-title-wrap">
-                <div class="lib-title">想打我？绝对防御弹反！ <span class="lib-tag two">护盾 · 双手</span></div>
-              </div>
-            </div>
-            <div class="lib-desc"><b>手势做法：</b><b>双手同时张开掌心朝前</b>并竖直稳举在胸前，前方展开六边形科技护盾，自动反弹格挡来袭的红色能量攻击！</div>
-            <div class="lib-card-foot">
-              <span class="kbd">按键 8</span>
-              <button class="arcane-btn primary lib-demo-btn" data-demo-skill="shield">▶ 立即演示</button>
-            </div>
-          </div>
-
-          <div class="lib-card">
-            <div class="lib-card-top">
-              <div class="lib-icon">⚡</div>
-              <div class="lib-title-wrap">
-                <div class="lib-title">康康「以下犯上」<span class="lib-tag two">双手</span></div>
-              </div>
-            </div>
-            <div class="lib-desc"><b>手势做法：</b>双手食指+中指并拢伸直，<b>一手朝上、一手朝下</b>紧贴并立且双拇指互勾，触发顶部四字砸屏 + 高空光点坠地大核爆！</div>
-            <div class="lib-card-foot">
-              <span class="kbd">按键 K</span>
-              <button class="arcane-btn kangkang lib-demo-btn" data-demo-skill="kangkang">▶ 立即演示</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="lib-section-title">🌀 奇异博士 · 悬戒任意门基础秘法（共 4 招）</div>
-        <div class="lib-grid">
-          <div class="lib-card">
-            <div class="lib-card-top">
-              <div class="lib-icon">🔥</div>
-              <div class="lib-title-wrap">
-                <div class="lib-title">画圈开任意门 <span class="lib-tag">单/双手</span></div>
-              </div>
-            </div>
-            <div class="lib-desc"><b>手势做法：</b>举手在空中连续顺/逆时针<b>快速画圈</b>（左手托掌定锚可提速 1.5 倍），撕开面前通往随机 3A 世界的任意门。</div>
-            <div class="lib-card-foot">
-              <span class="kbd">鼠标左键画圈 / O</span>
-              <button class="arcane-btn lib-demo-btn" data-demo-skill="portal_open">▶ 开门</button>
-            </div>
-          </div>
-
-          <div class="lib-card">
-            <div class="lib-card-top">
-              <div class="lib-icon">🚶</div>
-              <div class="lib-title-wrap">
-                <div class="lib-title">推掌步入新世界 <span class="lib-tag">门开时</span></div>
-              </div>
-            </div>
-            <div class="lib-desc"><b>手势做法：</b>传送门开启后，张开手掌<b>大幅推近摄像头</b>保持约 0.5 秒（或直接按 W / Space），无缝走入对面场景！</div>
-            <div class="lib-card-foot">
-              <span class="kbd">W / Space</span>
-              <button class="arcane-btn lib-demo-btn" data-demo-skill="portal_enter">▶ 步入</button>
-            </div>
-          </div>
-
-          <div class="lib-card">
-            <div class="lib-card-top">
-              <div class="lib-icon">👋</div>
-              <div class="lib-title-wrap">
-                <div class="lib-title">挥手更换随机场景 <span class="lib-tag">门开时</span></div>
-              </div>
-            </div>
-            <div class="lib-desc"><b>手势做法：</b>传送门开启时，张开手掌<b>快速横向挥动</b>，立即把门内的平行世界随机切换为另外 5 个 3A 场景之一。</div>
-            <div class="lib-card-foot">
-              <span class="kbd">按键 R</span>
-              <button class="arcane-btn lib-demo-btn" data-demo-skill="portal_swap">▶ 换景</button>
-            </div>
-          </div>
-
-          <div class="lib-card">
-            <div class="lib-card-top">
-              <div class="lib-icon">✊</div>
-              <div class="lib-title-wrap">
-                <div class="lib-title">握拳收拢传送门 <span class="lib-tag">门开时</span></div>
-              </div>
-            </div>
-            <div class="lib-desc"><b>手势做法：</b>传送门开启时，五指紧握成<b>实心拳头</b>（大拇指收起不要竖起）保持约 0.5 秒，干脆利落收拢火环。</div>
-            <div class="lib-card-foot">
-              <span class="kbd">按键 C</span>
-              <button class="arcane-btn lib-demo-btn" data-demo-skill="portal_close">▶ 关门</button>
-            </div>
-          </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <a class="arcane-btn primary" href="gesture-library.html" target="_blank" rel="noopener">↗ 独立手势速查页</a>
+          <button class="arcane-btn" id="btn-close-lib">✕ 关闭 (Esc)</button>
         </div>
       </div>
+
+      <div class="lib-toolbar">
+        <div class="lib-tabs" id="lib-tabs">
+          <button class="lib-tab active" data-lib-filter="all">全部 (22)</button>
+          <button class="lib-tab" data-lib-filter="meme">🔥 热梗新招 (9)</button>
+          <button class="lib-tab" data-lib-filter="classic">⚔ 经典大招 (9)</button>
+          <button class="lib-tab" data-lib-filter="portal">🌀 悬戒任意门 (4)</button>
+        </div>
+        <input type="text" class="lib-search" id="lib-search-input" placeholder="🔍 搜招式 / 热梗 / 按键..." />
+      </div>
+
+      <div class="lib-body" id="lib-body"></div>
     </div>
   </div>
 
@@ -395,9 +278,10 @@
         'https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js',
         'https://unpkg.com/three@0.147.0/build/three.min.js',
       ];
-      const VER = '?v=20261201e';
+      const VER = '?v=20261201f';
       const APP_SCRIPTS = [
         'assets/GLTFLoader.js',
+        'gestures-data.js' + VER,
         'audio.js' + VER,
         'pbr-kit.js' + VER,
         'scenes.js' + VER,

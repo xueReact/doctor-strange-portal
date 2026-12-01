@@ -858,8 +858,20 @@
       const castCol =
         this.kangkangTimer > 0 || this.skillPose === 'crossx'
           ? 0xff2a18
-          : this.skillPose === 'tiga' || this.skillPose === 'repulsor' || this.skillPose === 'shield'
+          : this.skillPose === 'thumbsdown'
+          ? 0xb824ff
+          : this.skillPose === 'heart'
+          ? 0xff5eb8
+          : this.skillPose === 'tiga' ||
+            this.skillPose === 'repulsor' ||
+            this.skillPose === 'shield' ||
+            this.skillPose === 'shush' ||
+            this.skillPose === 'spiritbomb' ||
+            this.skillPose === 'kamehameha' ||
+            this.skillPose === 'peace'
           ? 0x38e8ff
+          : this.skillPose === 'spider'
+          ? 0xdcf6ff
           : 0xff8c1a;
       this.castLight.color.setHex(castCol);
       this.castLight.intensity = 0.28 + magicEnergy * 1.65;
@@ -1154,6 +1166,136 @@
         rightQuat = this._makeFirstPersonWristQuat(1.50, 0.18, 0.08);
         rightCurls = { thumb: 0.08, index: 0.05, middle: 0.05, ring: 0.06, pinky: 0.08 };
         rightSplay = 1.45;
+      } else if (this.skillPose === 'thumbsdown') {
+        // 👎 菜就多练，给你差评：右手翻转朝下、大拇指重重向下戳出！
+        const thrust = Math.sin(Math.min(1, this.skillPoseElapsed / 0.24) * Math.PI * 0.5);
+        rightPos.set(0.14, -0.14 - thrust * 0.05, -0.46 - thrust * 0.09);
+        rightQuat = this._makeFirstPersonWristQuat(0.28, 0.25, -1.56);
+        rightCurls = { thumb: 0.0, index: 0.96, middle: 0.98, ring: 0.98, pinky: 0.98 };
+        rightSplay = 0.05;
+        rightTipGlow = 0.78;
+      } else if (this.skillPose === 'namaste') {
+        // 🙏 双手合十：双掌竖直在正胸前紧贴合拢，随木鱼节拍虔诚轻颤！
+        const beat = Math.max(0, Math.sin(this.skillPoseElapsed * 18.5)) * 0.008;
+        leftPos.set(-0.042, -0.20 + beat, -0.46);
+        leftQuat = this._makeFirstPersonWristQuat(1.42, -0.15, -1.42);
+        leftCurls = { thumb: 0.12, index: 0.02, middle: 0.02, ring: 0.02, pinky: 0.03 };
+        leftSplay = 0.02;
+        leftMandala = 0.55;
+
+        rightPos.set(0.042, -0.20 + beat, -0.46);
+        rightQuat = this._makeFirstPersonWristQuat(1.42, 0.15, 1.42);
+        rightCurls = { thumb: 0.12, index: 0.02, middle: 0.02, ring: 0.02, pinky: 0.03 };
+        rightSplay = 0.02;
+        rightTipGlow = 0.75;
+      } else if (this.skillPose === 'heart') {
+        // 🫶 双手比心：双手在胸前微拱合拢拼出大爱心！
+        const pulse = Math.sin(elapsed * 12) * 0.006;
+        leftPos.set(-0.09, -0.18 + pulse, -0.47);
+        leftQuat = this._makeFirstPersonWristQuat(1.18, -0.58, -0.78);
+        leftCurls = { thumb: 0.22, index: 0.52, middle: 0.72, ring: 0.85, pinky: 0.92 };
+        leftSplay = 0.2;
+
+        rightPos.set(0.09, -0.18 + pulse, -0.47);
+        rightQuat = this._makeFirstPersonWristQuat(1.18, 0.58, 0.78);
+        rightCurls = { thumb: 0.22, index: 0.52, middle: 0.72, ring: 0.85, pinky: 0.92 };
+        rightSplay = 0.2;
+        rightTipGlow = 0.9;
+      } else if (this.skillPose === 'spider') {
+        // 🤟 蜘蛛侠吐丝：手腕翻掌向上急停前推，食指+小指+大拇指伸直、中指无名指压掌心！
+        const thrust = 1 - Math.pow(1 - Math.min(1, this.skillPoseElapsed / 0.18), 3);
+        rightPos.set(0.14, -0.16 + thrust * 0.03, -0.45 - thrust * 0.13);
+        rightQuat = this._makeFirstPersonWristQuat(0.52, 0.12, 3.05);
+        rightCurls = { thumb: 0.04, index: 0.02, middle: 0.96, ring: 0.98, pinky: 0.02 };
+        rightSplay = 1.35;
+        rightTipGlow = 0.95;
+      } else if (this.skillPose === 'ok') {
+        // 👌 尊嘟假嘟？小小拿捏！：0~0.32s 拇指食指捏圈蓄能 -> 0.32s+ 帅气向前弹指推出！
+        const st = this.skillPoseElapsed;
+        const snapped = st >= 0.32;
+        const kick = snapped ? Math.exp(-(st - 0.32) * 6.0) * 0.07 : 0;
+        rightPos.set(0.13, -0.16 + kick * 0.3, -0.49 - (snapped ? 0.06 : 0) + kick);
+        rightQuat = this._makeFirstPersonWristQuat(1.26, 0.32, 0.42);
+        rightCurls = snapped
+          ? { thumb: 0.15, index: 0.04, middle: 0.04, ring: 0.06, pinky: 0.08 }
+          : { thumb: 0.62, index: 0.78, middle: 0.04, ring: 0.05, pinky: 0.06 };
+        rightSplay = 1.25;
+        rightTipGlow = snapped ? 1.0 : Math.min(1, st / 0.32);
+      } else if (this.skillPose === 'peace') {
+        // ✌️ 汗流浃背了吧老弟：单手高举标准剪刀手左右俏皮摇摆！
+        const sway = Math.sin(elapsed * 14) * 0.14;
+        rightPos.set(0.14, -0.15, -0.49);
+        rightQuat = this._makeFirstPersonWristQuat(1.38, 0.22, 0.14 + sway);
+        rightCurls = { thumb: 0.78, index: 0.01, middle: 0.01, ring: 0.96, pinky: 0.98 };
+        rightSplay = 1.65;
+        rightTipGlow = 0.85;
+      } else if (this.skillPose === 'shush') {
+        // 🤫 全员闭嘴：单手食指笔直竖立在视野正中前方，冷静定格！
+        rightPos.set(0.03, -0.17, -0.44);
+        rightQuat = this._makeFirstPersonWristQuat(1.48, 0.18, 0.26);
+        rightCurls = { thumb: 0.82, index: 0.01, middle: 0.96, ring: 0.98, pinky: 0.98 };
+        rightSplay = 0.04;
+        rightTipGlow = 0.95;
+      } else if (this.skillPose === 'spiritbomb') {
+        // 🙌 元气弹：0~1.15s 双手高举过头顶吸收星光 -> 1.15s+ 双臂猛力向下前砸！
+        const st = this.skillPoseElapsed;
+        if (st < 1.15) {
+          const vib = Math.sin(elapsed * 28) * 0.004;
+          leftPos.set(-0.28, 0.02 + vib, -0.44);
+          leftQuat = this._makeFirstPersonWristQuat(1.52, -0.35, -0.25);
+          leftCurls = { thumb: 0.08, index: 0.04, middle: 0.04, ring: 0.05, pinky: 0.06 };
+          leftSplay = 1.5;
+
+          rightPos.set(0.28, 0.02 - vib, -0.44);
+          rightQuat = this._makeFirstPersonWristQuat(1.52, 0.35, 0.25);
+          rightCurls = { thumb: 0.08, index: 0.04, middle: 0.04, ring: 0.05, pinky: 0.06 };
+          rightSplay = 1.5;
+          rightTipGlow = 0.95;
+        } else {
+          const sp = Math.min(1, (st - 1.15) / 0.26);
+          const ease = 1 - Math.pow(1 - sp, 3);
+          leftPos.set(-0.22 + ease * 0.06, 0.02 - ease * 0.26, -0.44 - ease * 0.14);
+          leftQuat = this._makeFirstPersonWristQuat(1.52 - ease * 1.15, -0.2, -0.1);
+          leftCurls = { thumb: 0.12, index: 0.08, middle: 0.08, ring: 0.1, pinky: 0.12 };
+          leftSplay = 1.3;
+
+          rightPos.set(0.22 - ease * 0.06, 0.02 - ease * 0.26, -0.44 - ease * 0.14);
+          rightQuat = this._makeFirstPersonWristQuat(1.52 - ease * 1.15, 0.2, 0.1);
+          rightCurls = { thumb: 0.12, index: 0.08, middle: 0.08, ring: 0.1, pinky: 0.12 };
+          rightSplay = 1.3;
+          rightTipGlow = 1.0;
+        }
+      } else if (this.skillPose === 'kamehameha') {
+        // 👐 龟派气功：0~0.80s 双掌一上一下聚拢在右侧胸腹间搓蓝球 -> 0.80s+ 双掌并齐猛推正前方轰出巨炮！
+        const st = this.skillPoseElapsed;
+        if (st < 0.80) {
+          const vib = Math.sin(elapsed * 44) * 0.005;
+          leftPos.set(0.06 + vib, -0.17, -0.42);
+          leftQuat = this._makeFirstPersonWristQuat(0.65, -1.15, -0.55);
+          leftCurls = { thumb: 0.24, index: 0.28, middle: 0.30, ring: 0.32, pinky: 0.34 };
+          leftSplay = 1.3;
+
+          rightPos.set(0.16 - vib, -0.22, -0.42);
+          rightQuat = this._makeFirstPersonWristQuat(0.65, 1.15, 2.55);
+          rightCurls = { thumb: 0.24, index: 0.28, middle: 0.30, ring: 0.32, pinky: 0.34 };
+          rightSplay = 1.3;
+          rightTipGlow = Math.min(1, st / 0.80);
+        } else {
+          const fireT = st - 0.80;
+          const thrust = 1 - Math.pow(1 - Math.min(1, fireT / 0.16), 3);
+          const vib = Math.sin(elapsed * 52) * 0.005;
+          leftPos.set(-0.085, -0.16 + vib, -0.44 - thrust * 0.17);
+          leftQuat = this._makeFirstPersonWristQuat(1.52, -0.12, -0.18);
+          leftCurls = { thumb: 0.12, index: 0.10, middle: 0.10, ring: 0.12, pinky: 0.14 };
+          leftSplay = 1.48;
+          leftMandala = 0.35;
+
+          rightPos.set(0.085, -0.16 - vib, -0.44 - thrust * 0.17);
+          rightQuat = this._makeFirstPersonWristQuat(1.52, 0.12, 0.18);
+          rightCurls = { thumb: 0.12, index: 0.10, middle: 0.10, ring: 0.12, pinky: 0.14 };
+          rightSplay = 1.48;
+          rightTipGlow = 1.0;
+        }
       } else if (isMouseDrawing || portalState === 'CHARGING') {
         // Left Hand: Kamar-Taj open-palm anchor with spinning golden Mandala facing forward!
         leftPos.set(-0.23, -0.17 + breath * 0.6, -0.56);
