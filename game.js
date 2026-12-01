@@ -50,15 +50,19 @@
       // KangKang "以下犯上" Ultimate Orb-Drop & 3D Mega-Explosion VFX
       this.ultimateVFX = new window.KangkangUltimateVFX(this.audio);
 
+      // 7 Superhero & Meme Combat Skill VFX Engine (Tiga, Gun, ThumbsUp, Red X, 666, Repulsor, Shield!)
+      this.skillsVFX = new window.SkillsVFXEngine(this.audio);
+
       // Articulated 3D First-Person Hands (attached to camera so you always see your hands & Sling Ring!)
       this.handsRig = new window.FirstPersonHandsRig();
       this.camera.add(this.handsRig.group);
 
-      // Attach camera, portal, ultimate VFX & drawing spark trail to current world's scene
+      // Attach camera, portal, ultimate VFX, skills VFX & drawing spark trail to current world's scene
       this.currentWorld.scene.add(this.camera);
       this.currentWorld.scene.add(this.portalVFX.group);
       this.currentWorld.scene.add(this.portalVFX.trailLines);
       this.currentWorld.scene.add(this.ultimateVFX.group);
+      this.currentWorld.scene.add(this.skillsVFX.group);
 
       // Player First-Person State
       this.playerPos = new THREE.Vector3(0, EYE_HEIGHT, 3.8);
@@ -107,14 +111,20 @@
     }
 
     _prewarmAllWorlds() {
-      // Pre-compile portal & ultimate shaders immediately while welcome screen is displayed
+      // Pre-compile portal, ultimate & all 7 skill shaders immediately while welcome screen is displayed
       const prevVisP = this.portalVFX.group.visible;
       const prevVisU = this.ultimateVFX.group.visible;
       this.portalVFX.group.visible = true;
       this.ultimateVFX.group.visible = true;
+      this.skillsVFX.beamGroup.visible = true;
+      this.skillsVFX.crossGroup.visible = true;
+      this.skillsVFX.shieldGroup.visible = true;
       this.renderer.compile(this.currentWorld.scene, this.camera);
       this.portalVFX.group.visible = prevVisP;
       this.ultimateVFX.group.visible = prevVisU;
+      this.skillsVFX.beamGroup.visible = false;
+      this.skillsVFX.crossGroup.visible = false;
+      this.skillsVFX.shieldGroup.visible = false;
 
       // Stagger remaining 5 destination worlds one-by-one every 85ms:
       // 1 tiny offscreen pre-render into portalRT uploads ALL textures + compiles ALL shaders into VRAM during welcome screen!
@@ -159,6 +169,9 @@
         btnClose: document.getElementById('btn-close-portal'),
         btnQuickOpen: document.getElementById('btn-quick-open'),
         btnKangkang: document.getElementById('btn-kangkang'),
+        btnLibrary: document.getElementById('btn-gesture-lib'),
+        libModal: document.getElementById('gesture-lib-modal'),
+        btnCloseLib: document.getElementById('btn-close-lib'),
         startOverlay: document.getElementById('start-overlay'),
         loadNote: document.getElementById('load-note'),
       };
@@ -219,16 +232,52 @@
         onKangkangGesture: () => {
           this.triggerKangkangUltimate();
         },
+        onSkillGesture: (skillId) => {
+          this.triggerCombatSkill(skillId);
+        },
       });
     }
 
     triggerKangkangUltimate() {
       this.audio.init();
+      if (this.skillsVFX.isLocked()) return;
       const fired = this.ultimateVFX.trigger(this.playerPos, this.yaw);
       if (fired) {
-        this.handsRig.triggerKangkangPose(1.9);
+        this.handsRig.triggerKangkangPose(2.2);
+        this.gestureEngine?.lockActions(4500, '⚡ 康康「以下犯上」');
         this.showToast('⚡ 以下犯上！天降致密光核 — 准备迎接冲击波！');
       }
+    }
+
+    triggerCombatSkill(skillId) {
+      this.audio.init();
+      if (this.ultimateVFX.active) return;
+
+      const metaMap = {
+        tiga:       { dur: 2.05, lock: 2300, msg: '✨ 迪迦·哉佩利敖光波！高能光束发射！' },
+        gun:        { dur: 1.45, lock: 1700, msg: '🔫 手指打枪！六连发曳光弹倾泻！' },
+        thumbsup:   { dur: 1.65, lock: 1900, msg: '👍 超级点赞暴雨攻击！' },
+        crossx:     { dur: 1.45, lock: 1700, msg: '❌ 双指交叉·巨型猩红 X 斩击！' },
+        six:        { dur: 1.55, lock: 1800, msg: '🤙 666 能量弹幕向前突击！' },
+        six_double: { dur: 1.95, lock: 2200, msg: '🤙🤙 双手超级 666 狂潮强化爆发！！' },
+        repulsor:   { dur: 1.85, lock: 2100, msg: '💥 钢铁侠掌心冲击激光发射！' },
+        shield:     { dur: 2.65, lock: 2900, msg: '🛡️ 双手展开六边形能量防御护盾！正在格挡来袭攻击！' },
+      };
+      const meta = metaMap[skillId];
+      if (!meta) return;
+
+      const fired = this.skillsVFX.trigger(skillId, this.playerPos, this.yaw, this.pitch);
+      if (fired) {
+        this.handsRig.triggerSkillPose(skillId, meta.dur);
+        this.gestureEngine?.lockActions(meta.lock, meta.msg);
+        this.showToast(meta.msg);
+      }
+    }
+
+    toggleGestureLibrary(forceOpen) {
+      if (!this.ui.libModal) return;
+      const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : this.ui.libModal.classList.contains('hidden');
+      this.ui.libModal.classList.toggle('hidden', !shouldOpen);
     }
 
     _pickRandomNextWorldIdx(excludeCurrent = true, excludeTarget = false) {
@@ -371,11 +420,12 @@
 
       const euler = new THREE.Euler().setFromQuaternion(newQuat, 'YXZ');
 
-      // Detach camera (with 3D hands), portal, ultimate VFX & trail from old scene
+      // Detach camera (with 3D hands), portal, ultimate VFX, skills VFX & trail from old scene
       this.currentWorld.scene.remove(this.camera);
       this.currentWorld.scene.remove(this.portalVFX.group);
       this.currentWorld.scene.remove(this.portalVFX.trailLines);
       this.currentWorld.scene.remove(this.ultimateVFX.group);
+      this.currentWorld.scene.remove(this.skillsVFX.group);
 
       // Swap world! Step slightly forward along camera heading so player lands cleanly past the threshold
       this.currentWorldIdx = this.targetWorldIdx;
@@ -385,11 +435,12 @@
       this.yaw = euler.y;
       this.pitch = THREE.MathUtils.clamp(euler.x, -0.55, 0.55);
 
-      // Attach camera (with 3D hands), portal, ultimate VFX & trail to new world
+      // Attach camera (with 3D hands), portal, ultimate VFX, skills VFX & trail to new world
       this.currentWorld.scene.add(this.camera);
       this.currentWorld.scene.add(this.portalVFX.group);
       this.currentWorld.scene.add(this.portalVFX.trailLines);
       this.currentWorld.scene.add(this.ultimateVFX.group);
+      this.currentWorld.scene.add(this.skillsVFX.group);
 
       // Golden warp flash + rushing traversal sound
       this.audio.playPortalTraverse();
@@ -519,6 +570,26 @@
           this.openPortal();
         } else if (code === 'KeyK') {
           this.triggerKangkangUltimate();
+        } else if (code === 'KeyG') {
+          this.toggleGestureLibrary();
+        } else if (code === 'Escape') {
+          this.toggleGestureLibrary(false);
+        } else if (code === 'Digit1') {
+          this.triggerCombatSkill('tiga');
+        } else if (code === 'Digit2') {
+          this.triggerCombatSkill('gun');
+        } else if (code === 'Digit3') {
+          this.triggerCombatSkill('thumbsup');
+        } else if (code === 'Digit4') {
+          this.triggerCombatSkill('crossx');
+        } else if (code === 'Digit5') {
+          this.triggerCombatSkill('six');
+        } else if (code === 'Digit6') {
+          this.triggerCombatSkill('six_double');
+        } else if (code === 'Digit7') {
+          this.triggerCombatSkill('repulsor');
+        } else if (code === 'Digit8') {
+          this.triggerCombatSkill('shield');
         }
       });
 
@@ -659,6 +730,34 @@
         this.ui.btnKangkang.addEventListener('click', () => this.triggerKangkangUltimate());
       }
 
+      if (this.ui.btnLibrary) {
+        this.ui.btnLibrary.addEventListener('click', () => this.toggleGestureLibrary());
+      }
+      if (this.ui.btnCloseLib) {
+        this.ui.btnCloseLib.addEventListener('click', () => this.toggleGestureLibrary(false));
+      }
+      if (this.ui.libModal) {
+        this.ui.libModal.addEventListener('click', (e) => {
+          if (e.target === this.ui.libModal) this.toggleGestureLibrary(false);
+        });
+        // Bind all 1-click "▶ 立即演示" buttons inside the Gesture Library!
+        this.ui.libModal.querySelectorAll('[data-demo-skill]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const action = btn.getAttribute('data-demo-skill');
+            this.toggleGestureLibrary(false);
+            this.ui.startOverlay.classList.add('hidden');
+            if (action === 'kangkang') this.triggerKangkangUltimate();
+            else if (action === 'portal_open') this.openPortal();
+            else if (action === 'portal_swap') this.rerollTargetWorld();
+            else if (action === 'portal_enter') {
+              if (this.portalState !== 'OPEN') this.openPortal();
+              setTimeout(() => this.startAutoWalkIntoPortal(), 500);
+            } else if (action === 'portal_close') this.closePortal();
+            else this.triggerCombatSkill(action);
+          });
+        });
+      }
+
       document.getElementById('btn-min-cam').addEventListener('click', () => {
         document.getElementById('webcam-panel').classList.toggle('minimized');
       });
@@ -716,8 +815,11 @@
       this.playerPos.z = THREE.MathUtils.clamp(this.playerPos.z, -26, 22);
       this.playerPos.y = EYE_HEIGHT;
 
-      // Apply camera transform + dynamic explosion trauma shake!
-      const shake = this.ultimateVFX ? this.ultimateVFX.shakeIntensity : 0;
+      // Apply camera transform + combined dynamic explosion/skill trauma shake!
+      const shake = Math.max(
+        this.ultimateVFX ? this.ultimateVFX.shakeIntensity : 0,
+        this.skillsVFX ? this.skillsVFX.shakeIntensity : 0
+      );
       const shakeSq = shake * shake;
       const sx = shakeSq > 0.001 ? (Math.random() - 0.5) * 0.24 * shakeSq : 0;
       const sy = shakeSq > 0.001 ? (Math.random() - 0.5) * 0.24 * shakeSq : 0;
@@ -776,9 +878,10 @@
         chargeProgress: this.chargeProgress,
       });
 
-      // Update current world animation & KangKang Ultimate VFX
+      // Update current world animation, KangKang Ultimate VFX & 7 Combat Skill VFX
       this.currentWorld.update(dt, elapsed);
       this.ultimateVFX.update(dt, elapsed);
+      this.skillsVFX.update(dt, elapsed, this.playerPos, this.yaw, this.pitch);
 
       // Determine portal VFX target open scale
       let targetOpen = 0;

@@ -391,6 +391,251 @@
       src.start(now);
       src.stop(now + 3.5);
     }
+
+    // 1) Tiga Zeperion Beam: Iconic bright harmonic charge + roaring cyan energy beam!
+    playTigaBeam() {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      // Ascending golden-cyan charge shimmer
+      const ch = this.ctx.createOscillator();
+      const cg = this.ctx.createGain();
+      ch.type = 'sawtooth';
+      ch.frequency.setValueAtTime(240, now);
+      ch.frequency.exponentialRampToValueAtTime(1180, now + 0.34);
+      cg.gain.setValueAtTime(0.001, now);
+      cg.gain.linearRampToValueAtTime(0.18, now + 0.28);
+      cg.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+      ch.connect(cg);
+      cg.connect(this.master);
+      ch.start(now);
+      ch.stop(now + 0.45);
+
+      // Sustained Zeperion Beam roar + harmonic shimmer
+      const tFire = now + 0.3;
+      [185, 370, 740].forEach((f, idx) => {
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = idx === 0 ? 'sawtooth' : 'triangle';
+        o.frequency.setValueAtTime(f, tFire);
+        o.frequency.linearRampToValueAtTime(f * 0.92, tFire + 1.65);
+        g.gain.setValueAtTime(0.001, tFire);
+        g.gain.linearRampToValueAtTime(idx === 0 ? 0.2 : 0.09, tFire + 0.06);
+        g.gain.exponentialRampToValueAtTime(0.001, tFire + 1.7);
+        o.connect(g);
+        g.connect(this.master);
+        o.start(tFire);
+        o.stop(tFire + 1.72);
+      });
+
+      const nSrc = this.ctx.createBufferSource();
+      nSrc.buffer = this._createNoiseBuffer(1.8);
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1400;
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.001, tFire);
+      ng.gain.linearRampToValueAtTime(0.28, tFire + 0.08);
+      ng.gain.exponentialRampToValueAtTime(0.001, tFire + 1.68);
+      nSrc.connect(bp);
+      bp.connect(ng);
+      ng.connect(this.master);
+      nSrc.start(tFire);
+      nSrc.stop(tFire + 1.72);
+    }
+
+    // 2) Finger Gun crisp punchy gunshot
+    playFingerGunShot() {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(420, now);
+      o.frequency.exponentialRampToValueAtTime(58, now + 0.11);
+      g.gain.setValueAtTime(0.42, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+      o.connect(g);
+      g.connect(this.master);
+      o.start(now);
+      o.stop(now + 0.14);
+
+      const n = this.ctx.createBufferSource();
+      n.buffer = this._createNoiseBuffer(0.14);
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = 'bandpass';
+      hp.frequency.value = 2200;
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.32, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      n.connect(hp);
+      hp.connect(ng);
+      ng.connect(this.master);
+      n.start(now);
+      n.stop(now + 0.12);
+    }
+
+    // 3) Thumbs-Up cheerful rising power-chime barrage
+    playThumbsBarrage() {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+        const t = now + i * 0.055;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.14, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+        o.connect(g);
+        g.connect(this.master);
+        o.start(t);
+        o.stop(t + 0.36);
+      });
+    }
+
+    // 4) Giant Red X Double Energy Slash
+    playRedXSlash() {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      [0, 0.09].forEach((off) => {
+        const t = now + off;
+        const n = this.ctx.createBufferSource();
+        n.buffer = this._createNoiseBuffer(0.45);
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.Q.value = 2.6;
+        bp.frequency.setValueAtTime(3200, t);
+        bp.frequency.exponentialRampToValueAtTime(340, t + 0.34);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.45, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+        n.connect(bp);
+        bp.connect(g);
+        g.connect(this.master);
+        n.start(t);
+        n.stop(t + 0.38);
+
+        const o = this.ctx.createOscillator();
+        const og = this.ctx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(680, t);
+        o.frequency.exponentialRampToValueAtTime(95, t + 0.28);
+        og.gain.setValueAtTime(0.18, t);
+        og.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+        o.connect(og);
+        og.connect(this.master);
+        o.start(t);
+        o.stop(t + 0.32);
+      });
+    }
+
+    // 5) 666 Attack (Single or Two-Hand Enhanced Overdrive!)
+    playSixBarrage(enhanced = false) {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      const notes = enhanced
+        ? [392, 523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98]
+        : [440, 587.33, 659.25, 880];
+      notes.forEach((f, i) => {
+        const t = now + i * 0.045;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = enhanced ? 'sawtooth' : 'triangle';
+        o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(enhanced ? 0.14 : 0.12, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, t + (enhanced ? 0.48 : 0.32));
+        o.connect(g);
+        g.connect(this.master);
+        o.start(t);
+        o.stop(t + 0.52);
+      });
+    }
+
+    // 6) Iron Man Repulsor: Iconic rising servo/capacitor whine -> sharp plasma blast!
+    playIronManRepulsor() {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      // Ascending Repulsor charge whine
+      const whine = this.ctx.createOscillator();
+      const wg = this.ctx.createGain();
+      whine.type = 'sine';
+      whine.frequency.setValueAtTime(320, now);
+      whine.frequency.exponentialRampToValueAtTime(2900, now + 0.42);
+      wg.gain.setValueAtTime(0.001, now);
+      wg.gain.linearRampToValueAtTime(0.24, now + 0.38);
+      wg.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      whine.connect(wg);
+      wg.connect(this.master);
+      whine.start(now);
+      whine.stop(now + 0.46);
+
+      // Repulsor laser blast at t + 0.42s
+      const tFire = now + 0.42;
+      const blast = this.ctx.createOscillator();
+      const bg = this.ctx.createGain();
+      blast.type = 'sawtooth';
+      blast.frequency.setValueAtTime(520, tFire);
+      blast.frequency.exponentialRampToValueAtTime(64, tFire + 0.95);
+      bg.gain.setValueAtTime(0.38, tFire);
+      bg.gain.exponentialRampToValueAtTime(0.001, tFire + 1.15);
+      blast.connect(bg);
+      bg.connect(this.master);
+      blast.start(tFire);
+      blast.stop(tFire + 1.2);
+
+      const n = this.ctx.createBufferSource();
+      n.buffer = this._createNoiseBuffer(1.2);
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(2600, tFire);
+      bp.frequency.exponentialRampToValueAtTime(420, tFire + 1.1);
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.34, tFire);
+      ng.gain.exponentialRampToValueAtTime(0.001, tFire + 1.15);
+      n.connect(bp);
+      bp.connect(ng);
+      ng.connect(this.master);
+      n.start(tFire);
+      n.stop(tFire + 1.18);
+    }
+
+    // 7) Dual-Palm Hex Energy Shield deploy + deflect ricochet ping
+    playShieldDeploy() {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      [261.63, 392.0, 523.25, 783.99].forEach((f, i) => {
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(f * 0.85, now);
+        o.frequency.exponentialRampToValueAtTime(f, now + 0.18);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.09, now + 0.06);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+        o.connect(g);
+        g.connect(this.master);
+        o.start(now);
+        o.stop(now + 0.9);
+      });
+    }
+
+    playShieldDeflect() {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(1450 + Math.random() * 450, now);
+      o.frequency.exponentialRampToValueAtTime(520, now + 0.18);
+      g.gain.setValueAtTime(0.18, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      o.connect(g);
+      g.connect(this.master);
+      o.start(now);
+      o.stop(now + 0.22);
+    }
   }
 
   window.PortalAudio = PortalAudio;

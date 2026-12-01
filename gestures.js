@@ -1,4 +1,5 @@
-// MediaPipe Hands Webcam Tracker & Doctor Strange Gesture Recognizer
+// MediaPipe Hands Webcam Tracker & Non-Conflicting Multi-Gesture State Machine
+// Supports 12 mutually exclusive gestures with strict global Action-Lock so every triggered skill finishes smoothly!
 (function () {
   const HAND_CONNECTIONS = [
     [0, 1], [1, 2], [2, 3], [3, 4],
@@ -38,10 +39,10 @@
           return base;
         }
       } catch (_) {
-        // try next CDN
+        // try next source
       }
     }
-    throw new Error('无法加载 MediaPipe Hands 手势模型库（请检查网络或使用鼠标画圈模式）');
+    throw new Error('无法加载 MediaPipe Hands 手势模型库（可使用鼠标或手势库演示）');
   }
 
   function dist2D(a, b) {
@@ -52,8 +53,7 @@
     return Math.hypot(a.x - b.x, a.y - b.y, (a.z - b.z) * 0.85);
   }
 
-  // Orientation-invariant 3D joint straightness score (-1 = tightly folded, +1 = straight)
-  // Works accurately even when fingers point STRAIGHT DOWN or tilt toward the camera!
+  // Orientation-invariant 3D joint straightness (-1 folded .. +1 straight)
   function fingerStraightness(lm, mcp, pip, tip) {
     const v1x = lm[pip].x - lm[mcp].x;
     const v1y = lm[pip].y - lm[mcp].y;
@@ -75,39 +75,120 @@
   function isFingerCurled(lm, mcp, pip, tip) {
     const straight = fingerStraightness(lm, mcp, pip, tip);
     const reachRatio = dist3D(lm[tip], lm[0]) / (dist3D(lm[pip], lm[0]) + 1e-6);
-    return straight < 0.36 || reachRatio < 1.04;
+    return straight < 0.38 || reachRatio < 1.05;
   }
 
-  function countExtendedFingers(lm) {
-    const specs = [
-      [5, 6, 8],   // index
-      [9, 10, 12], // middle
-      [13, 14, 16],// ring
-      [17, 18, 20],// pinky
-    ];
-    let count = 0;
-    for (const [mcp, pip, tip] of specs) {
-      if (isFingerExtended(lm, mcp, pip, tip)) count++;
-    }
-    return count;
+  // Thumb extended out away from palm (distinct from tucked thumb in a closed fist!)
+  function isThumbExtended(lm) {
+    const palmScale = dist2D(lm[0], lm[9]) + 1e-6;
+    const tipToIndexMcp = dist2D(lm[4], lm[5]);
+    const tipToPinkyMcp = dist2D(lm[4], lm[17]);
+    const straight = fingerStraightness(lm, 1, 2, 4);
+    return straight > 0.42 && tipToIndexMcp > palmScale * 0.45 && tipToPinkyMcp > palmScale * 0.65;
   }
 
-  // KangKang "以下犯上" hand shape: Index & Middle straight together, Ring & Pinky curled!
-  function isTwoFingerSword(lm) {
-    const idxExt = isFingerExtended(lm, 5, 6, 8);
-    const midExt = isFingerExtended(lm, 9, 10, 12);
+  function analyzeHand(lm) {
+    const thumb = isThumbExtended(lm);
+    const index = isFingerExtended(lm, 5, 6, 8);
+    const middle = isFingerExtended(lm, 9, 10, 12);
+    const ring = isFingerExtended(lm, 13, 14, 16);
+    const pinky = isFingerExtended(lm, 17, 18, 20);
+
+    const indexCurled = isFingerCurled(lm, 5, 6, 8);
+    const middleCurled = isFingerCurled(lm, 9, 10, 12);
     const ringCurled = isFingerCurled(lm, 13, 14, 16);
     const pinkyCurled = isFingerCurled(lm, 17, 18, 20);
-    return idxExt && midExt && ringCurled && pinkyCurled;
+
+    const fourCount = (index ? 1 : 0) + (middle ? 1 : 0) + (ring ? 1 : 0) + (pinky ? 1 : 0);
+
+    // Palm axis (wrist -> middle MCP) normalized
+    const pdx = lm[9].x - lm[0].x;
+    const pdy = lm[9].y - lm[0].y;
+    const plen = Math.hypot(pdx, pdy) + 1e-6;
+    const palmDirX = pdx / plen;
+    const palmDirY = pdy / plen; // < 0 means pointing UP, > 0 means pointing DOWN
+
+    // Index finger axis (MCP -> TIP) normalized
+    const idxDx = lm[8].x - lm[5].x;
+    const idxDy = lm[8].y - lm[5].y;
+    const idxLen = Math.hypot(idxDx, idxDy) + 1e-6;
+    const idxDirX = idxDx / idxLen;
+    const idxDirY = idxDy / idxLen;
+
+    // Distinct single-hand canonical shapes (mutually exclusive bitmasks!)
+    const isTwoFingerSword = index && middle && ringCurled && pinkyCurled;
+    const isOnlyIndex = index && middleCurled && ringCurled && pinkyCurled;
+    const isShaka6 = thumb && indexCurled && middleCurled && ringCurled && pinky;
+    const isThumbsUp =
+      thumb &&
+      indexCurled &&
+      middleCurled &&
+      ringCurled &&
+      pinkyCurled &&
+      lm[4].y < lm[2].y - 0.038 &&
+      lm[4].y < lm[5].y - 0.025;
+    const isFingerGun = thumb && index && middleCurled && ringCurled && pinkyCurled;
+    const isOpenPalm = fourCount >= 4;
+    const isClosedFist = fourCount === 0 && !isThumbsUp && !isShaka6;
+
+    return {
+      lm,
+      thumb,
+      index,
+      middle,
+      ring,
+      pinky,
+      fourCount,
+      scale: plen,
+      palmDirX,
+      palmDirY,
+      idxDirX,
+      idxDirY,
+      isTwoFingerSword,
+      isOnlyIndex,
+      isShaka6,
+      isThumbsUp,
+      isFingerGun,
+      isOpenPalm,
+      isClosedFist,
+    };
   }
 
-  // Normalized vertical finger direction: < -0.45 = pointing UP, > +0.45 = pointing DOWN
-  function indexVerticalDir(lm) {
-    const dx = lm[8].x - lm[5].x;
-    const dy = lm[8].y - lm[5].y;
-    const len = Math.hypot(dx, dy) + 1e-6;
-    return dy / len;
+  // Distance between two 2D line segments AB and CD (for exact crossed-index XX detection!)
+  function segmentsDistance2D(a, b, c, d) {
+    // Check intersection first
+    function ccw(p1, p2, p3) {
+      return (p3.y - p1.y) * (p2.x - p1.x) > (p2.y - p1.y) * (p3.x - p1.x);
+    }
+    if (ccw(a, c, d) !== ccw(b, c, d) && ccw(a, b, c) !== ccw(a, b, d)) {
+      return 0;
+    }
+    function ptSegDist(p, s1, s2) {
+      const dx = s2.x - s1.x;
+      const dy = s2.y - s1.y;
+      const l2 = dx * dx + dy * dy + 1e-8;
+      const t = Math.max(0, Math.min(1, ((p.x - s1.x) * dx + (p.y - s1.y) * dy) / l2));
+      return Math.hypot(p.x - (s1.x + t * dx), p.y - (s1.y + t * dy));
+    }
+    return Math.min(
+      ptSegDist(a, c, d),
+      ptSegDist(b, c, d),
+      ptSegDist(c, a, b),
+      ptSegDist(d, a, b)
+    );
   }
+
+  const POSE_META = {
+    kangkang:   { hold: 0.22, lock: 4500, label: '⚡ 康康「以下犯上」' },
+    crossx:     { hold: 0.22, lock: 1750, label: '❌ 红X斩击' },
+    tiga:       { hold: 0.25, lock: 2350, label: '✨ 迪迦哉佩利敖光波' },
+    six_double: { hold: 0.24, lock: 2250, label: '🤙🤙 双手超级666' },
+    shield:     { hold: 0.28, lock: 2950, label: '🛡️ 双手能量护盾' },
+    six:        { hold: 0.26, lock: 1850, label: '🤙 单手666攻击' },
+    thumbsup:   { hold: 0.26, lock: 1950, label: '👍 点赞暴雨攻击' },
+    gun:        { hold: 0.24, lock: 1750, label: '🔫 手指打枪连射' },
+    repulsor:   { hold: 0.38, lock: 2150, label: '💥 钢铁侠掌心激光' },
+  };
 
   class StrangeGestureEngine {
     constructor(videoEl, canvasEl, callbacks) {
@@ -122,24 +203,26 @@
       this.busy = false;
       this.rafId = null;
 
-      // Trajectory buffer for circle recognition
-      this.trail = []; // { x, y, t }
+      // Circle drawing state
+      this.trail = [];
       this.smoothPos = null;
       this.prevSmoothPos = null;
       this.lastFrameTime = 0;
-      this.accumulatedSweep = 0; // signed radians
-      this.circleEnergy = 0;
+      this.accumulatedSweep = 0;
 
-      // Open-portal gestures & KangKang "以下犯上" signature gesture
+      // Portal & unified action-lock state
       this.portalOpen = false;
       this.fistHoldTime = 0;
       this.pushHoldTime = 0;
-      this.baseScale = 0.14;
       this.lastSwipeTime = 0;
       this.lastMandalaAngle = 0;
-      this.kangkangHoldTime = 0;
-      this.lastKangkangTime = 0;
       this.lastInferTime = 0;
+
+      // Unified non-conflicting pose hold & lock machine
+      this.pendingPose = null;
+      this.pendingHoldTime = 0;
+      this.actionLockUntil = 0;
+      this.activeActionLabel = '';
     }
 
     setPortalOpen(isOpen) {
@@ -150,18 +233,27 @@
       }
     }
 
+    // External lock (e.g. when user triggers a skill via button/hotkey so webcam never clashes!)
+    lockActions(durationMs, label) {
+      const now = performance.now();
+      this.actionLockUntil = Math.max(this.actionLockUntil, now + durationMs);
+      this.activeActionLabel = label || '技能释放中';
+      this.pendingPose = null;
+      this.pendingHoldTime = 0;
+      this.resetCircle();
+    }
+
     resetCircle() {
       this.trail = [];
       this.accumulatedSweep = 0;
-      this.circleEnergy = 0;
     }
 
     async start() {
       if (this.active) return;
-      this.cb.onStatus?.('loading', '正在启动摄像头与手势模型...');
+      this.cb.onStatus?.('loading', '正在启动摄像头与高精度手势模型...');
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('当前浏览器环境不支持摄像头（请通过 localhost 打开或使用鼠标画圈模式）');
+        throw new Error('当前浏览器环境不支持摄像头（请使用 HTTPS / localhost 打开）');
       }
 
       const cdnBase = await ensureMediaPipeLoaded();
@@ -182,7 +274,7 @@
       });
       this.hands.setOptions({
         maxNumHands: 2,
-        modelComplexity: 1, // Full-accuracy model for crisp overlapping two-hand & fist tracking!
+        modelComplexity: 1,
         minDetectionConfidence: 0.68,
         minTrackingConfidence: 0.62,
       });
@@ -190,12 +282,11 @@
 
       this.active = true;
       this.lastFrameTime = performance.now();
-      this.cb.onStatus?.('live', '摄像头手势已开启 · 画圈开任意门 / 双手比康康「以下犯上」');
+      this.cb.onStatus?.('live', '摄像头手势已开启 · 12 种手势全部就绪（点右上角手势库学习）');
 
       const loop = async () => {
         if (!this.active) return;
         const nowTs = performance.now();
-        // Throttle MediaPipe inference to ~25fps so 3D rendering stays locked at smooth 60fps!
         if (!this.busy && this.video.readyState >= 2 && nowTs - this.lastInferTime >= 38) {
           this.busy = true;
           this.lastInferTime = nowTs;
@@ -222,8 +313,81 @@
       this.video.srcObject = null;
       this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
       this.resetCircle();
+      this.pendingPose = null;
+      this.pendingHoldTime = 0;
       this.cb.onHandsLandmarks?.([]);
-      this.cb.onStatus?.('off', '摄像头已关闭 · 可用鼠标画圈');
+      this.cb.onStatus?.('off', '摄像头已关闭 · 可用鼠标或按键/手势库体验');
+    }
+
+    // Strict priority classifier returning AT MOST ONE mutually exclusive skill pose!
+    _classifySkillPose(analyzed, speed) {
+      // ==================== TWO-HAND GESTURES (Highest Priority!) ====================
+      if (analyzed.length >= 2) {
+        const a = analyzed[0];
+        const b = analyzed[1];
+
+        // 1) 康康「以下犯上」: Both two-finger sword, one UP + one DOWN, close together
+        if (a.isTwoFingerSword && b.isTwoFingerSword) {
+          const oppVert = (a.idxDirY < -0.45 && b.idxDirY > 0.45) || (b.idxDirY < -0.45 && a.idxDirY > 0.45);
+          const close = dist2D(a.lm[9], b.lm[9]) < 0.44 || dist2D(a.lm[4], b.lm[4]) < 0.32;
+          if (oppVert && close) return 'kangkang';
+        }
+
+        // 2) XX攻击: Both ONLY index finger extended + segments cross or touch at an X angle (>25 deg)!
+        if (a.isOnlyIndex && b.isOnlyIndex) {
+          const segDist = segmentsDistance2D(a.lm[5], a.lm[8], b.lm[5], b.lm[8]);
+          const dot = Math.abs(a.idxDirX * b.idxDirX + a.idxDirY * b.idxDirY);
+          // dot < 0.90 means angle between fingers is > 25 degrees (forming an X, not parallel!)
+          if (segDist < 0.085 && dot < 0.90) return 'crossx';
+        }
+
+        // 3) 迪迦光波 (L-Cross): Both hands open/flat (>=3 fingers), ONE vertical + ONE horizontal forming L/+!
+        if (a.fourCount >= 3 && b.fourCount >= 3) {
+          const aVert = Math.abs(a.palmDirY) > 0.68 && Math.abs(a.palmDirX) < 0.52;
+          const aHoriz = Math.abs(a.palmDirX) > 0.68 && Math.abs(a.palmDirY) < 0.52;
+          const bVert = Math.abs(b.palmDirY) > 0.68 && Math.abs(b.palmDirX) < 0.52;
+          const bHoriz = Math.abs(b.palmDirX) > 0.68 && Math.abs(b.palmDirY) < 0.52;
+          const perpendicular = (aVert && bHoriz) || (bVert && aHoriz);
+          const handsNear =
+            dist2D(a.lm[0], b.lm[9]) < 0.34 ||
+            dist2D(b.lm[0], a.lm[9]) < 0.34 ||
+            dist2D(a.lm[9], b.lm[9]) < 0.36;
+          if (perpendicular && handsNear) return 'tiga';
+        }
+
+        // 4) 双手 666 强化攻击: BOTH hands making Shaka 6!
+        if (a.isShaka6 && b.isShaka6) return 'six_double';
+
+        // 5) 双手能量护盾: BOTH hands open palms upright & steady facing forward!
+        if (a.isOpenPalm && b.isOpenPalm && a.palmDirY < -0.32 && b.palmDirY < -0.32 && speed < 0.38) {
+          return 'shield';
+        }
+
+        // If 2 hands are visible and neither is a 2-hand skill, allow single-hand iconic shapes
+        // ONLY if the other hand isn't actively circling!
+        if (speed < 0.28) {
+          for (const h of analyzed) {
+            if (h.isShaka6) return 'six';
+            if (h.isThumbsUp) return 'thumbsup';
+            if (h.isFingerGun) return 'gun';
+          }
+        }
+        return null;
+      }
+
+      // ==================== SINGLE-HAND GESTURES ====================
+      const h = analyzed[0];
+      if (h.isShaka6) return 'six';
+      if (h.isThumbsUp) return 'thumbsup';
+      if (h.isFingerGun) return 'gun';
+
+      // Iron Man Repulsor: 1 open palm upright & held STEADY facing forward while portal is CLOSED
+      // (Requires low speed so drawing circles never falsely triggers Repulsor!)
+      if (!this.portalOpen && h.isOpenPalm && h.palmDirY < -0.28 && speed < 0.20) {
+        return 'repulsor';
+      }
+
+      return null;
     }
 
     _onResults(results) {
@@ -239,110 +403,61 @@
       const multi = results.multiHandLandmarks || [];
       if (multi.length === 0) {
         this.cb.onHandsLandmarks?.([]);
-        this.trail = this.trail.filter((p) => now - p.t < 450);
+        this.trail = this.trail.filter((p) => now - p.t < 420);
         this.accumulatedSweep *= Math.max(0, 1 - dt * 3.0);
         this.fistHoldTime = 0;
         this.pushHoldTime = Math.max(0, this.pushHoldTime - dt * 2.0);
-        this.cb.onGestureLabel?.('等待手部入镜...');
+        this.pendingPose = null;
+        this.pendingHoldTime = 0;
+        this.cb.onGestureLabel?.(
+          now < this.actionLockUntil ? `🔥 释放中：${this.activeActionLabel}` : '等待手部入镜...'
+        );
         return;
       }
 
-      // Mirror landmarks for natural mirror-view interaction + preserve true MediaPipe handedness!
+      // Mirror landmarks + preserve real handedness
       const rawHandedness = results.multiHandedness || [];
       const handsMirrored = multi.map((lm) =>
         lm.map((pt) => ({ x: 1 - pt.x, y: pt.y, z: pt.z }))
       );
-      // Note: MediaPipe expects mirrored input; since raw <video> is unmirrored,
-      // MediaPipe "Left" corresponds to user's real RIGHT hand, and "Right" to user's real LEFT hand.
       const handsTyped = handsMirrored.map((lm, idx) => {
         const rawLabel = rawHandedness[idx]?.label || '';
         const side = rawLabel === 'Right' ? 'left' : rawLabel === 'Left' ? 'right' : lm[9].x < 0.5 ? 'left' : 'right';
         return { lm, side };
       });
 
-      // Stream all 21 mirrored 3D landmarks WITH true left/right identity to FirstPersonHandsRig!
       this.cb.onHandsLandmarks?.(handsTyped);
+      handsMirrored.forEach((lm) => this._drawHandSkeleton(lm, false));
 
-      // ==========================================================
-      // SPECIAL GESTURE: 康康「以下犯上」高精度 3D 方向识别！
-      // 一只手食中指笔直朝上（「上」），另一只手紧贴身旁食中指笔直朝下（「下」），无名指与小指弯曲
-      // ==========================================================
-      if (handsMirrored.length >= 2) {
-        const h0 = handsMirrored[0];
-        const h1 = handsMirrored[1];
-        const sword0 = isTwoFingerSword(h0);
-        const sword1 = isTwoFingerSword(h1);
-        const dirY0 = indexVerticalDir(h0);
-        const dirY1 = indexVerticalDir(h1);
-        const oppositeVertical = (dirY0 < -0.45 && dirY1 > 0.45) || (dirY1 < -0.45 && dirY0 > 0.45);
-        const handsClose = dist2D(h0[9], h1[9]) < 0.44 || dist2D(h0[4], h1[4]) < 0.32;
-
-        if (sword0 && sword1 && oppositeVertical && handsClose && now - this.lastKangkangTime > 4500) {
-          this.kangkangHoldTime += dt;
-          const pct = Math.min(100, Math.round((this.kangkangHoldTime / 0.20) * 100));
-          handsMirrored.forEach((lm) => this._drawHandSkeleton(lm, false));
-          this.cb.onGestureLabel?.(`⚡ 康康「以下犯上」手势锁定 ${pct}%！`);
-          if (this.kangkangHoldTime >= 0.20) {
-            this.kangkangHoldTime = 0;
-            this.lastKangkangTime = now;
-            this.resetCircle();
-            this.cb.onKangkangGesture?.();
-          }
-          return;
-        } else {
-          this.kangkangHoldTime = Math.max(0, this.kangkangHoldTime - dt * 2.5);
-        }
-      } else {
-        this.kangkangHoldTime = Math.max(0, this.kangkangHoldTime - dt * 2.5);
+      // STRICT GLOBAL ACTION LOCK: Never interrupt a skill mid-execution!
+      if (now < this.actionLockUntil) {
+        const remain = ((this.actionLockUntil - now) / 1000).toFixed(1);
+        this.cb.onGestureLabel?.(`🔥 释放中：${this.activeActionLabel} (${remain}s)`);
+        return;
       }
 
-      // Determine primary drawing hand (index tip #8) & optional anchor hand
+      // Analyze all visible hands once
+      const analyzed = handsMirrored.map((lm) => analyzeHand(lm));
+
+      // Track primary hand position & speed for circle/swipe/steady gating
       let primaryHand = handsMirrored[0];
       let anchorHand = null;
-
       if (handsMirrored.length >= 2) {
-        // Pick the hand closer to previous drawing point or higher/more active
-        const h0 = handsMirrored[0];
-        const h1 = handsMirrored[1];
+        const h0 = handsMirrored[0], h1 = handsMirrored[1];
         if (this.smoothPos) {
           const d0 = dist2D(h0[8], this.smoothPos);
           const d1 = dist2D(h1[8], this.smoothPos);
-          if (d1 < d0) {
-            primaryHand = h1;
-            anchorHand = h0;
-          } else {
-            primaryHand = h0;
-            anchorHand = h1;
-          }
+          primaryHand = d1 < d0 ? h1 : h0;
+          anchorHand = d1 < d0 ? h0 : h1;
         } else {
-          // Right side on mirrored screen (x > 0.5) defaults to drawing hand like Doctor Strange
-          if (h1[9].x > h0[9].x) {
-            primaryHand = h1;
-            anchorHand = h0;
-          } else {
-            primaryHand = h0;
-            anchorHand = h1;
-          }
+          primaryHand = h1[9].x > h0[9].x ? h1 : h0;
+          anchorHand = h1[9].x > h0[9].x ? h0 : h1;
         }
       }
 
-      // Draw glowing golden skeletons on PiP overlay
-      handsMirrored.forEach((lm) => this._drawHandSkeleton(lm, lm === anchorHand));
-
-      // If anchor hand exists, draw a Kamar-Taj Eldritch Mandala on its palm!
-      if (anchorHand) {
-        this._drawPalmMandala(anchorHand[9].x * w, anchorHand[9].y * h, 28);
-      }
-
-      // Extract fingertip tracking point with EMA smoothing
-      const tip = primaryHand[8];
-      const palm = primaryHand[9];
-      const extended = countExtendedFingers(primaryHand);
-      const scale = dist2D(primaryHand[0], primaryHand[9]);
-
-      // Use index tip when pointing, blend slightly with palm for stability
-      const rawX = extended >= 1 ? tip.x : palm.x;
-      const rawY = extended >= 1 ? tip.y : palm.y;
+      const primaryInfo = analyzed[handsMirrored.indexOf(primaryHand)];
+      const rawX = primaryInfo.fourCount >= 1 ? primaryHand[8].x : primaryHand[9].x;
+      const rawY = primaryInfo.fourCount >= 1 ? primaryHand[8].y : primaryHand[9].y;
 
       if (!this.smoothPos) {
         this.smoothPos = { x: rawX, y: rawY };
@@ -357,25 +472,62 @@
       const vy = (this.smoothPos.y - this.prevSmoothPos.y) / Math.max(dt, 0.016);
       const speed = Math.hypot(vx, vy);
 
-      // Push to sliding trail buffer
+      // ==========================================================
+      // 1) CHECK ALL 9 COMBAT & HERO SKILL GESTURES FIRST!
+      // ==========================================================
+      const pose = this._classifySkillPose(analyzed, speed);
+      if (pose) {
+        if (this.pendingPose === pose) {
+          this.pendingHoldTime += dt;
+        } else {
+          this.pendingPose = pose;
+          this.pendingHoldTime = 0;
+        }
+        // Reset circle accumulator when user is clearly holding a combat pose
+        this.accumulatedSweep *= Math.max(0, 1 - dt * 4.0);
+
+        const meta = POSE_META[pose];
+        const pct = Math.min(100, Math.round((this.pendingHoldTime / meta.hold) * 100));
+        this.cb.onGestureLabel?.(`${meta.label} ${pct}%`);
+
+        if (this.pendingHoldTime >= meta.hold) {
+          this.lockActions(meta.lock, meta.label);
+          if (pose === 'kangkang') {
+            this.cb.onKangkangGesture?.();
+          } else {
+            this.cb.onSkillGesture?.(pose);
+          }
+        }
+        return;
+      } else {
+        this.pendingPose = null;
+        this.pendingHoldTime = 0;
+      }
+
+      // Draw anchor palm mandala when 2 hands are raised for Sling Ring
+      if (anchorHand) {
+        this._drawPalmMandala(anchorHand[9].x * w, anchorHand[9].y * h, 26);
+      }
+
+      // Update spark trail for circle drawing
       this.trail.push({ x: this.smoothPos.x, y: this.smoothPos.y, t: now });
-      while (this.trail.length > 0 && now - this.trail[0].t > 1100) {
+      while (this.trail.length > 0 && now - this.trail[0].t > 1050) {
         this.trail.shift();
       }
       this._drawSparkTrail();
 
       // ==========================================================
-      // MODE A: PORTAL ALREADY OPEN -> Enter / Reroll / Close
+      // 2) PORTAL OPEN CONTROLS (Close Fist / Swipe Swap / Push Enter)
       // ==========================================================
       if (this.portalOpen) {
-        // 1) Fist clench -> Close portal
-        if (extended === 0) {
+        if (primaryInfo.isClosedFist) {
           this.fistHoldTime += dt;
           this.pushHoldTime = Math.max(0, this.pushHoldTime - dt * 2);
-          const pct = Math.min(100, Math.round((this.fistHoldTime / 0.52) * 100));
-          this.cb.onGestureLabel?.(`✊ 握拳关闭中 ${pct}%`);
-          if (this.fistHoldTime >= 0.52) {
+          const pct = Math.min(100, Math.round((this.fistHoldTime / 0.48) * 100));
+          this.cb.onGestureLabel?.(`✊ 握拳关闭传送门 ${pct}%`);
+          if (this.fistHoldTime >= 0.48) {
             this.fistHoldTime = 0;
+            this.lockActions(650, '关闭传送门');
             this.cb.onFistClose?.();
           }
           return;
@@ -383,35 +535,35 @@
           this.fistHoldTime = Math.max(0, this.fistHoldTime - dt * 2.5);
         }
 
-        // 2) Brisk horizontal swipe (with open/extended fingers!) -> Switch random destination scene!
         if (
-          extended >= 3 &&
-          Math.abs(vx) > 1.38 &&
-          Math.abs(vx) > Math.abs(vy) * 1.65 &&
-          now - this.lastSwipeTime > 1200
+          primaryInfo.fourCount >= 3 &&
+          Math.abs(vx) > 1.42 &&
+          Math.abs(vx) > Math.abs(vy) * 1.7 &&
+          now - this.lastSwipeTime > 1250
         ) {
           this.lastSwipeTime = now;
           this.pushHoldTime = 0;
+          this.lockActions(650, '切换随机场景');
           this.cb.onGestureLabel?.('👋 挥手切换随机场景！');
           this.cb.onSwipeSwapScene?.();
           return;
         }
 
-        // 3) Open palm pushed close to camera -> Step into portal!
-        if (extended >= 4 && scale > 0.195) {
+        if (primaryInfo.isOpenPalm && primaryInfo.scale > 0.21) {
           this.pushHoldTime += dt;
           const progress = Math.min(1, this.pushHoldTime / 0.56);
           this.cb.onGestureLabel?.(`🖐 推掌步入传送门 ${Math.round(progress * 100)}%`);
           this.cb.onPushEnterProgress?.(progress);
           if (progress >= 1) {
             this.pushHoldTime = 0;
+            this.lockActions(1400, '穿越任意门');
             this.cb.onPushEnterComplete?.();
           }
           return;
         } else {
           if (this.pushHoldTime > 0) {
             this.pushHoldTime = Math.max(0, this.pushHoldTime - dt * 1.8);
-            this.cb.onPushEnterProgress?.(Math.min(1, this.pushHoldTime / 0.65));
+            this.cb.onPushEnterProgress?.(Math.min(1, this.pushHoldTime / 0.56));
           }
           this.cb.onGestureLabel?.('🖐 推掌靠近进入 · 👋 挥手换景 · ✊ 握拳关闭');
         }
@@ -419,9 +571,9 @@
       }
 
       // ==========================================================
-      // MODE B: PORTAL CLOSED -> Detect Doctor Strange Circle Draw
+      // 3) DOCTOR STRANGE CIRCLE DRAW (Motion-Based, Portal Closed)
       // ==========================================================
-      if (this.trail.length >= 6 && speed > 0.12) {
+      if (this.trail.length >= 6 && speed > 0.16 && !primaryInfo.isClosedFist) {
         let cx = 0, cy = 0;
         for (const p of this.trail) {
           cx += p.x;
@@ -443,17 +595,15 @@
           while (dA > Math.PI) dA -= Math.PI * 2;
           while (dA < -Math.PI) dA += Math.PI * 2;
 
-          // Boost charge speed when doing iconic two-hand Kamar-Taj stance!
           const twoHandBoost = anchorHand ? 1.5 : 1.0;
-          if (Math.abs(dA) > 0.015 && Math.abs(dA) < 1.1) {
-            // If user reverses direction strongly, gently dampen instead of snapping
+          if (Math.abs(dA) > 0.02 && Math.abs(dA) < 1.1) {
             if (this.accumulatedSweep !== 0 && Math.sign(dA) !== Math.sign(this.accumulatedSweep)) {
-              this.accumulatedSweep *= 0.85;
+              this.accumulatedSweep *= 0.82;
             }
             this.accumulatedSweep += dA * twoHandBoost;
           }
 
-          const charge = Math.min(1, Math.abs(this.accumulatedSweep) / (Math.PI * 2.55));
+          const charge = Math.min(1, Math.abs(this.accumulatedSweep) / (Math.PI * 2.45));
           this.cb.onCircleDraw?.({
             nx: this.smoothPos.x,
             ny: this.smoothPos.y,
@@ -464,35 +614,32 @@
             twoHands: Boolean(anchorHand),
           });
 
-          const tag = anchorHand
-            ? `✨ 双手悬戒蓄力 ${Math.round(charge * 100)}%`
-            : `🔥 画圈召唤传送门 ${Math.round(charge * 100)}%`;
-          this.cb.onGestureLabel?.(tag);
+          this.cb.onGestureLabel?.(
+            anchorHand
+              ? `✨ 双手悬戒蓄力 ${Math.round(charge * 100)}%`
+              : `🔥 画圈召唤传送门 ${Math.round(charge * 100)}%`
+          );
 
           if (charge >= 1) {
-            this.resetCircle();
+            this.lockActions(900, '开启悬戒任意门');
             this.cb.onCircleComplete?.();
           }
           return;
         }
       }
 
-      // Gentle decay when hand pauses
-      this.accumulatedSweep *= Math.max(0, 1 - dt * 1.4);
-      const decayCharge = Math.min(1, Math.abs(this.accumulatedSweep) / (Math.PI * 2.55));
+      this.accumulatedSweep *= Math.max(0, 1 - dt * 1.6);
+      const decayCharge = Math.min(1, Math.abs(this.accumulatedSweep) / (Math.PI * 2.45));
       if (decayCharge > 0.02) {
         this.cb.onCircleDecay?.(decayCharge);
       }
-      this.cb.onGestureLabel?.(
-        anchorHand ? '✨ 双手已就位 · 右手画圈开启任意门' : '☝ 伸手空中画圈召唤任意门'
-      );
+      this.cb.onGestureLabel?.('✨ 空中画圈开传送门 · 或比出 8 大招牌手势');
     }
 
     _drawHandSkeleton(lm, isAnchor) {
       const ctx = this.ctx;
       const w = this.canvas.width;
       const h = this.canvas.height;
-
       ctx.save();
       ctx.strokeStyle = isAnchor ? 'rgba(255, 215, 110, 0.85)' : 'rgba(255, 145, 25, 0.88)';
       ctx.lineWidth = 2;
@@ -505,12 +652,11 @@
         ctx.lineTo(lm[b].x * w, lm[b].y * h);
         ctx.stroke();
       }
-
       for (let i = 0; i < lm.length; i++) {
-        const isTip = i === 8 || i === 12 || i === 4;
+        const isTip = i === 8 || i === 12 || i === 4 || i === 20;
         ctx.fillStyle = isTip ? '#fff6cc' : '#ffaa2b';
         ctx.beginPath();
-        ctx.arc(lm[i].x * w, lm[i].y * h, isTip ? 3.5 : 2.1, 0, Math.PI * 2);
+        ctx.arc(lm[i].x * w, lm[i].y * h, isTip ? 3.4 : 2.0, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
@@ -525,11 +671,9 @@
       ctx.shadowColor = '#ff9900';
       ctx.shadowBlur = 12;
       ctx.lineWidth = 1.6;
-
       ctx.beginPath();
       ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.stroke();
-
       for (let k = 0; k < 2; k++) {
         ctx.rotate(Math.PI / 4);
         ctx.strokeRect(-r * 0.68, -r * 0.68, r * 1.36, r * 1.36);

@@ -42,6 +42,7 @@
 
     <div class="hud-actions">
       <button class="arcane-btn kangkang" id="btn-kangkang">⚡ 以下犯上 (K)</button>
+      <button class="arcane-btn" id="btn-gesture-lib">📖 手势库 (G)</button>
       <button class="arcane-btn" id="btn-cam-toggle">📷 开启摄像头手势</button>
       <button class="arcane-btn" id="btn-quick-open">🔥 一键开/换门</button>
       <button class="arcane-btn" id="btn-mute">🔊 音效</button>
@@ -66,16 +67,13 @@
   <!-- Bottom Left Mini Control Guide -->
   <div class="hud-card" id="guide-panel">
     <h4>
-      <span>悬戒秘法指南</span>
-      <span style="opacity:0.65">6 大随机 3D 世界</span>
+      <span>秘法与超能力快捷键</span>
+      <span style="opacity:0.65">共 12 招手势</span>
     </h4>
     <ul>
-      <li><b>空中画圈 / 鼠标左键画圈</b>：甩出火星开启任意门</li>
-      <li><b>双手配合</b>：左手托掌定锚 + 右手画圈，蓄力提速 1.5x</li>
-      <li><b>进入传送门</b>：张掌推近镜头 / 按 <span class="kbd">W</span> 直接走进去 / <span class="kbd">Space</span></li>
-      <li><b>更换对面场景</b>：横向挥手 / 按 <span class="kbd">R</span> 随机切换</li>
-      <li><b>康康「以下犯上」</b>：双手一上一下并指比出招牌手势 / 点右上角或按 <span class="kbd">K</span> 触发天降核爆！</li>
-      <li><b>关闭传送门</b>：握拳保持 / 按 <span class="kbd">C</span> · 右键拖动环视</li>
+      <li><b>任意门</b>：空中画圈 / <span class="kbd">O</span> 开门 · <span class="kbd">R</span> 换景 · <span class="kbd">W/Space</span> 进门</li>
+      <li><b>康康以下犯上</b>：一上一下互勾 / <span class="kbd">K</span> · <b>手势库</b>：<span class="kbd">G</span></li>
+      <li><b>超能力</b>：<span class="kbd">1</span>迪迦 <span class="kbd">2</span>打枪 <span class="kbd">3</span>点赞 <span class="kbd">4</span>红X <span class="kbd">5/6</span>666 <span class="kbd">7</span>激光 <span class="kbd">8</span>护盾</li>
     </ul>
   </div>
 
@@ -127,6 +125,198 @@
     </div>
   </div>
 
+  <!-- Interactive Gesture Learning Library Modal (手势秘籍库) -->
+  <div id="gesture-lib-modal" class="hidden">
+    <div class="lib-dialog">
+      <div class="lib-header">
+        <div>
+          <h2>📖 全部手势秘籍库 · 12 招完整指南</h2>
+          <p>所有手势互斥防干扰，识别锁定后自动完整播放完毕不卡顿 · 点击任意卡片可立即 3D 演示手势与特效！</p>
+        </div>
+        <button class="arcane-btn" id="btn-close-lib">✕ 关闭 (Esc)</button>
+      </div>
+
+      <div class="lib-body">
+        <div class="lib-section-title">⚔ 超能力 & 招牌攻防手势（共 8 大招）</div>
+        <div class="lib-grid">
+          <div class="lib-card">
+            <div class="lib-card-top">
+              <div class="lib-icon">✨</div>
+              <div class="lib-title-wrap">
+                <div class="lib-title">迪迦光波 <span class="lib-tag two">双手</span></div>
+              </div>
+            </div>
+            <div class="lib-desc"><b>手势做法：</b>双手五指并拢摊平，一手<b>竖直朝上</b>、另一手<b>水平横放</b>在腕前组成经典 <b>L 字型</b>，发射哉佩利敖光束！</div>
+            <div class="lib-card-foot">
+              <span class="kbd">按键 1</span>
+              <button class="arcane-btn primary lib-demo-btn" data-demo-skill="tiga">▶ 立即演示</button>
+            </div>
+          </div>
+
+          <div class="lib-card">
+            <div class="lib-card-top">
+              <div class="lib-icon">🔫</div>
+              <div class="lib-title-wrap">
+                <div class="lib-title">手指打枪 <span class="lib-tag">单手</span></div>
+              </div>
+            </div>
+            <div class="lib-desc"><b>手势做法：</b>单手比出<b>手枪状</b>——<b>大拇指竖起 + 食指笔直指前</b>，中指、无名指、小指全部握紧，连续发射 6 发曳光弹！</div>
+            <div class="lib-card-foot">
+              <span class="kbd">按键 2</span>
+              <button class="arcane-btn primary lib-demo-btn" data-demo-skill="gun">▶ 立即演示</button>
+            </div>
+          </div>
+
+          <div class="lib-card">
+            <div class="lib-card-top">
+              <div class="lib-icon">👍</div>
+              <div class="lib-title-wrap">
+                <div class="lib-title">点赞攻击 <span class="lib-tag">单手</span></div>
+              </div>
+            </div>
+            <div class="lib-desc"><b>手势做法：</b>单手四指紧握成拳，仅<b>大拇指笔直朝上点赞</b>，面前喷涌大片金色 👍 向前发起暴雨攻击！</div>
+            <div class="lib-card-foot">
+              <span class="kbd">按键 3</span>
+              <button class="arcane-btn primary lib-demo-btn" data-demo-skill="thumbsup">▶ 立即演示</button>
+            </div>
+          </div>
+
+          <div class="lib-card">
+            <div class="lib-card-top">
+              <div class="lib-icon">❌</div>
+              <div class="lib-title-wrap">
+                <div class="lib-title">XX 攻击 <span class="lib-tag two">双手</span></div>
+              </div>
+            </div>
+            <div class="lib-desc"><b>手势做法：</b>双手仅伸出<b>食指</b>（其余手指收拢），将两根食指在胸前<b>交叉成 X 状</b>，斩出巨型猩红 X 能量波向前飞击！</div>
+            <div class="lib-card-foot">
+              <span class="kbd">按键 4</span>
+              <button class="arcane-btn primary lib-demo-btn" data-demo-skill="crossx">▶ 立即演示</button>
+            </div>
+          </div>
+
+          <div class="lib-card">
+            <div class="lib-card-top">
+              <div class="lib-icon">🤙</div>
+              <div class="lib-title-wrap">
+                <div class="lib-title">666 攻击 <span class="lib-tag">单手</span> <span class="lib-tag two">双手强化</span></div>
+              </div>
+            </div>
+            <div class="lib-desc"><b>手势做法：</b>伸出<b>大拇指 + 小指</b>（中间三指握紧）比出 <b>6</b>；<b>单手</b>发射 666 弹幕，<b>双手同出</b>触发 3 倍超级 666 狂潮强化！</div>
+            <div class="lib-card-foot">
+              <span><span class="kbd">5</span> 单手 / <span class="kbd">6</span> 双手</span>
+              <span style="display:flex;gap:5px;">
+                <button class="arcane-btn lib-demo-btn" data-demo-skill="six">单手</button>
+                <button class="arcane-btn primary lib-demo-btn" data-demo-skill="six_double">双手强化</button>
+              </span>
+            </div>
+          </div>
+
+          <div class="lib-card">
+            <div class="lib-card-top">
+              <div class="lib-icon">💥</div>
+              <div class="lib-title-wrap">
+                <div class="lib-title">钢铁侠掌心激光 <span class="lib-tag">单手</span></div>
+              </div>
+            </div>
+            <div class="lib-desc"><b>手势做法：</b>（未开传送门时）<b>单手五指张开掌心朝前</b>稳稳对着镜头保持 0.4 秒，掌心聚能嗡鸣后发射蓝白冲击激光！</div>
+            <div class="lib-card-foot">
+              <span class="kbd">按键 7</span>
+              <button class="arcane-btn primary lib-demo-btn" data-demo-skill="repulsor">▶ 立即演示</button>
+            </div>
+          </div>
+
+          <div class="lib-card">
+            <div class="lib-card-top">
+              <div class="lib-icon">🛡️</div>
+              <div class="lib-title-wrap">
+                <div class="lib-title">双手能量护盾 <span class="lib-tag two">双手</span></div>
+              </div>
+            </div>
+            <div class="lib-desc"><b>手势做法：</b><b>双手同时张开掌心朝前</b>并竖直稳举在胸前，前方展开六边形科技护盾，自动反弹格挡来袭的红色能量攻击！</div>
+            <div class="lib-card-foot">
+              <span class="kbd">按键 8</span>
+              <button class="arcane-btn primary lib-demo-btn" data-demo-skill="shield">▶ 立即演示</button>
+            </div>
+          </div>
+
+          <div class="lib-card">
+            <div class="lib-card-top">
+              <div class="lib-icon">⚡</div>
+              <div class="lib-title-wrap">
+                <div class="lib-title">康康「以下犯上」<span class="lib-tag two">双手</span></div>
+              </div>
+            </div>
+            <div class="lib-desc"><b>手势做法：</b>双手食指+中指并拢伸直，<b>一手朝上、一手朝下</b>紧贴并立且双拇指互勾，触发顶部四字砸屏 + 高空光点坠地大核爆！</div>
+            <div class="lib-card-foot">
+              <span class="kbd">按键 K</span>
+              <button class="arcane-btn kangkang lib-demo-btn" data-demo-skill="kangkang">▶ 立即演示</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lib-section-title">🌀 奇异博士 · 悬戒任意门基础秘法（共 4 招）</div>
+        <div class="lib-grid">
+          <div class="lib-card">
+            <div class="lib-card-top">
+              <div class="lib-icon">🔥</div>
+              <div class="lib-title-wrap">
+                <div class="lib-title">画圈开任意门 <span class="lib-tag">单/双手</span></div>
+              </div>
+            </div>
+            <div class="lib-desc"><b>手势做法：</b>举手在空中连续顺/逆时针<b>快速画圈</b>（左手托掌定锚可提速 1.5 倍），撕开面前通往随机 3A 世界的任意门。</div>
+            <div class="lib-card-foot">
+              <span class="kbd">鼠标左键画圈 / O</span>
+              <button class="arcane-btn lib-demo-btn" data-demo-skill="portal_open">▶ 开门</button>
+            </div>
+          </div>
+
+          <div class="lib-card">
+            <div class="lib-card-top">
+              <div class="lib-icon">🚶</div>
+              <div class="lib-title-wrap">
+                <div class="lib-title">推掌步入新世界 <span class="lib-tag">门开时</span></div>
+              </div>
+            </div>
+            <div class="lib-desc"><b>手势做法：</b>传送门开启后，张开手掌<b>大幅推近摄像头</b>保持约 0.5 秒（或直接按 W / Space），无缝走入对面场景！</div>
+            <div class="lib-card-foot">
+              <span class="kbd">W / Space</span>
+              <button class="arcane-btn lib-demo-btn" data-demo-skill="portal_enter">▶ 步入</button>
+            </div>
+          </div>
+
+          <div class="lib-card">
+            <div class="lib-card-top">
+              <div class="lib-icon">👋</div>
+              <div class="lib-title-wrap">
+                <div class="lib-title">挥手更换随机场景 <span class="lib-tag">门开时</span></div>
+              </div>
+            </div>
+            <div class="lib-desc"><b>手势做法：</b>传送门开启时，张开手掌<b>快速横向挥动</b>，立即把门内的平行世界随机切换为另外 5 个 3A 场景之一。</div>
+            <div class="lib-card-foot">
+              <span class="kbd">按键 R</span>
+              <button class="arcane-btn lib-demo-btn" data-demo-skill="portal_swap">▶ 换景</button>
+            </div>
+          </div>
+
+          <div class="lib-card">
+            <div class="lib-card-top">
+              <div class="lib-icon">✊</div>
+              <div class="lib-title-wrap">
+                <div class="lib-title">握拳收拢传送门 <span class="lib-tag">门开时</span></div>
+              </div>
+            </div>
+            <div class="lib-desc"><b>手势做法：</b>传送门开启时，五指紧握成<b>实心拳头</b>（大拇指收起不要竖起）保持约 0.5 秒，干脆利落收拢火环。</div>
+            <div class="lib-card-foot">
+              <span class="kbd">按键 C</span>
+              <button class="arcane-btn lib-demo-btn" data-demo-skill="portal_close">▶ 关门</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Resilient Multi-CDN Three.js Loader + Game Boot -->
   <script>
     (function () {
@@ -142,6 +332,7 @@
         'scenes.js',
         'portal.js',
         'ultimate.js',
+        'skills.js',
         'hands3d.js',
         'gestures.js',
         'game.js',

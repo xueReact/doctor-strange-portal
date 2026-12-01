@@ -765,6 +765,8 @@
       this.flickTimer = 0;
       this.fistTimer = 0;
       this.kangkangTimer = 0;
+      this.skillPose = null;
+      this.skillPoseTimer = 0;
       this.walkBobPhase = 0;
     }
 
@@ -785,6 +787,11 @@
 
     triggerKangkangPose(duration = 2.0) {
       this.kangkangTimer = duration;
+    }
+
+    triggerSkillPose(skillId, duration = 1.8) {
+      this.skillPose = skillId;
+      this.skillPoseTimer = duration;
     }
 
     // TRUE UNIFORM 1:1 CAMERA-SPACE PROJECTION:
@@ -826,20 +833,30 @@
       if (this.flickTimer > 0) this.flickTimer = Math.max(0, this.flickTimer - clampedDt);
       if (this.fistTimer > 0) this.fistTimer = Math.max(0, this.fistTimer - clampedDt);
       if (this.kangkangTimer > 0) this.kangkangTimer = Math.max(0, this.kangkangTimer - clampedDt);
+      if (this.skillPoseTimer > 0) {
+        this.skillPoseTimer = Math.max(0, this.skillPoseTimer - clampedDt);
+        if (this.skillPoseTimer <= 0) this.skillPose = null;
+      }
       if (isMoving) this.walkBobPhase += clampedDt * 7.2;
 
       const now = performance.now();
       const useLiveWebcam = this.latestWebcamHands.length > 0 && now - this.lastWebcamHandTime < 900;
 
       const magicEnergy =
-        this.kangkangTimer > 0
+        this.kangkangTimer > 0 || this.skillPose
           ? 1.4
           : portalState === 'OPEN'
           ? 1.0
           : portalState === 'CHARGING'
           ? 0.45 + chargeProgress * 1.15
           : 0.2;
-      this.castLight.color.setHex(this.kangkangTimer > 0 ? 0xff3018 : 0xff8c1a);
+      const castCol =
+        this.kangkangTimer > 0 || this.skillPose === 'crossx'
+          ? 0xff2a18
+          : this.skillPose === 'tiga' || this.skillPose === 'repulsor' || this.skillPose === 'shield'
+          ? 0x38e8ff
+          : 0xff8c1a;
+      this.castLight.color.setHex(castCol);
       this.castLight.intensity = 0.28 + magicEnergy * 1.65;
 
       if (useLiveWebcam) {
@@ -978,6 +995,80 @@
         rightSplay = 0.02;
         rightTipGlow = 0.35;
         rightThumbHook = true;
+      } else if (this.skillPose === 'tiga') {
+        // 迪迦哉佩利敖光波 L 字型：右手竖直立掌，左手水平横架在右手腕前！
+        const vib = Math.sin(elapsed * 32) * 0.003;
+        rightPos.set(0.05, -0.22 + vib, -0.48);
+        rightQuat = this._makeFirstPersonWristQuat(1.52, -0.22, 0.05);
+        rightCurls = { thumb: 0.12, index: 0.02, middle: 0.02, ring: 0.02, pinky: 0.04 };
+        rightSplay = 0.05;
+        rightTipGlow = 0.9;
+
+        leftPos.set(-0.16, -0.17 - vib, -0.46);
+        leftQuat = this._makeFirstPersonWristQuat(0.18, -1.42, -1.45);
+        leftCurls = { thumb: 0.12, index: 0.02, middle: 0.02, ring: 0.02, pinky: 0.04 };
+        leftSplay = 0.05;
+      } else if (this.skillPose === 'gun') {
+        // 手指打枪：右手大拇指竖起 + 食指笔直指前，其余三指握紧 + 射击后坐力！
+        const recoil = Math.max(0, Math.sin(elapsed * 38)) * 0.025;
+        rightPos.set(0.16, -0.15 + recoil * 0.5, -0.50 + recoil);
+        rightQuat = this._makeFirstPersonWristQuat(0.14 + recoil * 2.2, 0.08, 1.38);
+        rightCurls = { thumb: 0.02, index: 0.01, middle: 0.96, ring: 0.98, pinky: 0.98 };
+        rightSplay = 0.1;
+        rightTipGlow = 0.9;
+      } else if (this.skillPose === 'thumbsup') {
+        // 点赞攻击：右手竖起大拇指，四指握拳！
+        rightPos.set(0.15, -0.16 + breath, -0.49);
+        rightQuat = this._makeFirstPersonWristQuat(0.32, 0.25, 1.48);
+        rightCurls = { thumb: 0.0, index: 0.96, middle: 0.98, ring: 0.98, pinky: 0.98 };
+        rightSplay = 0.05;
+      } else if (this.skillPose === 'crossx') {
+        // XX攻击：双手食指交叉成大红 X！
+        leftPos.set(-0.09, -0.21, -0.47);
+        leftQuat = this._makeFirstPersonWristQuat(1.32, -0.15, -0.68);
+        leftCurls = { thumb: 0.72, index: 0.01, middle: 0.96, ring: 0.98, pinky: 0.98 };
+        leftSplay = 0.05;
+
+        rightPos.set(0.09, -0.21, -0.49);
+        rightQuat = this._makeFirstPersonWristQuat(1.32, 0.15, 0.68);
+        rightCurls = { thumb: 0.72, index: 0.01, middle: 0.96, ring: 0.98, pinky: 0.98 };
+        rightSplay = 0.05;
+        rightTipGlow = 0.95;
+      } else if (this.skillPose === 'six' || this.skillPose === 'six_double') {
+        // 666攻击：大拇指 + 小指伸直，中间三指握紧（双手模式两手齐出！）
+        const shake6 = Math.sin(elapsed * 20) * 0.08;
+        rightPos.set(0.18, -0.16, -0.50);
+        rightQuat = this._makeFirstPersonWristQuat(1.22, 0.35, 0.25 + shake6);
+        rightCurls = { thumb: 0.02, index: 0.96, middle: 0.98, ring: 0.98, pinky: 0.02 };
+        rightSplay = 1.4;
+        rightTipGlow = 0.8;
+
+        if (this.skillPose === 'six_double') {
+          leftPos.set(-0.18, -0.16, -0.50);
+          leftQuat = this._makeFirstPersonWristQuat(1.22, -0.35, -0.25 - shake6);
+          leftCurls = { thumb: 0.02, index: 0.96, middle: 0.98, ring: 0.98, pinky: 0.02 };
+          leftSplay = 1.4;
+        }
+      } else if (this.skillPose === 'repulsor') {
+        // 钢铁侠掌心激光：单手（右手）前推摊掌，掌心直指前方发射光束！
+        const recoil = Math.sin(elapsed * 35) * 0.005;
+        rightPos.set(0.14, -0.16 + recoil, -0.56);
+        rightQuat = this._makeFirstPersonWristQuat(1.48, 0.05, 0.04);
+        rightCurls = { thumb: 0.06, index: 0.03, middle: 0.03, ring: 0.04, pinky: 0.05 };
+        rightSplay = 1.35;
+        rightTipGlow = 0.95;
+      } else if (this.skillPose === 'shield') {
+        // 双手能量护盾：双手齐推前方，双掌大开撑起防御护盾！
+        leftPos.set(-0.20, -0.16, -0.55);
+        leftQuat = this._makeFirstPersonWristQuat(1.48, -0.14, -0.06);
+        leftCurls = { thumb: 0.05, index: 0.03, middle: 0.03, ring: 0.04, pinky: 0.05 };
+        leftSplay = 1.4;
+        leftMandala = 0.45;
+
+        rightPos.set(0.20, -0.16, -0.55);
+        rightQuat = this._makeFirstPersonWristQuat(1.48, 0.14, 0.06);
+        rightCurls = { thumb: 0.05, index: 0.03, middle: 0.03, ring: 0.04, pinky: 0.05 };
+        rightSplay = 1.4;
       } else if (isMouseDrawing || portalState === 'CHARGING') {
         // Left Hand: Kamar-Taj open-palm anchor with spinning golden Mandala facing forward!
         leftPos.set(-0.23, -0.17 + breath * 0.6, -0.56);
