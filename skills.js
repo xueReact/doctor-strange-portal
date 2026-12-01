@@ -92,224 +92,359 @@
     return tex;
   }
 
-  // Build Seamless Sculpted 3D Milk-Frog Character (奶蛙) matching the uploaded reference photo!
+  // Build Exact 3-View Orthographic Sculpted 3D Milk-Frog Character (奶蛙) matching Front/Side/Back turnaround!
   function createMilkFrog3D() {
     const frog = new THREE.Group();
 
-    // 1) Seamless Warm Buttercup-Yellow Skin + Soft Cream Oval Belly Patch UV Texture (512x512)
+    // Helper: smooth Catmull-Rom interpolation across control slices
+    function sampleSlices(slices, t) {
+      const n = slices.length - 1;
+      const clamped = Math.max(0, Math.min(1, t));
+      let seg = 0;
+      for (let i = 0; i < n; i++) {
+        if (clamped >= slices[i].t && clamped <= slices[i + 1].t) {
+          seg = i;
+          break;
+        }
+      }
+      const p0 = slices[Math.max(0, seg - 1)];
+      const p1 = slices[seg];
+      const p2 = slices[Math.min(n, seg + 1)];
+      const p3 = slices[Math.min(n, seg + 2)];
+      const span = Math.max(1e-5, p2.t - p1.t);
+      const u = (clamped - p1.t) / span;
+      const u2 = u * u;
+      const u3 = u2 * u;
+
+      function cr(v0, v1, v2, v3) {
+        return 0.5 * (
+          2 * v1 +
+          (-v0 + v2) * u +
+          (2 * v0 - 5 * v1 + 4 * v2 - v3) * u2 +
+          (-v0 + 3 * v1 - 3 * v2 + v3) * u3
+        );
+      }
+      return {
+        y: cr(p0.y, p1.y, p2.y, p3.y),
+        rx: Math.max(0, cr(p0.rx, p1.rx, p2.rx, p3.rx)),
+        zF: cr(p0.zF, p1.zF, p2.zF, p3.zF),
+        zB: cr(p0.zB, p1.zB, p2.zB, p3.zB),
+      };
+    }
+
+    // 1) Exact 3-View Turnaround Cross-Sections (t=0 bottom crotch y=0.45 .. t=1.0 top of dome head y=1.90)
+    // Measured directly from Front (rx), Side (zF front, zB back), and Back views!
+    const BODY_SLICES = [
+      { t: 0.00, y: 0.45, rx: 0.00, zF:  0.04, zB:  0.04 }, // bottom pole
+      { t: 0.05, y: 0.47, rx: 0.25, zF:  0.22, zB: -0.14 }, // rounded lower crotch
+      { t: 0.14, y: 0.56, rx: 0.44, zF:  0.37, zB: -0.27 }, // plump bottom curve
+      { t: 0.28, y: 0.74, rx: 0.52, zF:  0.47, zB: -0.34 }, // lower belly & round butt peak
+      { t: 0.42, y: 0.94, rx: 0.53, zF:  0.48, zB: -0.34 }, // widest chubby pear belly!
+      { t: 0.56, y: 1.16, rx: 0.47, zF:  0.40, zB: -0.32 }, // upper belly tapering gently
+      { t: 0.68, y: 1.35, rx: 0.37, zF:  0.27, zB: -0.27 }, // smooth shoulders/upper chest
+      { t: 0.78, y: 1.50, rx: 0.27, zF:  0.19, zB: -0.21 }, // slight concave throat in side view!
+      { t: 0.87, y: 1.65, rx: 0.22, zF:  0.23, zB: -0.17 }, // cute slight snout & jaw
+      { t: 0.93, y: 1.76, rx: 0.19, zF:  0.20, zB: -0.14 }, // eye level narrow head
+      { t: 0.98, y: 1.86, rx: 0.12, zF:  0.11, zB: -0.07 }, // smooth rounded crown
+      { t: 1.00, y: 1.90, rx: 0.00, zF:  0.02, zB:  0.02 }, // top pole
+    ];
+
+    // Build seamless 48x48 parametric loft BufferGeometry with clean (u = angle around Y, v = t) UVs!
+    const segU = 48;
+    const segV = 48;
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+
+    for (let iv = 0; iv <= segV; iv++) {
+      const v = iv / segV; // 0 = bottom, 1 = top
+      const s = sampleSlices(BODY_SLICES, v);
+      const zMid = (s.zF + s.zB) * 0.5;
+      const rz = Math.max(0, (s.zF - s.zB) * 0.5);
+
+      for (let iu = 0; iu <= segU; iu++) {
+        const u = iu / segU; // u=0.5 is dead-center FRONT (+Z) so there is zero UV seam on the belly!
+        const phi = (u - 0.5) * Math.PI * 2; // phi=0 => +Z front, phi=±PI => -Z back
+        const x = s.rx * Math.sin(phi);
+        const z = zMid + rz * Math.cos(phi);
+        positions.push(x, s.y, z);
+        uvs.push(u, v);
+      }
+    }
+
+    const row = segU + 1;
+    for (let iv = 0; iv < segV; iv++) {
+      for (let iu = 0; iu < segU; iu++) {
+        const a = iv * row + iu;
+        const b = a + 1;
+        const c = a + row;
+        const d = c + 1;
+        indices.push(a, b, d);
+        indices.push(a, d, c);
+      }
+    }
+
+    const bodyGeo = new THREE.BufferGeometry();
+    bodyGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    bodyGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    bodyGeo.setIndex(indices);
+    bodyGeo.computeVertexNormals();
+
+    // 2) Crisp 512x512 Body Texture (u=0.5 is dead-center FRONT +Z; canvasY=0 is TOP head v=1!)
     const bodyCanvas = document.createElement('canvas');
     bodyCanvas.width = 512;
     bodyCanvas.height = 512;
     const bctx = bodyCanvas.getContext('2d');
 
-    // Vertical warm yellow clay shading (brighter top/head, slightly warmer deeper yellow under belly)
+    // Warm creamy buttercup yellow gradient matching 3-view turnaround
     const bg = bctx.createLinearGradient(0, 0, 0, 512);
-    bg.addColorStop(0.0, '#ffe359');
-    bg.addColorStop(0.45, '#ffd440');
-    bg.addColorStop(0.82, '#f5b726');
-    bg.addColorStop(1.0, '#e39e1c');
+    bg.addColorStop(0.0, '#ffea66');
+    bg.addColorStop(0.32, '#ffd83d');
+    bg.addColorStop(0.70, '#ffbd26');
+    bg.addColorStop(1.0, '#eb9f18');
     bctx.fillStyle = bg;
     bctx.fillRect(0, 0, 512, 512);
 
-    // Soft Cream/Beige Oval Belly Patch centered on front (+Z corresponds to u = 0.25 in Three.js SphereGeometry!)
+    // HUGE crisp pale ivory-cream oval belly patch centered at front (u=0.5 -> cx=256, v=0.39 -> cy=312)!
     bctx.save();
-    bctx.translate(512 * 0.25, 512 * 0.56);
-    bctx.scale(1.0, 1.38);
-    const bellyGrad = bctx.createRadialGradient(0, 0, 16, 0, 0, 96);
-    bellyGrad.addColorStop(0.0, '#f7dfb0');
-    bellyGrad.addColorStop(0.76, '#efd096');
-    bellyGrad.addColorStop(0.94, '#e6c07d');
-    bellyGrad.addColorStop(1.0, 'rgba(255, 212, 64, 0)');
+    bctx.translate(256, 314);
+    bctx.scale(1.18, 1.02);
+    const bellyGrad = bctx.createLinearGradient(0, -108, 0, 108);
+    bellyGrad.addColorStop(0.0, '#fbf2df');
+    bellyGrad.addColorStop(0.58, '#f5e4c3');
+    bellyGrad.addColorStop(1.0, '#dfc190');
     bctx.fillStyle = bellyGrad;
+    bctx.shadowColor = 'rgba(255, 212, 64, 0.75)';
+    bctx.shadowBlur = 10;
     bctx.beginPath();
-    bctx.arc(0, 0, 96, 0, Math.PI * 2);
+    bctx.arc(0, 0, 104, 0, Math.PI * 2);
     bctx.fill();
     bctx.restore();
-
-    // Subtle rosy blush right under each eye
-    [0.205, 0.295].forEach((u) => {
-      const rg = bctx.createRadialGradient(512 * u, 512 * 0.21, 2, 512 * u, 512 * 0.21, 20);
-      rg.addColorStop(0, 'rgba(255, 132, 96, 0.42)');
-      rg.addColorStop(1, 'rgba(255, 132, 96, 0)');
-      bctx.fillStyle = rg;
-      bctx.fillRect(512 * u - 22, 512 * 0.21 - 22, 44, 44);
-    });
 
     const bodyTex = new THREE.CanvasTexture(bodyCanvas);
     bodyTex.encoding = THREE.sRGBEncoding;
 
-    // Materials (soft Pixar matte-clay look with gentle self-illumination so frog reads crisply in any world!)
+    // Smooth Yellow -> Dark Olive-Brown Gradient Texture for Arms/Hands AND Legs/Feet!
+    const limbCanvas = document.createElement('canvas');
+    limbCanvas.width = 64;
+    limbCanvas.height = 256;
+    const lctx = limbCanvas.getContext('2d');
+    const lg = lctx.createLinearGradient(0, 0, 0, 256);
+    lg.addColorStop(0.0, '#ffd43b');
+    lg.addColorStop(0.62, '#f7b924');
+    lg.addColorStop(0.80, '#a88128');
+    lg.addColorStop(0.92, '#534923');
+    lg.addColorStop(1.0, '#3e361a');
+    lctx.fillStyle = lg;
+    lctx.fillRect(0, 0, 64, 256);
+    const limbTex = new THREE.CanvasTexture(limbCanvas);
+    limbTex.encoding = THREE.sRGBEncoding;
+
     const bodyMat = new THREE.MeshStandardMaterial({
       map: bodyTex,
-      roughness: 0.58,
+      roughness: 0.62,
       metalness: 0.02,
-      emissive: new THREE.Color(0x553b06),
-      emissiveIntensity: 0.24,
+      emissive: new THREE.Color(0x523905),
+      emissiveIntensity: 0.25,
     });
-    const yellowMat = new THREE.MeshStandardMaterial({
-      color: 0xffd13b,
-      roughness: 0.58,
+    const limbMat = new THREE.MeshStandardMaterial({
+      map: limbTex,
+      roughness: 0.62,
       metalness: 0.02,
-      emissive: new THREE.Color(0x553b06),
-      emissiveIntensity: 0.24,
+      emissive: new THREE.Color(0x4a3306),
+      emissiveIntensity: 0.22,
     });
     const oliveMat = new THREE.MeshStandardMaterial({
-      color: 0x564e24,
-      roughness: 0.62,
+      color: 0x453d1e,
+      roughness: 0.64,
       metalness: 0.04,
-      emissive: new THREE.Color(0x1f1b0a),
+      emissive: new THREE.Color(0x1a1609),
       emissiveIntensity: 0.2,
     });
     const eyeGreenMat = new THREE.MeshStandardMaterial({
-      color: 0x90cb86,
-      roughness: 0.22,
+      color: 0x76c963,
+      roughness: 0.2,
       metalness: 0.04,
-      emissive: new THREE.Color(0x284d22),
-      emissiveIntensity: 0.3,
+      emissive: new THREE.Color(0x244f1c),
+      emissiveIntensity: 0.35,
     });
-    const pupilMat = new THREE.MeshStandardMaterial({ color: 0x0b0d0e, roughness: 0.12, metalness: 0.1 });
+    const pupilMat = new THREE.MeshStandardMaterial({ color: 0x07090a, roughness: 0.1, metalness: 0.1 });
     const whiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const mouthMat = new THREE.MeshBasicMaterial({ color: 0x2a1f10 });
+    const mouthMat = new THREE.MeshBasicMaterial({ color: 0x4a3818 });
 
-    // 2) Organic Sculpted Single-Piece Pear-Shaped Chubby Body + Head + Snout!
-    const bodyGeo = new THREE.SphereGeometry(1, 44, 34);
-    const pos = bodyGeo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      let x = pos.getX(i);
-      let y = pos.getY(i); // -1 (bottom) .. +1 (top of head)
-      let z = pos.getZ(i);
-
-      // Map vertical normalized t = 0 (bottom) .. 1 (top)
-      const t = (y + 1) * 0.5;
-      // Pear profile: wide chubby lower belly (t ~ 0.34), smoothly narrowing into cute head (t ~ 0.86)
-      let rx, rz, zShift = 0;
-      if (t >= 0.72) {
-        // Head dome & gentle chin
-        const ht = (t - 0.72) / 0.28;
-        rx = 0.29 - ht * 0.04;
-        rz = 0.31 - ht * 0.04;
-        // Cute protruding frog snout around t = 0.78..0.88 on +Z front!
-        if (z > 0.2) {
-          const snout = Math.exp(-Math.pow((t - 0.82) / 0.075, 2.0)) * Math.max(0, z - 0.2);
-          zShift += snout * 0.14;
-        }
-      } else {
-        // Big chubby pear torso & belly!
-        const bellyBulge = Math.sin(Math.pow(t / 0.72, 0.85) * Math.PI);
-        rx = 0.28 + bellyBulge * 0.28;
-        rz = 0.29 + bellyBulge * 0.31;
-        // Protruding round front belly (+Z) & slight curved back
-        if (z > 0) {
-          zShift += bellyBulge * 0.11 * z;
-        } else {
-          zShift += Math.sin(t * Math.PI) * 0.04;
-        }
-      }
-
-      // Smoothly lift y to frog torso height (y = 0.42 .. 1.92)
-      const ny = 1.16 + y * 0.76;
-      pos.setXYZ(i, x * rx, ny, z * rz + zShift);
-    }
-    bodyGeo.computeVertexNormals();
     const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
     frog.add(bodyMesh);
 
-    // 3) Iconic Pop-Out Sage-Green Frog Eyes + Big Black Pupils + Specular Catchlights!
+    // 3) Iconic High-Set Vivid Lime-Green Frog Eyes + Big Glossy Black Pupils + Crisp White Glint!
     [-1, 1].forEach((side) => {
       const eyeGroup = new THREE.Group();
-      eyeGroup.position.set(side * 0.145, 1.72, 0.195);
-      eyeGroup.rotation.y = side * 0.42;
+      eyeGroup.position.set(side * 0.118, 1.74, 0.152);
+      eyeGroup.rotation.y = side * 0.38;
 
-      const eyeball = new THREE.Mesh(new THREE.SphereGeometry(0.088, 18, 14), eyeGreenMat);
-      eyeball.scale.set(1.0, 1.04, 0.78);
+      const eyeball = new THREE.Mesh(new THREE.SphereGeometry(0.068, 18, 14), eyeGreenMat);
+      eyeball.scale.set(0.95, 1.05, 0.72);
       eyeGroup.add(eyeball);
 
-      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.052, 14, 12), pupilMat);
-      pupil.position.set(0, 0, 0.048);
-      pupil.scale.set(1.0, 1.0, 0.65);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.041, 14, 12), pupilMat);
+      pupil.position.set(0, 0, 0.036);
+      pupil.scale.set(1.0, 1.0, 0.6);
       eyeGroup.add(pupil);
 
-      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), whiteMat);
-      glint.position.set(-0.018 * side, 0.022, 0.08);
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 8), whiteMat);
+      glint.position.set(-0.015 * side, 0.018, 0.062);
       eyeGroup.add(glint);
 
       frog.add(eyeGroup);
     });
 
-    // 4) Iconic Deadpan Straight Mouth Line under Snout!
+    // 4) Gentle Subtle Flat Smile Line cleanly ON the front face surface right beneath eyes!
     const mouthCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.085, 1.605, 0.305),
-      new THREE.Vector3(0.0, 1.602, 0.342),
-      new THREE.Vector3(0.085, 1.605, 0.305),
+      new THREE.Vector3(-0.072, 1.644, 0.223),
+      new THREE.Vector3(0.0, 1.635, 0.240),
+      new THREE.Vector3(0.072, 1.644, 0.223),
     ]);
-    const mouthMesh = new THREE.Mesh(new THREE.TubeGeometry(mouthCurve, 12, 0.009, 6, false), mouthMat);
+    const mouthMesh = new THREE.Mesh(new THREE.TubeGeometry(mouthCurve, 12, 0.008, 6, false), mouthMat);
     frog.add(mouthMesh);
 
-    // 5) Chubby Bent Yellow Arms + Dark Olive-Brown 4-Fingered Hands hugging the belly (elbows flared!)
+    // 5) Hanging Curved Side Arms with Smooth Yellow -> Olive-Brown Gradient + Hanging Dark Hands!
+    // Matches Front, Side, and Back views 1:1 (curving down the outer silhouette of the chubby belly!)
+    const shoulderMat = new THREE.MeshStandardMaterial({
+      color: 0xffd43b,
+      roughness: 0.62,
+      metalness: 0.02,
+      emissive: new THREE.Color(0x4a3306),
+      emissiveIntensity: 0.22,
+    });
     [-1, 1].forEach((side) => {
+      // Smooth rounded shoulder cap blending arm into pear body
+      const shCap = new THREE.Mesh(new THREE.SphereGeometry(0.136, 12, 10), shoulderMat);
+      shCap.position.set(side * 0.34, 1.32, 0.02);
+      frog.add(shCap);
+
       const armCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(side * 0.37, 1.28, -0.02),
-        new THREE.Vector3(side * 0.62, 1.05, 0.10), // flared chubby elbow!
-        new THREE.Vector3(side * 0.44, 0.96, 0.44),
-        new THREE.Vector3(side * 0.24, 0.96, 0.56),
+        new THREE.Vector3(side * 0.34, 1.32, 0.02),
+        new THREE.Vector3(side * 0.56, 1.10, 0.03),
+        new THREE.Vector3(side * 0.61, 0.84, 0.06),
+        new THREE.Vector3(side * 0.55, 0.61, 0.09),
       ]);
-      const armGeo = new THREE.TubeGeometry(armCurve, 20, 0.095, 12, false);
-      const armMesh = new THREE.Mesh(armGeo, yellowMat);
-      frog.add(armMesh);
+      // Build tapered tube along armCurve with clean V=0 (shoulder) -> V=1 (wrist) for yellow->brown gradient!
+      const tSegs = 22;
+      const rSegs = 14;
+      const aPos = [];
+      const aUvs = [];
+      const aIdx = [];
+      const frames = armCurve.computeFrenetFrames(tSegs, false);
+      for (let i = 0; i <= tSegs; i++) {
+        const u = i / tSegs;
+        const pt = armCurve.getPointAt(u);
+        const rad = 0.135 * (1 - u * 0.36) + Math.sin(u * Math.PI) * 0.018;
+        const N = frames.normals[i];
+        const B = frames.binormals[i];
+        for (let j = 0; j <= rSegs; j++) {
+          const ang = (j / rSegs) * Math.PI * 2;
+          const ca = Math.cos(ang);
+          const sa = Math.sin(ang);
+          aPos.push(
+            pt.x + rad * (ca * N.x + sa * B.x),
+            pt.y + rad * (ca * N.y + sa * B.y),
+            pt.z + rad * (ca * N.z + sa * B.z)
+          );
+          // CanvasY=0 is V=1 (yellow shoulder), CanvasY=256 is V=0 (olive wrist)!
+          aUvs.push(j / rSegs, 1 - u);
+        }
+      }
+      const aRow = rSegs + 1;
+      for (let i = 0; i < tSegs; i++) {
+        for (let j = 0; j < rSegs; j++) {
+          const a = i * aRow + j;
+          const b = a + 1;
+          const c = a + aRow;
+          const d = c + 1;
+          aIdx.push(a, b, d, a, d, c);
+        }
+      }
+      const armGeo = new THREE.BufferGeometry();
+      armGeo.setAttribute('position', new THREE.Float32BufferAttribute(aPos, 3));
+      armGeo.setAttribute('uv', new THREE.Float32BufferAttribute(aUvs, 2));
+      armGeo.setIndex(aIdx);
+      armGeo.computeVertexNormals();
+      frog.add(new THREE.Mesh(armGeo, limbMat));
 
-      // Cute olive-brown palm + 4 chubby stubby fingers resting on the belly!
+      // Dark Olive-Brown Hanging Hand + 4 Short Stubby Fingers curling slightly inward at hips!
       const handGroup = new THREE.Group();
-      handGroup.position.set(side * 0.21, 0.96, 0.565);
-      handGroup.rotation.set(0.08, -side * 0.45, -side * 0.12);
+      handGroup.position.set(side * 0.54, 0.58, 0.095);
+      handGroup.rotation.set(0.06, 0, -side * 0.24);
 
-      const palm = new THREE.Mesh(new THREE.SphereGeometry(0.086, 12, 10), oliveMat);
-      palm.scale.set(1.15, 0.92, 0.62);
+      const palm = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 10), oliveMat);
+      palm.scale.set(0.92, 1.15, 0.72);
       handGroup.add(palm);
 
-      const fingerOffsets = [
-        { x: -side * 0.075, y: 0.055, r: 0.022, len: 0.075, rz: side * 0.35 },
-        { x: -side * 0.095, y: 0.020, r: 0.023, len: 0.085, rz: side * 0.08 },
-        { x: -side * 0.095, y: -0.018, r: 0.023, len: 0.082, rz: -side * 0.08 },
-        { x: -side * 0.078, y: -0.052, r: 0.021, len: 0.070, rz: -side * 0.28 },
+      const fingers = [
+        { x: -side * 0.048, y: -0.045, z: 0.032, rz: side * 0.35, len: 0.068 },
+        { x: -side * 0.018, y: -0.078, z: 0.022, rz: side * 0.14, len: 0.078 },
+        { x:  side * 0.018, y: -0.076, z: 0.002, rz: side * 0.04, len: 0.074 },
+        { x:  side * 0.046, y: -0.062, z: -0.018, rz: -side * 0.08, len: 0.062 },
       ];
-      fingerOffsets.forEach((f) => {
-        const fg = new THREE.Mesh(new THREE.CylinderGeometry(f.r * 0.85, f.r, f.len, 8), oliveMat);
-        fg.rotation.z = Math.PI * 0.5 + f.rz;
-        fg.position.set(f.x, f.y, 0.01);
-        const tip = new THREE.Mesh(new THREE.SphereGeometry(f.r * 0.9, 8, 8), oliveMat);
-        tip.position.set(f.x - side * f.len * 0.45, f.y, 0.01);
+      fingers.forEach((f) => {
+        const fg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.021, f.len, 8), oliveMat);
+        fg.position.set(f.x, f.y, f.z);
+        fg.rotation.z = f.rz;
+        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.019, 8, 8), oliveMat);
+        tip.position.set(f.x - Math.sin(f.rz) * f.len * 0.48, f.y - Math.cos(f.rz) * f.len * 0.48, f.z);
         handGroup.add(fg, tip);
       });
       frog.add(handGroup);
     });
 
-    // 6) Plump Tapered Yellow Legs + Big Flat Dark Olive-Brown 3-Toed Frog Feet!
+    // 6) Tapered Conical Yellow Legs -> Olive-Brown Ankles -> Flat Forward-Pointing Feet (1:1 3-view match!)
     [-1, 1].forEach((side) => {
-      const legProfile = [
-        new THREE.Vector2(0.068, 0.0),
-        new THREE.Vector2(0.085, 0.12),
-        new THREE.Vector2(0.145, 0.32),
-        new THREE.Vector2(0.185, 0.50),
-        new THREE.Vector2(0.165, 0.58),
-      ];
-      const legMesh = new THREE.Mesh(new THREE.LatheGeometry(legProfile, 16), yellowMat);
-      legMesh.position.set(side * 0.23, 0.06, 0.04);
-      legMesh.rotation.z = -side * 0.12;
-      frog.add(legMesh);
+      const legSegs = 16;
+      const legRadSegs = 16;
+      const lPos = [];
+      const lUvs = [];
+      const lIdx = [];
+      for (let i = 0; i <= legSegs; i++) {
+        const u = i / legSegs; // 0 = top thigh (y=0.58), 1 = ankle (y=0.05)
+        const ly = 0.58 - u * 0.53;
+        const lx = side * (0.24 + u * 0.055);
+        const lz = 0.02 - Math.sin(u * Math.PI) * 0.02;
+        const rad = 0.175 * Math.pow(1 - u, 0.85) + 0.042;
+        for (let j = 0; j <= legRadSegs; j++) {
+          const ang = (j / legRadSegs) * Math.PI * 2;
+          lPos.push(lx + Math.cos(ang) * rad, ly, lz + Math.sin(ang) * rad * 1.05);
+          lUvs.push(j / legRadSegs, 1 - u * 0.92);
+        }
+      }
+      const lRow = legRadSegs + 1;
+      for (let i = 0; i < legSegs; i++) {
+        for (let j = 0; j < legRadSegs; j++) {
+          const a = i * lRow + j;
+          const b = a + 1;
+          const c = a + lRow;
+          const d = c + 1;
+          lIdx.push(a, b, d, a, d, c);
+        }
+      }
+      const legGeo = new THREE.BufferGeometry();
+      legGeo.setAttribute('position', new THREE.Float32BufferAttribute(lPos, 3));
+      legGeo.setAttribute('uv', new THREE.Float32BufferAttribute(lUvs, 2));
+      legGeo.setIndex(lIdx);
+      legGeo.computeVertexNormals();
+      frog.add(new THREE.Mesh(legGeo, limbMat));
 
-      // Flat wide dark olive-brown 3-toed frog foot!
+      // Flat wide olive-brown frog foot pointing cleanly forward (+Z) like the side & front views!
       const footGroup = new THREE.Group();
-      footGroup.position.set(side * 0.25, 0.045, 0.14);
-      footGroup.rotation.y = side * 0.24;
+      footGroup.position.set(side * 0.295, 0.035, 0.11);
+      footGroup.rotation.y = side * 0.12;
 
-      const footPad = new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 10), oliveMat);
-      footPad.scale.set(0.95, 0.38, 1.45);
+      const footPad = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 10), oliveMat);
+      footPad.scale.set(0.88, 0.34, 1.65);
       footGroup.add(footPad);
 
-      [-0.062, 0.0, 0.062].forEach((tx, idx) => {
-        const toe = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), oliveMat);
-        toe.scale.set(0.82, 0.72, 1.55);
-        toe.position.set(tx, -0.008, 0.155 + (idx === 1 ? 0.025 : 0));
+      [-0.045, 0.0, 0.045].forEach((tx, idx) => {
+        const toe = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), oliveMat);
+        toe.scale.set(0.85, 0.65, 1.5);
+        toe.position.set(tx, -0.006, 0.135 + (idx === 1 ? 0.022 : 0));
         footGroup.add(toe);
       });
       frog.add(footGroup);
@@ -317,6 +452,7 @@
 
     return frog;
   }
+  window.createMilkFrog3D = createMilkFrog3D;
 
   // Flowing Turbulent GLSL Plasma Beam Shader (for Ultraman Tiga Zeperion Beam & Iron Man Repulsor!)
   function createPlasmaBeamShader() {
