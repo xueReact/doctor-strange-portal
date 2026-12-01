@@ -92,6 +92,134 @@
     return tex;
   }
 
+  // AAA Luxury Holographic Arcane Medallion Texture (replaces cheap flat emojis with refined 3A emblems!)
+  function createLuxuryHoloEmblem(label, ringColor, gradTop, gradBot, glowRgba, fontSize = 112) {
+    const c = document.createElement('canvas');
+    c.width = 384;
+    c.height = 384;
+    const ctx = c.getContext('2d');
+    const mid = 192;
+
+    // Subtle localized halo
+    const halo = ctx.createRadialGradient(mid, mid, 50, mid, mid, 186);
+    halo.addColorStop(0.0, glowRgba);
+    halo.addColorStop(0.68, glowRgba.replace(/[\d.]+\)$/, '0.18)'));
+    halo.addColorStop(1.0, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, 384, 384);
+
+    // Smoked glass medallion core so foreground emblem pops with luxury contrast!
+    ctx.beginPath();
+    ctx.arc(mid, mid, 134, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(10, 8, 18, 0.72)';
+    ctx.fill();
+
+    // Precision double concentric arcane-hologram rings + cardinal ticks
+    ctx.strokeStyle = ringColor;
+    ctx.shadowColor = ringColor;
+    ctx.shadowBlur = 16;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(mid, mid, 140, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(mid, mid, 124, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 8 diamond compass accents
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const rx = mid + Math.cos(a) * 140;
+      const ry = mid + Math.sin(a) * 140;
+      ctx.beginPath();
+      ctx.arc(rx, ry, i % 2 === 0 ? 5.5 : 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Crisp beveled center glyph / calligraphy
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.font = `900 ${fontSize}px "Microsoft YaHei", "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
+
+    if (gradTop && gradBot) {
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = 'rgba(0,0,0,0.85)';
+      ctx.lineWidth = 14;
+      ctx.strokeStyle = '#0a0812';
+      ctx.strokeText(label, mid, mid + 4);
+
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#ffffff';
+      ctx.strokeText(label, mid, mid + 4);
+
+      const tg = ctx.createLinearGradient(0, mid - 72, 0, mid + 72);
+      tg.addColorStop(0.0, gradTop);
+      tg.addColorStop(1.0, gradBot);
+      ctx.fillStyle = tg;
+      ctx.fillText(label, mid, mid + 4);
+    } else {
+      ctx.shadowColor = ringColor;
+      ctx.shadowBlur = 18;
+      ctx.fillText(label, mid, mid + 4);
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  // AAA Custom GLSL Fresnel + Turbulent Energy Blast Dome Shader!
+  function createFresnelBlastShader(innerHex = 0x38d8ff, rimHex = 0xffffff) {
+    return new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: { value: 0 },
+        uAlpha: { value: 0 },
+        uInner: { value: new THREE.Color(innerHex) },
+        uRim: { value: new THREE.Color(rimHex) },
+      },
+      vertexShader: `
+        varying vec3 vNormalV;
+        varying vec3 vViewDir;
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vNormalV = normalize(normalMatrix * normal);
+          vViewDir = normalize(-mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform float uAlpha;
+        uniform vec3 uInner;
+        uniform vec3 uRim;
+        varying vec3 vNormalV;
+        varying vec3 vViewDir;
+        varying vec2 vUv;
+        void main() {
+          if (uAlpha < 0.01) discard;
+          float ndv = abs(dot(normalize(vNormalV), normalize(vViewDir)));
+          float fresnel = pow(1.0 - ndv, 2.2);
+          float bands = sin(vUv.y * 26.0 - uTime * 18.0 + sin(vUv.x * 16.0) * 1.5) * 0.5 + 0.5;
+          vec3 col = mix(uInner, uRim, clamp(fresnel * 1.15 + bands * 0.28, 0.0, 1.0));
+          float alpha = clamp((0.12 + fresnel * 0.92 + bands * 0.16) * uAlpha, 0.0, 0.96);
+          gl_FragColor = vec4(col * 1.45, alpha);
+        }
+      `,
+    });
+  }
+
   // Build Exact 3-View Orthographic Sculpted 3D Milk-Frog Character (奶蛙) matching Front/Side/Back turnaround!
   function createMilkFrog3D() {
     const frog = new THREE.Group();
@@ -703,6 +831,20 @@
       this.skillLight = new THREE.PointLight(0x55e6ff, 0, 36);
       this.group.add(this.skillLight);
 
+      // Shared AAA volumetric shockwave burst ring fired on impact skills for physical 3D punch!
+      this.burstRingMat = new THREE.MeshBasicMaterial({
+        color: 0xffcc44,
+        transparent: true,
+        opacity: 0,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      this.burstRing = new THREE.Mesh(new THREE.RingGeometry(0.65, 1.05, 40), this.burstRingMat);
+      this.burstRing.visible = false;
+      this.group.add(this.burstRing);
+      this.burstRingLife = 0;
+
       this._buildBeamRig();
       this._buildGunPool();
       this._buildThumbsPool();
@@ -870,13 +1012,14 @@
       this.nextShotTime = 0;
     }
 
-    // 3) Golden Thumbs-Up Barrage Pool (38 projectiles!)
+    // 3) AAA Luxury Golden Hologram Thumbs-Up Medallion Barrage Pool (38 projectiles!)
     _buildThumbsPool() {
-      const tex = createEmojiSpriteTexture('👍', 'rgba(255,200,45,0.94)', null, null, 152);
+      const texA = createLuxuryHoloEmblem('👍', '#ffd24d', null, null, 'rgba(255,195,40,0.75)', 142);
+      const texB = createLuxuryHoloEmblem('关注+1', '#ffe885', '#ffffff', '#ff9918', 'rgba(255,180,35,0.72)', 74);
       this.thumbsPool = [];
       for (let i = 0; i < 38; i++) {
         const sp = new THREE.Sprite(
-          new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false })
+          new THREE.SpriteMaterial({ map: i % 3 === 0 ? texB : texA, transparent: true, opacity: 0, depthWrite: false })
         );
         sp.visible = false;
         this.group.add(sp);
@@ -885,7 +1028,7 @@
           vel: new THREE.Vector3(),
           life: 0,
           maxLife: 1.3,
-          baseScale: 0.8,
+          baseScale: 0.85,
         });
       }
     }
@@ -922,11 +1065,11 @@
       this.group.add(this.crossGroup);
     }
 
-    // 5) 666 Overdrive Barrage Pool (Single = 24, Two-Hand Overdrive = 68!)
+    // 5) AAA Holographic 3D-Beveled 666 Overdrive Barrage Pool (Single = 24, Two-Hand Overdrive = 68!)
     _buildSixPool() {
-      const texGold = createEmojiSpriteTexture('666', 'rgba(255,185,25,0.95)', '#fffbe0', '#ff6e00', 112);
-      const texHyper = createEmojiSpriteTexture('666', 'rgba(255,30,120,0.98)', '#ffffff', '#ff2277', 118);
-      const texCyan = createEmojiSpriteTexture('666', 'rgba(30,230,255,0.95)', '#ffffff', '#00d4ff', 114);
+      const texGold = createLuxuryHoloEmblem('666', '#ffbe38', '#fffef0', '#ff7414', 'rgba(255,175,30,0.75)', 106);
+      const texHyper = createLuxuryHoloEmblem('666', '#ff40a8', '#ffffff', '#ff1878', 'rgba(255,40,140,0.78)', 110);
+      const texCyan = createLuxuryHoloEmblem('666', '#46ecff', '#ffffff', '#00a8ff', 'rgba(40,220,255,0.75)', 108);
       this.sixPool = [];
       for (let i = 0; i < 68; i++) {
         const tex = i % 4 === 0 ? texHyper : i % 4 === 2 ? texCyan : texGold;
@@ -1007,20 +1150,13 @@
     // 8) Shared Zero-GC Meme Sprite Barrage Pool (reused by ThumbsDown, Namaste, Heart/V50, Peace, SpiritBomb gather!)
     _buildMemeBarragePool() {
       this.memeTextures = {
-        thumbsdownA: createEmojiSpriteTexture('👎', 'rgba(180,30,255,0.96)', null, null, 150),
-        thumbsdownB: createEmojiSpriteTexture('差评', 'rgba(255,35,90,0.95)', '#ffe0ff', '#a818ff', 92),
-        merit1:      createEmojiSpriteTexture('功德+1', 'rgba(255,205,55,0.96)', '#fffbe0', '#ff9900', 64),
-        merit999:    createEmojiSpriteTexture('功德+999', 'rgba(255,175,30,0.98)', '#ffffff', '#ff6e00', 52),
-        heartPink:   createEmojiSpriteTexture('💖', 'rgba(255,95,185,0.96)', null, null, 146),
-        money50:     createEmojiSpriteTexture('¥50', 'rgba(255,195,40,0.98)', '#fffce0', '#ff5500', 102),
-        v50:         createEmojiSpriteTexture('V我50', 'rgba(255,75,145,0.98)', '#ffffff', '#ff2a78', 72),
-        peaceV:      createEmojiSpriteTexture('✌️', 'rgba(70,245,255,0.95)', null, null, 148),
-        sweat:       createEmojiSpriteTexture('💦', 'rgba(60,210,255,0.95)', null, null, 138),
+        thumbsdownA: createLuxuryHoloEmblem('👎', '#c44dff', null, null, 'rgba(180,35,255,0.78)', 142),
+        thumbsdownB: createLuxuryHoloEmblem('差评', '#ff3b78', '#ffe8ff', '#a818ff', 'rgba(215,35,140,0.78)', 92),
+        heartPink:   createLuxuryHoloEmblem('💖', '#ff6cc4', null, null, 'rgba(255,85,180,0.78)', 140),
+        money50:     createLuxuryHoloEmblem('¥50', '#ffcf45', '#fffef0', '#ff6200', 'rgba(255,190,40,0.82)', 98),
+        v50:         createLuxuryHoloEmblem('V我50', '#ff52a8', '#ffffff', '#ff2278', 'rgba(255,60,155,0.82)', 72),
         starGold:    createEmojiSpriteTexture('✦', 'rgba(255,220,85,0.98)', '#ffffff', '#ff9900', 142),
         spiritStar:  createEmojiSpriteTexture('✦', 'rgba(90,235,255,0.98)', '#ffffff', '#1a9cff', 135),
-        frostFlake:  createEmojiSpriteTexture('❄️', 'rgba(110,230,255,0.98)', null, null, 148),
-        frostCube:   createEmojiSpriteTexture('🧊', 'rgba(70,195,255,0.96)', null, null, 142),
-        elbowWord:   createEmojiSpriteTexture('肘击!', 'rgba(40,210,255,0.98)', '#ffffff', '#168cff', 92),
       };
 
       this.memePool = [];
@@ -1149,7 +1285,7 @@
 
       this.okStampSprite = new THREE.Sprite(
         new THREE.SpriteMaterial({
-          map: createEmojiSpriteTexture('拿捏', 'rgba(255,195,40,0.98)', '#ffffff', '#ff7b00', 108),
+          map: createLuxuryHoloEmblem('拿捏', '#ffcf48', '#ffffff', '#ff7b00', 'rgba(255,185,35,0.85)', 104),
           transparent: true,
           opacity: 0,
           depthWrite: false,
@@ -1366,16 +1502,9 @@
         });
       }
 
-      // 5) Climax Ultimate Detonation Rigs (36m Frost Dome + 65m Sky Pillar + 4 Expanding Ground Shockwaves!)
-      this.elbowBlastDomeMat = new THREE.MeshBasicMaterial({
-        color: 0x62e8ff,
-        transparent: true,
-        opacity: 0,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      });
-      this.elbowBlastDome = new THREE.Mesh(new THREE.SphereGeometry(1.0, 28, 18), this.elbowBlastDomeMat);
+      // 5) Climax Ultimate Detonation Rigs (GLSL Fresnel 36m Frost Supernova Dome + 68m Sky Pillar + 4 Shockwaves!)
+      this.elbowBlastDomeMat = createFresnelBlastShader(0x28c8ff, 0xffffff);
+      this.elbowBlastDome = new THREE.Mesh(new THREE.SphereGeometry(1.0, 32, 22), this.elbowBlastDomeMat);
       this.elbowBlastDome.position.y = 0.8;
       this.elbowGroup.add(this.elbowBlastDome);
 
@@ -1532,6 +1661,7 @@
       } else if (skillId === 'thumbsup') {
         this.skillDuration = 1.75;
         this._spawnThumbsBarrage();
+        this._fireBurstRing(qAim, 0xffd24d);
         this.skillLight.color.setHex(0xffc940);
         this.shakeIntensity = 0.28;
         this.audio?.playThumbsBarrage?.();
@@ -1548,6 +1678,7 @@
         const isEnhanced = skillId === 'six_double';
         this.skillDuration = isEnhanced ? 2.15 : 1.65;
         this._spawnSixBarrage(isEnhanced);
+        this._fireBurstRing(qAim, isEnhanced ? 0xff3ca8 : 0xffbe38);
         this.skillLight.color.setHex(isEnhanced ? 0xff2e98 : 0xffb830);
         this.shakeIntensity = isEnhanced ? 0.68 : 0.26;
         this.audio?.playSixBarrage?.(isEnhanced);
@@ -1569,26 +1700,22 @@
           speedMin: 18,
           speedRange: 18,
           gravity: -12,
-          scaleMin: 0.78,
-          scaleRange: 0.82,
+          scaleMin: 0.82,
+          scaleRange: 0.85,
         });
+        this._fireBurstRing(qAim, 0xb828ff);
         this.skillLight.color.setHex(0xb824ff);
         this.shakeIntensity = 0.55;
         this.fovOffset = 6.5;
         this.audio?.playThumbsDown?.();
-      } else if (skillId === 'namaste') {
-        this.skillDuration = 2.35;
-        this.namasteGroup.visible = true;
-        this.namasteBeatIdx = 0;
-        this.skillLight.color.setHex(0xffcb45);
-        this.audio?.playNamasteWoodfish?.();
       } else if (skillId === 'heart') {
         this.skillDuration = 1.95;
         this._spawnMemeBarrage(
           [this.memeTextures.heartPink, this.memeTextures.money50, this.memeTextures.v50, this.memeTextures.heartPink],
           46,
-          { spread: 6.4, speedMin: 15, speedRange: 18, scaleMin: 0.78, scaleRange: 0.85, lifeMin: 1.2, lifeRange: 0.7 }
+          { spread: 6.4, speedMin: 15, speedRange: 18, scaleMin: 0.82, scaleRange: 0.88, lifeMin: 1.2, lifeRange: 0.7 }
         );
+        this._fireBurstRing(qAim, 0xff5eb8);
         this.skillLight.color.setHex(0xff5eb8);
         this.shakeIntensity = 0.34;
         this.fovOffset = 6.0;
@@ -1600,6 +1727,7 @@
         this.webGroup.position.copy(this.origin).addScaledVector(this.forward, 1.0);
         this.webGroup.quaternion.copy(qAim);
         this.webGroup.scale.setScalar(0.08);
+        this._fireBurstRing(qAim, 0x9ceeff);
         this.skillLight.color.setHex(0xdcf6ff);
         this.shakeIntensity = 0.32;
         this.fovOffset = 5.5;
@@ -1668,7 +1796,7 @@
         this.elbowGroup.rotation.set(0, 0, 0);
         this.elbowGroup.scale.setScalar(1);
         this.elbowBlastDome.scale.setScalar(1);
-        this.elbowBlastDomeMat.opacity = 0;
+        this.elbowBlastDomeMat.uniforms.uAlpha.value = 0;
         this.elbowSkyPillar.scale.set(1, 1, 1);
         this.elbowSkyPillarMat.opacity = 0;
         this.elbowGroundRings.forEach((r) => { r.mesh.scale.setScalar(1); r.mat.opacity = 0; });
@@ -1682,6 +1810,16 @@
       }
 
       return true;
+    }
+
+    _fireBurstRing(qAim, colorHex) {
+      this.burstRing.position.copy(this.origin).addScaledVector(this.forward, 0.9);
+      this.burstRing.quaternion.copy(qAim);
+      this.burstRing.scale.setScalar(0.35);
+      this.burstRingMat.color.setHex(colorHex);
+      this.burstRingMat.opacity = 0.95;
+      this.burstRing.visible = true;
+      this.burstRingLife = 0.52;
     }
 
     _spawnThumbsBarrage() {
@@ -2284,10 +2422,11 @@
               w.sprite.material.opacity = fade;
             });
 
-            // Colossal 36m expanding frost dome + 65m sky pillar + 4 ground shockwave rings!
+            // Colossal 36m GLSL Fresnel frost dome + 68m sky pillar + 4 ground shockwave rings!
             const domeR = 1.6 + Math.pow(bp, 0.45) * 34.0;
             this.elbowBlastDome.scale.setScalar(domeR);
-            this.elbowBlastDomeMat.opacity = fade * 0.56;
+            this.elbowBlastDomeMat.uniforms.uTime.value = elapsed;
+            this.elbowBlastDomeMat.uniforms.uAlpha.value = fade * 0.92;
 
             const pillarR = (1.0 + Math.sin(bp * Math.PI) * 1.8) * fade;
             this.elbowSkyPillar.scale.set(Math.max(0.05, pillarR), 1, Math.max(0.05, pillarR));
@@ -2347,7 +2486,15 @@
         }
       }
 
-      // Decay muzzle flash & muzzle shock ring
+      // Decay muzzle flash, muzzle shock ring & volumetric skill burst ring
+      if (this.burstRingLife > 0) {
+        this.burstRingLife = Math.max(0, this.burstRingLife - clampedDt);
+        const p = 1 - this.burstRingLife / 0.52;
+        this.burstRing.position.addScaledVector(this.forward, 16 * clampedDt);
+        this.burstRing.scale.setScalar(0.4 + Math.pow(p, 0.55) * 6.8);
+        this.burstRingMat.opacity = (1 - p) * 0.92;
+        if (this.burstRingLife <= 0) this.burstRing.visible = false;
+      }
       if (this.muzzleFlash.material.opacity > 0.01) {
         this.muzzleFlash.material.opacity = Math.max(0, this.muzzleFlash.material.opacity - clampedDt * 10);
       }

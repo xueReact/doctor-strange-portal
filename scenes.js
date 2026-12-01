@@ -345,7 +345,21 @@
       scene.add(cap);
     }
 
-    const embers = createAmbientParticles({ count: 220, color: 0xffb347, size: 0.11, velY: 0.58, driftX: 0.32, seed: 11 });
+    // AAA Sanctuary Sky Halo Rings & Drifting Golden Incense Mist!
+    const sanctumHalo = kit.createCelestialRingMesh(9.5, 11.4, '#ffcf68', '#ff6e00');
+    sanctumHalo.position.set(0, 14.5, -18);
+    sanctumHalo.rotation.x = Math.PI * 0.42;
+    scene.add(sanctumHalo);
+
+    const sanctumHalo2 = kit.createCelestialRingMesh(6.2, 7.2, '#ffe8a8', '#ff9918');
+    sanctumHalo2.position.set(0, 14.5, -18);
+    sanctumHalo2.rotation.x = Math.PI * 0.56;
+    scene.add(sanctumHalo2);
+
+    const ktMist = kit.createGroundMistLayer(0xffb866, 78, 0.22);
+    scene.add(ktMist.mesh);
+
+    const embers = createAmbientParticles({ count: 240, color: 0xffb347, size: 0.11, velY: 0.58, driftX: 0.32, seed: 11 });
     scene.add(embers);
 
     return {
@@ -357,6 +371,9 @@
       scene,
       update(dt, elapsed) {
         sky.uniforms.uTime.value = elapsed;
+        ktMist.uniforms.uTime.value = elapsed;
+        sanctumHalo.rotation.z = elapsed * 0.14;
+        sanctumHalo2.rotation.z = -elapsed * 0.22;
         mandalaMesh.rotation.z = elapsed * 0.1;
         sealOuter.rotation.z = -elapsed * 0.22;
         sealInner.rotation.z = elapsed * 0.38;
@@ -555,7 +572,33 @@
       cars.push(car);
     }
 
-    const neonRain = createAmbientParticles({ count: 320, color: 0x8beeff, size: 0.09, velY: -7.8, driftX: 0.12, seed: 22 });
+    // AAA Cyberpunk Elevated Monorail Skybridge + Giant Holographic Sky Halo + Wet Neon Fog!
+    const bridgeMat = new THREE.MeshStandardMaterial({ color: 0x161b2e, roughness: 0.35, metalness: 0.78 });
+    const skybridge = new THREE.Mesh(new THREE.BoxGeometry(44, 0.9, 3.2), bridgeMat);
+    skybridge.position.set(0, 10.5, -24);
+    scene.add(skybridge);
+    const bridgeRail = new THREE.Mesh(
+      new THREE.BoxGeometry(44, 0.18, 3.4),
+      new THREE.MeshBasicMaterial({ color: 0x00f6ff })
+    );
+    bridgeRail.position.set(0, 11.05, -24);
+    scene.add(bridgeRail);
+
+    const monoTrain = new THREE.Mesh(
+      new THREE.BoxGeometry(8.5, 1.1, 1.3),
+      new THREE.MeshBasicMaterial({ color: 0xff2a88 })
+    );
+    monoTrain.position.set(-22, 11.7, -24);
+    scene.add(monoTrain);
+
+    const cyberHalo = kit.createCelestialRingMesh(8.2, 9.8, '#00f6ff', '#ff2a88');
+    cyberHalo.position.set(0, 19.5, -36);
+    scene.add(cyberHalo);
+
+    const cyberMist = kit.createGroundMistLayer(0x1488cc, 84, 0.24);
+    scene.add(cyberMist.mesh);
+
+    const neonRain = createAmbientParticles({ count: 340, color: 0x8beeff, size: 0.09, velY: -7.8, driftX: 0.12, seed: 22 });
     scene.add(neonRain);
 
     return {
@@ -567,6 +610,9 @@
       scene,
       update(dt, elapsed) {
         sky.uniforms.uTime.value = elapsed;
+        cyberMist.uniforms.uTime.value = elapsed;
+        cyberHalo.rotation.z = elapsed * 0.28;
+        monoTrain.position.x = ((elapsed * 16 + 24) % 52) - 26;
         holoRing.rotation.z = elapsed * 0.5;
         holoRing.rotation.y = Math.sin(elapsed * 0.65) * 0.35;
         holoRing2.rotation.z = -elapsed * 0.82;
@@ -778,7 +824,23 @@
       scene.add(tree);
     }
 
-    const snow = createAmbientParticles({ count: 320, color: 0xf0fbff, size: 0.13, velY: -1.15, driftX: 0.5, seed: 33 });
+    // AAA Crystalline Ice Cathedral Arch & Drifting Polar Glacial Mist!
+    const iceArchMat = new THREE.MeshStandardMaterial({
+      color: 0xaef6ff,
+      emissive: 0x16688a,
+      emissiveIntensity: 0.42,
+      roughness: 0.16,
+      metalness: 0.18,
+      flatShading: true,
+    });
+    const iceArch = new THREE.Mesh(new THREE.TorusGeometry(13.5, 1.35, 7, 22, Math.PI), iceArchMat);
+    iceArch.position.set(0, 0.5, -24);
+    scene.add(iceArch);
+
+    const auroraMist = kit.createGroundMistLayer(0x52f2d2, 86, 0.20);
+    scene.add(auroraMist.mesh);
+
+    const snow = createAmbientParticles({ count: 340, color: 0xf0fbff, size: 0.13, velY: -1.15, driftX: 0.5, seed: 33 });
     scene.add(snow);
 
     return {
@@ -790,6 +852,7 @@
       scene,
       update(dt, elapsed) {
         sky.uniforms.uTime.value = elapsed;
+        auroraMist.uniforms.uTime.value = elapsed;
         lake.uniforms.uTime.value = elapsed;
         auroraMat.uniforms.uTime.value = elapsed;
         crystals.forEach((c, idx) => {
@@ -982,7 +1045,18 @@
       scene.add(ray);
     }
 
-    const dust = createAmbientParticles({ count: 260, color: 0xffa873, size: 0.12, velY: 0.18, driftX: 1.9, seed: 44 });
+    // AAA Orbital Space-Elevator Tether Laser + Martian Dust Storm Mist!
+    const elevatorBeam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.52, 95, 12, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x62f2ff, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    elevatorBeam.position.set(0, 47, -18);
+    scene.add(elevatorBeam);
+
+    const marsMist = kit.createGroundMistLayer(0xe6723c, 88, 0.22);
+    scene.add(marsMist.mesh);
+
+    const dust = createAmbientParticles({ count: 280, color: 0xffa873, size: 0.12, velY: 0.18, driftX: 1.9, seed: 44 });
     scene.add(dust);
 
     return {
@@ -994,6 +1068,8 @@
       scene,
       update(dt, elapsed) {
         sky.uniforms.uTime.value = elapsed;
+        marsMist.uniforms.uTime.value = elapsed;
+        elevatorBeam.material.opacity = 0.36 + Math.sin(elapsed * 3.5) * 0.12;
         radarGroup.rotation.y = elapsed * 1.15;
         beacon.scale.setScalar(0.85 + Math.sin(elapsed * 4.5) * 0.22);
         moon1.rotation.y += dt * 0.1;
@@ -1130,7 +1206,16 @@
       islands.push(grp);
     }
 
-    const stardust = createAmbientParticles({ count: 320, color: 0xaef9ff, size: 0.13, velY: 0.38, driftX: 0.45, seed: 55 });
+    // AAA Cosmic Etched Astrolabe Halo & Nebula Floor Mist!
+    const astralHalo = kit.createCelestialRingMesh(11.5, 13.8, '#c89eff', '#5a22ff');
+    astralHalo.position.set(0, 9.5, -22);
+    astralHalo.rotation.x = Math.PI * 0.35;
+    scene.add(astralHalo);
+
+    const astralMist = kit.createGroundMistLayer(0x884eff, 82, 0.22);
+    scene.add(astralMist.mesh);
+
+    const stardust = createAmbientParticles({ count: 340, color: 0xaef9ff, size: 0.13, velY: 0.38, driftX: 0.45, seed: 55 });
     scene.add(stardust);
 
     return {
@@ -1142,6 +1227,8 @@
       scene,
       update(dt, elapsed) {
         sky.uniforms.uTime.value = elapsed;
+        astralMist.uniforms.uTime.value = elapsed;
+        astralHalo.rotation.z = elapsed * 0.18;
         aRing1.rotation.y = elapsed * 0.45;
         aRing1.rotation.x = elapsed * 0.22;
         aRing2.rotation.z = -elapsed * 0.65;
@@ -1361,7 +1448,18 @@
       scene.add(ray);
     }
 
-    const petals = createAmbientParticles({ count: 320, color: 0xffb8d5, size: 0.15, velY: -0.78, driftX: 0.85, seed: 66 });
+    // AAA Moonlit Sakura Pond Mist & Glowing Giant Full Moon!
+    const moonDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(6.8, 36),
+      new THREE.MeshBasicMaterial({ color: 0xffe9d2, transparent: true, opacity: 0.92 })
+    );
+    moonDisc.position.set(16, 26, -68);
+    scene.add(moonDisc);
+
+    const sakuraMist = kit.createGroundMistLayer(0xffb8d2, 82, 0.20);
+    scene.add(sakuraMist.mesh);
+
+    const petals = createAmbientParticles({ count: 360, color: 0xffb8d5, size: 0.15, velY: -0.78, driftX: 0.85, seed: 66 });
     scene.add(petals);
 
     return {
@@ -1373,6 +1471,7 @@
       scene,
       update(dt, elapsed) {
         sky.uniforms.uTime.value = elapsed;
+        sakuraMist.uniforms.uTime.value = elapsed;
         pond.uniforms.uTime.value = elapsed;
         bamboos.forEach((b) => {
           b.rotation.z = Math.sin(elapsed * 1.15 + b.userData.phase) * 0.036;
@@ -1424,17 +1523,33 @@
     backLight.position.set(-8, 7, -4);
     scene.add(backLight);
 
-    // Scorched Urban Battleground Asphalt Floor
-    const asphaltMaps = kit.createWetAsphaltTextures(18, 18);
+    // AAA Scorched Magma-Cracked Urban Battleground Floor (glowing molten lava fissures!)
+    const magmaMaps = kit.createMagmaCrackedFloorTextures(14, 14);
     const floorMat = new THREE.MeshStandardMaterial({
-      map: asphaltMaps.map,
-      roughnessMap: asphaltMaps.roughnessMap,
+      map: magmaMaps.map,
+      emissiveMap: magmaMaps.emissiveMap,
+      emissive: new THREE.Color(0xff5214),
+      emissiveIntensity: 0.95,
+      bumpMap: magmaMaps.bumpMap,
+      bumpScale: 0.14,
       roughness: 0.78,
-      metalness: 0.18,
+      metalness: 0.16,
     });
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), floorMat);
     ground.rotation.x = -Math.PI / 2;
     scene.add(ground);
+
+    // Sweeping Military Anti-Kaiju Searchlight Beams cutting through the crimson sky!
+    const searchlights = [];
+    for (let i = 0; i < 4; i++) {
+      const sl = kit.createGodRayShaft(i % 2 === 0 ? 0xffcf88 : 0xff6238, 0.7, 5.2, 48, 0.11);
+      sl.position.set(-18 + i * 12, 20, -28);
+      scene.add(sl);
+      searchlights.push(sl);
+    }
+
+    const battleMist = kit.createGroundMistLayer(0xff5422, 88, 0.26);
+    scene.add(battleMist.mesh);
 
     // Glowing Lava Impact Crater at (0, 0.04, -15.5) where Red King slams down!
     const craterRim = new THREE.Mesh(
@@ -1514,6 +1629,11 @@
       scene,
       update(dt, elapsed) {
         sky.uniforms.uTime.value = elapsed;
+        battleMist.uniforms.uTime.value = elapsed;
+        floorMat.emissiveIntensity = 0.8 + Math.sin(elapsed * 3.2) * 0.25;
+        searchlights.forEach((sl, idx) => {
+          sl.rotation.z = Math.sin(elapsed * (0.45 + idx * 0.12) + idx * 1.5) * 0.42;
+        });
         craterCore.material.opacity = 0.42 + Math.sin(elapsed * 4.5) * 0.16;
         craterLight.intensity = 2.8 + Math.sin(elapsed * 5.2) * 0.7;
         beacons.forEach((b, idx) => {

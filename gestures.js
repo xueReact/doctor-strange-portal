@@ -138,15 +138,6 @@
       lm[4].y > lm[2].y + 0.038 &&
       lm[4].y > lm[5].y + 0.025;
     const isFingerGun = thumb && index && middleCurled && ringCurled && pinkyCurled;
-    const isPeaceV =
-      index &&
-      middle &&
-      ringCurled &&
-      pinkyCurled &&
-      !thumb &&
-      dist2D(lm[8], lm[12]) > plen * 0.28 &&
-      idxDirY < -0.35;
-    const isShush = !thumb && index && middleCurled && ringCurled && pinkyCurled && idxDirY < -0.62;
     const isOpenPalm = fourCount >= 4 && !isOkSign;
     const isClosedFist = fourCount === 0 && !isThumbsUp && !isThumbsDown && !isShaka6;
 
@@ -171,8 +162,6 @@
       isThumbsUp,
       isThumbsDown,
       isFingerGun,
-      isPeaceV,
-      isShush,
       isOpenPalm,
       isClosedFist,
     };
@@ -205,11 +194,8 @@
   const POSE_META = {
     kangkang:   { hold: 0.22, lock: 6600, label: '⚡ 康康「以下犯上」终极核爆' },
     crossx:     { hold: 0.22, lock: 1950, label: '❌ 不要再打啦，给你叉叉！' },
+    elbow:      { hold: 0.24, lock: 3700, label: '🐸 黑龙江省重肘出击！' },
     heart:      { hold: 0.26, lock: 2150, label: '🫶 疯狂星期四，V我50！' },
-    namaste:    { hold: 0.28, lock: 2550, label: '🙏 功德 +999，佛祖原谅你！' },
-    spiritbomb: { hold: 0.30, lock: 3150, label: '🙌 元气弹 · 借我点赞！' },
-    kamehameha: { hold: 0.28, lock: 2850, label: '👐 龟——派——气——功！' },
-    elbow:      { hold: 0.24, lock: 3700, label: '❄️ 黑龙江省重肘出击！' },
     tiga:       { hold: 0.25, lock: 2750, label: '✨ 哉佩利敖射线！' },
     six_double: { hold: 0.24, lock: 2450, label: '🤙🤙 双倍 666！这波操作太秀啦！' },
     shield:     { hold: 0.28, lock: 3250, label: '🛡️ 想打我？绝对防御弹反！' },
@@ -219,8 +205,6 @@
     thumbsup:   { hold: 0.26, lock: 2050, label: '👍 收藏加关注后台私信' },
     thumbsdown: { hold: 0.26, lock: 2050, label: '👎 菜就多练，给你差评！' },
     gun:        { hold: 0.24, lock: 1850, label: '🔫 biubiubiu打你打你' },
-    peace:      { hold: 0.25, lock: 2050, label: '✌️ 汗流浃背了吧老弟！' },
-    shush:      { hold: 0.28, lock: 2250, label: '🤫 全员闭嘴，听我指挥！' },
     repulsor:   { hold: 0.38, lock: 2350, label: '💥 贾维斯，给我轰他丫的！' },
   };
 
@@ -318,7 +302,7 @@
 
       this.active = true;
       this.lastFrameTime = performance.now();
-      this.cb.onStatus?.('live', '摄像头手势已开启 · 23 种手势全部就绪（按 G 打开手势库）');
+      this.cb.onStatus?.('live', '摄像头手势已开启 · 18 招精选无冲突手势全部就绪（按 G 打开手势库）');
 
       const loop = async () => {
         if (!this.active) return;
@@ -379,12 +363,12 @@
           if (segDist < 0.085 && dot < 0.90) return 'crossx';
         }
 
-        // 2.5) 黑龙江肘击 ❄️: BOTH hands clenched into tight fists close together at chest (boxing/elbow guard clash!)
+        // 3) 黑龙江肘击 🐸: BOTH hands clenched into tight fists close together at chest
         if (a.isClosedFist && b.isClosedFist && palmDist < 0.38) {
           return 'elbow';
         }
 
-        // 3) 双手比心 🫶 (疯狂星期四，V我50！): Index tips meet at top, thumb tips meet below, wrists arched apart
+        // 4) 双手比心 🫶 (疯狂星期四，V我50！): Index tips meet at top, thumb tips meet below, wrists arched apart
         const idxTipDist = dist2D(a.lm[8], b.lm[8]);
         const thumbTipDist = dist2D(a.lm[4], b.lm[4]);
         const thumbsBelowIndex = (a.lm[4].y + b.lm[4].y) * 0.5 > (a.lm[8].y + b.lm[8].y) * 0.5 + 0.028;
@@ -392,44 +376,7 @@
           return 'heart';
         }
 
-        // 4) 双手合十 🙏 (赛博木鱼功德+999): Both hands upright & pressed tightly together (wrists, palms & fingertips)
-        if (
-          a.fourCount >= 3 &&
-          b.fourCount >= 3 &&
-          a.palmDirY < -0.42 &&
-          b.palmDirY < -0.42 &&
-          palmDist < 0.14 &&
-          wristDist < 0.16 &&
-          midTipDist < 0.145
-        ) {
-          return 'namaste';
-        }
-
-        // 5) 双手高举过头顶 🙌 (元气弹): Both open palms raised high near top of frame & apart!
-        if (
-          a.fourCount >= 3 &&
-          b.fourCount >= 3 &&
-          a.lm[9].y < 0.34 &&
-          b.lm[9].y < 0.34 &&
-          palmDist > 0.22 &&
-          a.palmDirY < -0.22 &&
-          b.palmDirY < -0.22
-        ) {
-          return 'spiritbomb';
-        }
-
-        // 6) 龟派气功 👐: Wrists/heels pressed together while fingers cup open around energy sphere (not Namaste!)
-        if (
-          a.fourCount >= 3 &&
-          b.fourCount >= 3 &&
-          wristDist < 0.19 &&
-          midTipDist > 0.145 &&
-          palmDist < 0.26
-        ) {
-          return 'kamehameha';
-        }
-
-        // 7) 迪迦光波 (L-Cross): Both hands open/flat (>=3 fingers), ONE vertical + ONE horizontal forming L/+!
+        // 5) 迪迦光波 (L-Cross): Both hands open/flat (>=3 fingers), ONE vertical + ONE horizontal forming L/+!
         if (a.fourCount >= 3 && b.fourCount >= 3) {
           const aVert = Math.abs(a.palmDirY) > 0.68 && Math.abs(a.palmDirX) < 0.52;
           const aHoriz = Math.abs(a.palmDirX) > 0.68 && Math.abs(a.palmDirY) < 0.52;
@@ -443,18 +390,17 @@
           if (perpendicular && handsNear) return 'tiga';
         }
 
-        // 8) 双手 666 强化攻击: BOTH hands making Shaka 6!
+        // 6) 双手 666 强化攻击: BOTH hands making Shaka 6!
         if (a.isShaka6 && b.isShaka6) return 'six_double';
 
-        // 9) 双手能量护盾: BOTH hands open palms upright at chest height, clearly separated & steady!
+        // 7) 双手能量护盾: BOTH hands open palms upright & steady facing forward!
         if (
           a.isOpenPalm &&
           b.isOpenPalm &&
           a.palmDirY < -0.32 &&
           b.palmDirY < -0.32 &&
-          palmDist > 0.19 &&
-          (a.lm[9].y + b.lm[9].y) * 0.5 >= 0.34 &&
-          speed < 0.38
+          palmDist > 0.16 &&
+          speed < 0.36
         ) {
           return 'shield';
         }
@@ -468,16 +414,12 @@
             if (h.isThumbsUp) return 'thumbsup';
             if (h.isThumbsDown) return 'thumbsdown';
             if (h.isFingerGun) return 'gun';
-            if (h.isPeaceV) return 'peace';
-            if (h.isShush) return 'shush';
           }
         }
         return null;
       }
 
       // ==================== SINGLE-HAND STATIC GESTURES ====================
-      // Require steady hand (speed < 0.34) so sweeping your finger/hand in a circle to open a portal
-      // NEVER gets hijacked by Shush / FingerGun / PeaceV / Repulsor!
       if (speed >= 0.34) return null;
 
       const h = analyzed[0];
@@ -487,8 +429,6 @@
       if (h.isThumbsUp) return 'thumbsup';
       if (h.isThumbsDown) return 'thumbsdown';
       if (h.isFingerGun) return 'gun';
-      if (h.isPeaceV) return 'peace';
-      if (h.isShush) return 'shush';
 
       // Iron Man Repulsor: 1 open palm upright & held VERY STEADY facing forward while portal is CLOSED
       if (!this.portalOpen && h.isOpenPalm && h.palmDirY < -0.28 && speed < 0.16) {

@@ -545,6 +545,147 @@
     return rt.texture;
   }
 
+  // 11) AAA Volumetric Drifting Ground Mist Shader (Unreal Engine style atmospheric low-fog layer!)
+  function createGroundMistLayer(colorHex = 0xffcfa0, size = 86, opacity = 0.24) {
+    const uniforms = {
+      uTime: { value: 0 },
+      uColor: { value: new THREE.Color(colorHex) },
+      uOpacity: { value: opacity },
+    };
+    const mat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      uniforms,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform vec3 uColor;
+        uniform float uOpacity;
+        varying vec2 vUv;
+        void main() {
+          vec2 p = vUv * 2.0 - 1.0;
+          float rad = length(p);
+          if (rad > 1.0) discard;
+          float n1 = sin(p.x * 5.2 + uTime * 0.28) * cos(p.y * 4.6 - uTime * 0.22);
+          float n2 = sin((p.x + p.y) * 8.4 - uTime * 0.42) * cos((p.x - p.y) * 7.2 + uTime * 0.31);
+          float wisps = clamp(0.45 + 0.35 * n1 + 0.25 * n2, 0.0, 1.0);
+          float edge = (1.0 - smoothstep(0.35, 1.0, rad));
+          float alpha = wisps * edge * uOpacity;
+          gl_FragColor = vec4(uColor * (0.9 + 0.3 * wisps), alpha);
+        }
+      `,
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = 0.38;
+    return { mesh, uniforms };
+  }
+
+  // 12) AAA Scorched Basalt + Glowing Magma Fissure Floor PBR Maps (for Red King Earth Showdown!)
+  function createMagmaCrackedFloorTextures(rx = 10, ry = 10) {
+    const size = 512;
+    const rand = seededRandom(777);
+    const cCol = document.createElement('canvas');
+    const cEmi = document.createElement('canvas');
+    const cBmp = document.createElement('canvas');
+    cCol.width = cEmi.width = cBmp.width = size;
+    cCol.height = cEmi.height = cBmp.height = size;
+    const ctxC = cCol.getContext('2d');
+    const ctxE = cEmi.getContext('2d');
+    const ctxB = cBmp.getContext('2d');
+
+    ctxC.fillStyle = '#1b1619';
+    ctxC.fillRect(0, 0, size, size);
+    ctxE.fillStyle = '#000000';
+    ctxE.fillRect(0, 0, size, size);
+    ctxB.fillStyle = '#a0a0a0';
+    ctxB.fillRect(0, 0, size, size);
+
+    // Scorched rock grain
+    for (let i = 0; i < 2400; i++) {
+      const g = 18 + Math.floor(rand() * 28);
+      ctxC.fillStyle = `rgb(${g + 4},${g},${g + 2})`;
+      ctxC.fillRect(rand() * size, rand() * size, 3 + rand() * 5, 2 + rand() * 4);
+    }
+
+    // Glowing jagged volcanic magma fissures
+    for (let k = 0; k < 14; k++) {
+      let x = rand() * size;
+      let y = rand() * size;
+      let ang = rand() * Math.PI * 2;
+      ctxE.strokeStyle = k % 3 === 0 ? '#ffaa28' : '#ff3d10';
+      ctxE.shadowColor = '#ff3800';
+      ctxE.shadowBlur = 10;
+      ctxE.lineWidth = 2.5 + rand() * 2.5;
+      ctxB.strokeStyle = '#141414';
+      ctxB.lineWidth = 6;
+      ctxE.beginPath();
+      ctxB.beginPath();
+      ctxE.moveTo(x, y);
+      ctxB.moveTo(x, y);
+      for (let s = 0; s < 8; s++) {
+        ang += (rand() - 0.5) * 1.1;
+        x += Math.cos(ang) * (24 + rand() * 34);
+        y += Math.sin(ang) * (24 + rand() * 34);
+        ctxE.lineTo(x, y);
+        ctxB.lineTo(x, y);
+      }
+      ctxE.stroke();
+      ctxB.stroke();
+    }
+
+    return {
+      map: makeRepeatTex(cCol, rx, ry, true),
+      emissiveMap: makeRepeatTex(cEmi, rx, ry, true),
+      bumpMap: makeRepeatTex(cBmp, rx, ry, false),
+    };
+  }
+
+  // 13) Ornate Etched Celestial / Arcane Halo Ring Mesh (floating sky landmark for AAA vistas!)
+  function createCelestialRingMesh(innerR, outerR, colorHex = '#ffbe48', glowHex = '#ff6a00') {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext('2d');
+    const mid = 256;
+    ctx.strokeStyle = colorHex;
+    ctx.shadowColor = glowHex;
+    ctx.shadowBlur = 14;
+    [238, 224, 188, 174].forEach((r, i) => {
+      ctx.lineWidth = i % 2 === 0 ? 4 : 2;
+      ctx.beginPath();
+      ctx.arc(mid, mid, r, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+    for (let i = 0; i < 48; i++) {
+      const a = (i / 48) * Math.PI * 2;
+      ctx.lineWidth = i % 4 === 0 ? 3.5 : 1.5;
+      ctx.beginPath();
+      ctx.moveTo(mid + Math.cos(a) * 188, mid + Math.sin(a) * 188);
+      ctx.lineTo(mid + Math.cos(a) * 224, mid + Math.sin(a) * 224);
+      ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      opacity: 0.72,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    return new THREE.Mesh(new THREE.RingGeometry(innerR, outerR, 64), mat);
+  }
+
   window.PBRKit = {
     seededRandom,
     createFlagstoneTextures,
@@ -557,5 +698,8 @@
     createGodRayShaft,
     createHoloBillboardMaterial,
     buildSceneEnvMap,
+    createGroundMistLayer,
+    createMagmaCrackedFloorTextures,
+    createCelestialRingMesh,
   };
 })();
