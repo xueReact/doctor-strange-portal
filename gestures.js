@@ -457,8 +457,8 @@
           return 'shield';
         }
 
-        // Single-hand iconic shapes when second hand is idle nearby
-        if (speed < 0.28) {
+        // Single-hand iconic shapes when second hand is idle & primary hand is held steady (NOT circling!)
+        if (speed < 0.30) {
           for (const h of analyzed) {
             if (h.isSpider) return 'spider';
             if (h.isOkSign) return 'ok';
@@ -473,7 +473,11 @@
         return null;
       }
 
-      // ==================== SINGLE-HAND GESTURES ====================
+      // ==================== SINGLE-HAND STATIC GESTURES ====================
+      // Require steady hand (speed < 0.34) so sweeping your finger/hand in a circle to open a portal
+      // NEVER gets hijacked by Shush / FingerGun / PeaceV / Repulsor!
+      if (speed >= 0.34) return null;
+
       const h = analyzed[0];
       if (h.isSpider) return 'spider';
       if (h.isOkSign) return 'ok';
@@ -484,8 +488,8 @@
       if (h.isPeaceV) return 'peace';
       if (h.isShush) return 'shush';
 
-      // Iron Man Repulsor: 1 open palm upright & held STEADY facing forward while portal is CLOSED
-      if (!this.portalOpen && h.isOpenPalm && h.palmDirY < -0.28 && speed < 0.20) {
+      // Iron Man Repulsor: 1 open palm upright & held VERY STEADY facing forward while portal is CLOSED
+      if (!this.portalOpen && h.isOpenPalm && h.palmDirY < -0.28 && speed < 0.16) {
         return 'repulsor';
       }
 
@@ -574,33 +578,49 @@
       const vy = (this.smoothPos.y - this.prevSmoothPos.y) / Math.max(dt, 0.016);
       const speed = Math.hypot(vx, vy);
 
+      // Always record motion trail first so circle-drawing tracks smoothly from frame 1!
+      this.trail.push({ x: this.smoothPos.x, y: this.smoothPos.y, t: now });
+      while (this.trail.length > 0 && now - this.trail[0].t > 1050) {
+        this.trail.shift();
+      }
+
+      // Determine if user is actively in a 2D circular portal-casting motion!
+      // Once circle-drawing has started (accumulatedSweep > 0.75 rad) OR hand is sweeping briskly (speed > 0.36),
+      // lock out static combat poses so drawing a circle NEVER accidentally triggers Shush / Gun / Peace / Repulsor!
+      const isActivelyCircling = !this.portalOpen && (Math.abs(this.accumulatedSweep) > 0.75 || speed > 0.36);
+
       // ==========================================================
-      // 1) CHECK ALL 9 COMBAT & HERO SKILL GESTURES FIRST!
+      // 1) CHECK STATIC COMBAT & HERO SKILL GESTURES (ONLY when NOT actively circling!)
       // ==========================================================
-      const pose = this._classifySkillPose(analyzed, speed);
-      if (pose) {
-        if (this.pendingPose === pose) {
-          this.pendingHoldTime += dt;
+      if (!isActivelyCircling) {
+        const pose = this._classifySkillPose(analyzed, speed);
+        if (pose) {
+          if (this.pendingPose === pose) {
+            this.pendingHoldTime += dt;
+          } else {
+            this.pendingPose = pose;
+            this.pendingHoldTime = 0;
+          }
+          // Quickly drain any stale trail sweep while holding a static pose
+          this.accumulatedSweep *= Math.max(0, 1 - dt * 6.0);
+
+          const meta = POSE_META[pose];
+          const pct = Math.min(100, Math.round((this.pendingHoldTime / meta.hold) * 100));
+          this.cb.onGestureLabel?.(`${meta.label} ${pct}%`);
+
+          if (this.pendingHoldTime >= meta.hold) {
+            this.lockActions(meta.lock, meta.label);
+            if (pose === 'kangkang') {
+              this.cb.onKangkangGesture?.();
+            } else {
+              this.cb.onSkillGesture?.(pose);
+            }
+          }
+          return;
         } else {
-          this.pendingPose = pose;
+          this.pendingPose = null;
           this.pendingHoldTime = 0;
         }
-        // Reset circle accumulator when user is clearly holding a combat pose
-        this.accumulatedSweep *= Math.max(0, 1 - dt * 4.0);
-
-        const meta = POSE_META[pose];
-        const pct = Math.min(100, Math.round((this.pendingHoldTime / meta.hold) * 100));
-        this.cb.onGestureLabel?.(`${meta.label} ${pct}%`);
-
-        if (this.pendingHoldTime >= meta.hold) {
-          this.lockActions(meta.lock, meta.label);
-          if (pose === 'kangkang') {
-            this.cb.onKangkangGesture?.();
-          } else {
-            this.cb.onSkillGesture?.(pose);
-          }
-        }
-        return;
       } else {
         this.pendingPose = null;
         this.pendingHoldTime = 0;
@@ -611,11 +631,6 @@
         this._drawPalmMandala(anchorHand[9].x * w, anchorHand[9].y * h, 26);
       }
 
-      // Update spark trail for circle drawing
-      this.trail.push({ x: this.smoothPos.x, y: this.smoothPos.y, t: now });
-      while (this.trail.length > 0 && now - this.trail[0].t > 1050) {
-        this.trail.shift();
-      }
       this._drawSparkTrail();
 
       // ==========================================================
@@ -673,13 +688,18 @@
       }
 
       // ==========================================================
-      // 3) DOCTOR STRANGE CIRCLE DRAW (Motion-Based, Portal Closed)
+      // 3) DOCTOR STRANGE CIRCLE DRAW (Strict 2D Circularity — Zero False Triggers!)
       // ==========================================================
-      if (this.trail.length >= 6 && speed > 0.16 && !primaryInfo.isClosedFist) {
+      if (this.trail.length >= 7 && speed > 0.24 && !primaryInfo.isClosedFist) {
         let cx = 0, cy = 0;
+        let minX = 1, maxX = 0, minY = 1, maxY = 0;
         for (const p of this.trail) {
           cx += p.x;
           cy += p.y;
+          if (p.x < minX) minX = p.x;
+          if (p.x > maxX) maxX = p.x;
+          if (p.y < minY) minY = p.y;
+          if (p.y > maxY) maxY = p.y;
         }
         cx /= this.trail.length;
         cy /= this.trail.length;
@@ -690,22 +710,29 @@
         }
         avgR /= this.trail.length;
 
-        if (avgR > 0.045) {
+        // Require true 2D loop extent in BOTH X and Y (> 0.085) and real circle radius (> 0.055)
+        // so horizontal waving, raising a hand, or vertical chops NEVER falsely open a portal!
+        const spanX = maxX - minX;
+        const spanY = maxY - minY;
+        const isTrue2DLoop = avgR > 0.055 && spanX > 0.085 && spanY > 0.085;
+
+        if (isTrue2DLoop) {
           const prevA = Math.atan2(this.prevSmoothPos.y - cy, this.prevSmoothPos.x - cx);
           const currA = Math.atan2(this.smoothPos.y - cy, this.smoothPos.x - cx);
           let dA = currA - prevA;
           while (dA > Math.PI) dA -= Math.PI * 2;
           while (dA < -Math.PI) dA += Math.PI * 2;
 
-          const twoHandBoost = anchorHand ? 1.5 : 1.0;
-          if (Math.abs(dA) > 0.02 && Math.abs(dA) < 1.1) {
+          const twoHandBoost = anchorHand ? 1.45 : 1.0;
+          if (Math.abs(dA) > 0.03 && Math.abs(dA) < 1.05) {
             if (this.accumulatedSweep !== 0 && Math.sign(dA) !== Math.sign(this.accumulatedSweep)) {
-              this.accumulatedSweep *= 0.82;
+              // Strong penalty on direction reversal so back-and-forth waving never accumulates!
+              this.accumulatedSweep *= 0.65;
             }
             this.accumulatedSweep += dA * twoHandBoost;
           }
 
-          const charge = Math.min(1, Math.abs(this.accumulatedSweep) / (Math.PI * 2.45));
+          const charge = Math.min(1, Math.abs(this.accumulatedSweep) / (Math.PI * 2.55));
           this.cb.onCircleDraw?.({
             nx: this.smoothPos.x,
             ny: this.smoothPos.y,
@@ -718,12 +745,12 @@
 
           this.cb.onGestureLabel?.(
             anchorHand
-              ? `✨ 双手悬戒蓄力 ${Math.round(charge * 100)}%`
+              ? `✨ 双手悬戒画圈蓄力 ${Math.round(charge * 100)}%`
               : `🔥 画圈召唤传送门 ${Math.round(charge * 100)}%`
           );
 
           if (charge >= 1) {
-            this.lockActions(900, '开启悬戒任意门');
+            this.lockActions(950, '开启悬戒任意门');
             this.cb.onCircleComplete?.();
           }
           return;

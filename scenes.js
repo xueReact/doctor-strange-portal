@@ -1428,9 +1428,8 @@
     const asphaltMaps = kit.createWetAsphaltTextures(18, 18);
     const floorMat = new THREE.MeshStandardMaterial({
       map: asphaltMaps.map,
-      bumpMap: asphaltMaps.bumpMap,
-      bumpScale: 0.08,
-      roughness: 0.72,
+      roughnessMap: asphaltMaps.roughnessMap,
+      roughness: 0.78,
       metalness: 0.18,
     });
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), floorMat);
@@ -1456,10 +1455,10 @@
 
     // Ruined Urban Skyscrapers & Shattered Highway Pillars ringing the perimeter (open central boss arena!)
     const concreteMat = new THREE.MeshStandardMaterial({ color: 0x38363c, roughness: 0.88, metalness: 0.12 });
-    const winTex = kit.createSkyscraperWindowTexture(707);
+    const winMaps = kit.createSkyscraperWindowTextures(707, '#ff9238');
     const bldgMat = new THREE.MeshStandardMaterial({
-      map: winTex,
-      emissiveMap: winTex,
+      map: winMaps.map,
+      emissiveMap: winMaps.emissiveMap,
       emissive: new THREE.Color(0xff9b42),
       emissiveIntensity: 0.45,
       roughness: 0.55,
