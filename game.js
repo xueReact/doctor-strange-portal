@@ -259,8 +259,8 @@
 
       const metaMap = {
         tiga:       { dur: 2.45, lock: 2700, name: '哉佩利敖射线！' },
-        gun:        { dur: 1.55, lock: 1800, name: '大人，时代变啦！Biubiu~' },
-        thumbsup:   { dur: 1.75, lock: 2000, name: '兄弟真棒！给你点个大赞！' },
+        gun:        { dur: 1.55, lock: 1800, name: 'biubiubiu打你打你' },
+        thumbsup:   { dur: 1.75, lock: 2000, name: '收藏加关注后台私信' },
         crossx:     { dur: 1.65, lock: 1900, name: '不要再打啦，给你叉叉！' },
         six:        { dur: 1.65, lock: 1900, name: '哈哈哈哈可以呀 666 呀！' },
         six_double: { dur: 2.15, lock: 2400, name: '双倍 666！这波操作太秀啦！' },
