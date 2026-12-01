@@ -36,11 +36,13 @@
         { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, encoding: THREE.LinearEncoding }
       );
 
-      // Build all 6 AAA Art-Directed 3D Worlds (with per-world PMREM HDR environment maps!)
+      // Build all 7 AAA Art-Directed 3D Worlds (including the Red King Earth Showdown Boss Arena!)
       this.worlds = window.WorldFactory.createAllWorlds(this.renderer);
       this.currentWorldIdx = 0; // Start at Kamar-Taj Sanctum
-      this.targetWorldIdx = 1;
-      this.shuffleBag = [];
+      this.redKingWorldIdx = this.worlds.findIndex((w) => w.id === 'redking_earth');
+      this.targetWorldIdx = this.redKingWorldIdx >= 0 ? this.redKingWorldIdx : 1;
+      // Put Red King Earth Showdown first in initial shuffle bag so opening your first portal leads straight to it!
+      this.shuffleBag = this.redKingWorldIdx >= 0 ? [this.redKingWorldIdx] : [];
 
       // Doctor Strange Portal VFX
       this.portalVFX = new window.StrangePortalVFX(PORTAL_RADIUS);
@@ -50,8 +52,21 @@
       // KangKang "以下犯上" Ultimate Orb-Drop & 3D Mega-Explosion VFX
       this.ultimateVFX = new window.KangkangUltimateVFX(this.audio);
 
-      // 7 Superhero & Meme Combat Skill VFX Engine (Tiga, Gun, ThumbsUp, Red X, 666, Repulsor, Shield!)
+      // 7+ Superhero & Meme Combat Skill VFX Engine
       this.skillsVFX = new window.SkillsVFXEngine(this.audio);
+
+      // Red King Kaiju Boss Encounter Engine (lives inside World 7: redking_earth!)
+      this.redKingBoss = new window.RedKingBossManager(this.audio, {
+        onFinalHitWarning: () => {
+          this.showToast('⚡ 雷德王残血！再来一招手势大招终结它！', 3000);
+        },
+        onBossDefeated: () => {
+          this.showToast('🏆 雷德王已被击败！现在空中画圈（或按 O）开任意门换场景吧！', 4200);
+        },
+      });
+      if (this.redKingWorldIdx >= 0) {
+        this.worlds[this.redKingWorldIdx].scene.add(this.redKingBoss.group);
+      }
 
       // Articulated 3D First-Person Hands (attached to camera so you always see your hands & Sling Ring!)
       this.handsRig = new window.FirstPersonHandsRig();
@@ -138,15 +153,24 @@
       this.skillsVFX.spiritGroup.visible = false;
       this.skillsVFX.elbowGroup.visible = false;
 
-      // Stagger remaining 5 destination worlds one-by-one every 85ms:
+      // Stagger remaining destination worlds one-by-one every 85ms:
       // 1 tiny offscreen pre-render into portalRT uploads ALL textures + compiles ALL shaders into VRAM during welcome screen!
       for (let i = 1; i < this.worlds.length; i++) {
-        const worldScene = this.worlds[i].scene;
+        const worldObj = this.worlds[i];
+        const worldScene = worldObj.scene;
         setTimeout(() => {
+          if (worldObj.isBossArena && this.redKingBoss) {
+            this.redKingBoss.group.visible = true;
+            this.redKingBoss.kaiju.root.visible = true;
+          }
           this.renderer.compile(worldScene, this.portalCamera);
           this.renderer.setRenderTarget(this.portalRT);
           this.renderer.render(worldScene, this.portalCamera);
           this.renderer.setRenderTarget(null);
+          if (worldObj.isBossArena && this.redKingBoss && this.redKingBoss.state === 'INACTIVE') {
+            this.redKingBoss.group.visible = false;
+            this.redKingBoss.kaiju.root.visible = false;
+          }
         }, i * 85);
       }
     }
@@ -262,6 +286,9 @@
       if (fired) {
         this.handsRig.triggerKangkangPose(2.4);
         this.gestureEngine?.lockActions(6500, '⚡ 以下犯上');
+        if (this.currentWorld.isBossArena && this.redKingBoss?.isBossTargetable()) {
+          this.redKingBoss.onPlayerAttack('kangkang');
+        }
       }
     }
 
@@ -297,6 +324,9 @@
         this.handsRig.triggerSkillPose(skillId, meta.dur);
         this.gestureEngine?.lockActions(meta.lock, meta.name);
         this.showSkillCallout(meta.name, skillId);
+        if (this.currentWorld.isBossArena && this.redKingBoss?.isBossTargetable()) {
+          this.redKingBoss.onPlayerAttack(skillId);
+        }
       }
     }
 
@@ -491,6 +521,9 @@
       this.gestureEngine.setPortalOpen(true);
 
       this._updatePortalHUD();
+      if (this.redKingBoss && this.redKingBoss.state === 'DEFEATED') {
+        this.redKingBoss._hideBanner();
+      }
       this.showToast(`🌀 任意门已开启！前方是「${this.targetWorld.name}」— 推掌/按 W 直接走进去！`);
     }
 
@@ -529,6 +562,48 @@
       this.audio.init();
       this.autoWalking = true;
       this.showToast(`🚀 正在步入「${this.targetWorld.name}」...`);
+    }
+
+    // Direct jump into the Red King Earth Showdown Boss Arena (via hotkey N or Guide click!)
+    enterRedKingArena() {
+      if (this.redKingWorldIdx < 0) return;
+      this.audio.init();
+      this.ui.startOverlay.classList.add('hidden');
+
+      // Detach shared rigs from old world
+      this.currentWorld.scene.remove(this.camera);
+      this.currentWorld.scene.remove(this.portalVFX.group);
+      this.currentWorld.scene.remove(this.portalVFX.trailLines);
+      this.currentWorld.scene.remove(this.ultimateVFX.group);
+      this.currentWorld.scene.remove(this.skillsVFX.group);
+
+      this.currentWorldIdx = this.redKingWorldIdx;
+      this.playerPos.set(0, EYE_HEIGHT, 3.8);
+      this.yaw = 0;
+      this.pitch = 0.08;
+
+      // Attach shared rigs to Red King Earth Showdown world
+      this.currentWorld.scene.add(this.camera);
+      this.currentWorld.scene.add(this.portalVFX.group);
+      this.currentWorld.scene.add(this.portalVFX.trailLines);
+      this.currentWorld.scene.add(this.ultimateVFX.group);
+      this.currentWorld.scene.add(this.skillsVFX.group);
+
+      this.audio.playPortalTraverse();
+      this.ui.warpFlash.style.opacity = '0.88';
+      setTimeout(() => { this.ui.warpFlash.style.opacity = '0'; }, 180);
+
+      this.portalState = 'CLOSED';
+      this.chargeProgress = 0;
+      this.prevLocalZ = 99;
+      this.portalVFX.openProgress = 0.0;
+      this.portalVFX.group.visible = false;
+      this.gestureEngine.setPortalOpen(false);
+      this.gestureEngine.resetCircle();
+
+      this._updateWorldHUD();
+      this._updatePortalHUD();
+      this.redKingBoss.startEncounter();
     }
 
     // Seamless 1:1 Portal Crossing! Swap currentWorld <-> targetWorld on exact plane threshold
@@ -586,7 +661,17 @@
 
       this._updateWorldHUD();
       this._updatePortalHUD();
-      this.showToast(`🌟 已抵达「${this.currentWorld.name}」！可四处探索，或再次画圈打开下一个随机场景`);
+
+      if (this.currentWorld.isBossArena && this.redKingBoss) {
+        // Face Red King's crater cleanly and begin 3-second Earth arrival countdown!
+        this.playerPos.set(0, EYE_HEIGHT, 3.8);
+        this.yaw = 0;
+        this.pitch = 0.08;
+        this.redKingBoss.startEncounter();
+      } else {
+        this.redKingBoss?.stopEncounter();
+        this.showToast(`🌟 已抵达「${this.currentWorld.name}」！可四处探索，或再次画圈打开下一个随机场景`);
+      }
     }
 
     _updatePortalCameraMatrix() {
@@ -765,6 +850,8 @@
           this.triggerCombatSkill('kamehameha');
         } else if (code === 'KeyB') {
           this.triggerCombatSkill('elbow');
+        } else if (code === 'KeyN') {
+          this.enterRedKingArena();
         }
       });
 
@@ -897,7 +984,10 @@
         guidePanel.querySelectorAll('[data-guide-action]').forEach((item) => {
           item.addEventListener('click', () => {
             const action = item.getAttribute('data-guide-action');
-            if (action === 'cam') {
+            if (action === 'boss_redking') {
+              guidePanel.classList.remove('open');
+              this.enterRedKingArena();
+            } else if (action === 'cam') {
               this.toggleCamera(false);
             } else if (action === 'mute') {
               this.toggleMute();
@@ -1007,10 +1097,11 @@
       this.playerPos.z = THREE.MathUtils.clamp(this.playerPos.z, -26, 22);
       this.playerPos.y = EYE_HEIGHT;
 
-      // Apply camera transform + combined dynamic explosion/skill trauma shake + FOV pressure punch!
+      // Apply camera transform + combined dynamic explosion/skill/boss trauma shake + FOV pressure punch!
       const shake = Math.max(
         this.ultimateVFX ? this.ultimateVFX.shakeIntensity : 0,
-        this.skillsVFX ? this.skillsVFX.shakeIntensity : 0
+        this.skillsVFX ? this.skillsVFX.shakeIntensity : 0,
+        this.redKingBoss ? this.redKingBoss.shakeIntensity : 0
       );
       const shakeSq = Math.min(3.2, shake * shake);
       const sx = shakeSq > 0.001 ? (Math.random() - 0.5) * 0.24 * shakeSq : 0;
@@ -1091,10 +1182,13 @@
         chargeProgress: this.chargeProgress,
       });
 
-      // Update current world animation, KangKang Ultimate VFX & Combat Skill VFX
+      // Update current world animation, KangKang Ultimate VFX, Combat Skill VFX & Red King Boss!
       this.currentWorld.update(dt, elapsed);
       this.ultimateVFX.update(dt, elapsed);
       this.skillsVFX.update(dt, elapsed, this.playerPos, this.yaw, this.pitch);
+      if (this.currentWorld.isBossArena && this.redKingBoss) {
+        this.redKingBoss.update(dt, elapsed);
+      }
 
       // Seamless 3rd-person cinematic camera override (e.g. 《生死狙击》-style spinning Elbow Ultimate!)
       const camOv = this.skillsVFX.cameraOverride;

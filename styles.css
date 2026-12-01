@@ -1403,6 +1403,172 @@ html, body {
   color: #ffb8e6;
 }
 
+/* ============================================================
+   RED KING BOSS FIGHT HUD (HP Bar + Countdown Banner + Final Hit Alert)
+   ============================================================ */
+#boss-hud {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 44px));
+  z-index: 26;
+  pointer-events: none;
+  background: rgba(14, 7, 10, 0.78);
+  border: 1px solid rgba(255, 88, 38, 0.58);
+  border-radius: 14px;
+  padding: 10px 16px 12px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 24px rgba(255, 65, 25, 0.25);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+#boss-hud.hidden {
+  opacity: 0;
+  transform: translate(-50%, -16px);
+}
+
+.boss-hud-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 7px;
+}
+
+.boss-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff3d6;
+  letter-spacing: 0.05em;
+  text-shadow: 0 0 12px rgba(255, 75, 25, 0.8);
+}
+
+.boss-name em {
+  font-style: normal;
+  font-size: 11px;
+  color: #ff9c66;
+  margin-left: 6px;
+  letter-spacing: 0.14em;
+}
+
+.boss-hp-num {
+  font-family: Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffd88a;
+}
+
+.boss-hp-track {
+  position: relative;
+  height: 14px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 130, 60, 0.45);
+  overflow: hidden;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+.boss-hp-trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  background: linear-gradient(90deg, #fff1a8, #ffffff);
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.boss-hp-fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  background: linear-gradient(90deg, #b80f18 0%, #ff3d14 55%, #ffaa1d 100%);
+  box-shadow: 0 0 16px rgba(255, 75, 20, 0.85);
+  transition: width 0.18s ease-out;
+}
+
+.boss-banner {
+  position: fixed;
+  top: 94px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  pointer-events: none;
+  text-align: center;
+  padding: 12px 26px;
+  border-radius: 16px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  max-width: calc(100vw - 32px);
+}
+
+.boss-banner.hidden {
+  opacity: 0;
+  transform: translate(-50%, -10px) scale(0.95);
+}
+
+.boss-banner.warning {
+  background: rgba(38, 10, 12, 0.86);
+  border: 1.5px solid rgba(255, 70, 35, 0.85);
+  box-shadow: 0 0 36px rgba(255, 45, 20, 0.55);
+}
+
+.boss-banner.danger {
+  background: rgba(52, 12, 8, 0.9);
+  border: 1.5px solid rgba(255, 165, 40, 0.9);
+  box-shadow: 0 0 42px rgba(255, 90, 20, 0.65);
+}
+
+.boss-banner.victory {
+  background: rgba(16, 26, 20, 0.88);
+  border: 1.5px solid rgba(255, 215, 95, 0.88);
+  box-shadow: 0 0 38px rgba(255, 195, 55, 0.52);
+}
+
+.boss-banner-main {
+  font-size: clamp(18px, 2.5vw, 28px);
+  font-weight: 900;
+  color: #fff6de;
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 18px rgba(255, 90, 25, 0.9);
+}
+
+.boss-banner-sub {
+  margin-top: 4px;
+  font-size: 13px;
+  color: #ffdca8;
+  letter-spacing: 0.04em;
+}
+
+#boss-final-alert {
+  position: fixed;
+  top: 86px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 31;
+  pointer-events: none;
+  padding: 9px 22px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(220, 20, 28, 0.92), rgba(255, 118, 12, 0.94));
+  border: 1.5px solid #ffea9c;
+  color: #fffdf0;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  box-shadow: 0 0 28px rgba(255, 60, 20, 0.85);
+  animation: finalPulse 0.72s ease-in-out infinite alternate;
+  white-space: nowrap;
+}
+
+#boss-final-alert.hidden {
+  display: none;
+}
+
+@keyframes finalPulse {
+  from { transform: translateX(-50%) scale(0.98); box-shadow: 0 0 18px rgba(255, 60, 20, 0.7); }
+  to   { transform: translateX(-50%) scale(1.06); box-shadow: 0 0 36px rgba(255, 210, 75, 0.95); }
+}
+
 @media (max-width: 780px) {
   .guide-popover { width: 340px; }
   .guide-skill-grid { grid-template-columns: 1fr; }

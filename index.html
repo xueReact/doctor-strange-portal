@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>双手开天地 · 3D 体感手势任意门</title>
-  <link rel="stylesheet" href="styles.css?v=20261201k" />
+  <link rel="stylesheet" href="styles.css?v=20261201l" />
 </head>
 <body>
   <!-- Main 3D WebGL Viewport -->
@@ -31,6 +31,29 @@
   <div id="skill-callout">
     <div class="sc-text" id="sc-text"></div>
     <div class="sc-light-line"></div>
+  </div>
+
+  <!-- Red King Boss Fight HUD (ONLY visible inside the Red King Earth Showdown world!) -->
+  <div id="boss-hud" class="hidden">
+    <div class="boss-hud-head">
+      <span class="boss-name">🦖 骷髅怪兽 · 雷德王 <em>RED KING</em></span>
+      <span class="boss-hp-num" id="boss-hp-text">1000 / 1000</span>
+    </div>
+    <div class="boss-hp-track">
+      <div class="boss-hp-trail" id="boss-hp-trail"></div>
+      <div class="boss-hp-fill" id="boss-hp-fill"></div>
+    </div>
+  </div>
+
+  <!-- Red King Countdown / Arrival / Victory Banner -->
+  <div id="boss-banner" class="boss-banner hidden">
+    <div class="boss-banner-main" id="boss-banner-main"></div>
+    <div class="boss-banner-sub" id="boss-banner-sub"></div>
+  </div>
+
+  <!-- Pulsing Final Blow Alert (shows when 1 single gesture will finish Red King!) -->
+  <div id="boss-final-alert" class="hidden">
+    ⚡ 最后一击！再使出一招彻底终结雷德王！
   </div>
 
   <!-- Minimal Floating Top HUD (Top-right kept 100% clear) -->
@@ -76,6 +99,10 @@
         <div class="guide-section">
           <div class="guide-sec-title">系统与视角</div>
           <div class="guide-list">
+            <div class="guide-row clickable" data-guide-action="boss_redking">
+              <span class="guide-keys"><span class="kbd ult">N</span></span>
+              <span class="guide-label"><b>🦖 雷德王降临战场</b> · 立即进入地球决战（3秒倒计时 Boss 战）</span>
+            </div>
             <div class="guide-row clickable" data-guide-action="cam">
               <span class="guide-keys"><span class="kbd">V</span></span>
               <span class="guide-label"><b>摄像头手势</b> · 开启 / 关闭实时追踪</span>
@@ -282,7 +309,7 @@
         'https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js',
         'https://unpkg.com/three@0.147.0/build/three.min.js',
       ];
-      const VER = '?v=20261201k';
+      const VER = '?v=20261201l';
       const APP_SCRIPTS = [
         'assets/GLTFLoader.js',
         'gestures-data.js' + VER,
@@ -292,6 +319,7 @@
         'portal.js' + VER,
         'ultimate.js' + VER,
         'skills.js' + VER,
+        'boss-redking.js' + VER,
         'hands3d.js' + VER,
         'gestures.js' + VER,
         'game.js' + VER,

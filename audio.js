@@ -1056,6 +1056,138 @@
         o.stop(t + 0.4);
       });
     }
+
+    // 18) Red King Boss Fight SFX (Countdown alarm, Kaiju Roar, Hit Crunch, Final Blow Alert, Victory Explosion!)
+    playCountdownBeep(urgent = false) {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(urgent ? 980 : 660, now);
+      o.frequency.exponentialRampToValueAtTime(urgent ? 520 : 440, now + 0.22);
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 1800;
+      g.gain.setValueAtTime(0.24, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      o.connect(lp);
+      lp.connect(g);
+      g.connect(this.master);
+      o.start(now);
+      o.stop(now + 0.3);
+    }
+
+    playRedKingRoar() {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      // Heavy seismic landing stomp
+      const sub = this.ctx.createOscillator();
+      const sg = this.ctx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(125, now);
+      sub.frequency.exponentialRampToValueAtTime(24, now + 0.85);
+      sg.gain.setValueAtTime(0.85, now);
+      sg.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+      sub.connect(sg);
+      sg.connect(this.master);
+      sub.start(now);
+      sub.stop(now + 0.98);
+
+      // Iconic metallic-reptilian kaiju roar growl!
+      [195, 292].forEach((baseF, idx) => {
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(baseF * 1.4, now + 0.12);
+        o.frequency.exponentialRampToValueAtTime(baseF * 0.55, now + 1.35);
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.Q.value = 3.0;
+        bp.frequency.setValueAtTime(idx === 0 ? 780 : 1280, now + 0.12);
+        bp.frequency.exponentialRampToValueAtTime(240, now + 1.35);
+        g.gain.setValueAtTime(0.001, now + 0.12);
+        g.gain.linearRampToValueAtTime(0.28, now + 0.25);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
+        o.connect(bp);
+        bp.connect(g);
+        g.connect(this.master);
+        o.start(now + 0.12);
+        o.stop(now + 1.45);
+      });
+    }
+
+    playBossHit(isCrit = false) {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = isCrit ? 'sawtooth' : 'triangle';
+      o.frequency.setValueAtTime(isCrit ? 260 : 190, now);
+      o.frequency.exponentialRampToValueAtTime(42, now + 0.26);
+      g.gain.setValueAtTime(isCrit ? 0.52 : 0.34, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      o.connect(g);
+      g.connect(this.master);
+      o.start(now);
+      o.stop(now + 0.32);
+    }
+
+    playFinalHitAlert() {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      [659.25, 880, 1318.5].forEach((f, i) => {
+        const t = now + i * 0.08;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.22, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+        o.connect(g);
+        g.connect(this.master);
+        o.start(t);
+        o.stop(t + 0.45);
+      });
+    }
+
+    playBossDefeat() {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      // Chain explosions + triumphant heroic fanfare chord!
+      [0, 0.35, 0.72, 1.15, 1.85].forEach((off, idx) => {
+        const t = now + off;
+        const n = this.ctx.createBufferSource();
+        n.buffer = this._createNoiseBuffer(0.65);
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(2200, t);
+        lp.frequency.exponentialRampToValueAtTime(140, t + 0.55);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(idx === 4 ? 0.8 : 0.42, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+        n.connect(lp);
+        lp.connect(g);
+        g.connect(this.master);
+        n.start(t);
+        n.stop(t + 0.62);
+      });
+      // Victory brass chord at t + 2.25s
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+        const t = now + 2.2 + idx * 0.06;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.14, t + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 1.15);
+        o.connect(g);
+        g.connect(this.master);
+        o.start(t);
+        o.stop(t + 1.2);
+      });
+    }
   }
 
   window.PortalAudio = PortalAudio;

@@ -1386,6 +1386,145 @@
     };
   }
 
+  // =========================================================================
+  // WORLD 7: 地球决战 · 雷德王降临 (Red King Kaiju Earth Showdown Arena!)
+  // =========================================================================
+  function buildRedKingArena(renderer) {
+    const kit = window.PBRKit;
+    const rand = kit.seededRandom(707);
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x281014, 0.014);
+
+    const sunDir = new THREE.Vector3(0.28, 0.24, -0.92).normalize();
+    const sky = kit.createAtmosphericSky({
+      zenith: 0x16070d,
+      horizon: 0xd9481c,
+      ground: 0x260c0a,
+      sunColor: 0xffb35c,
+      sunDir,
+      sunSize: 0.045,
+      cloudColor: 0xff6229,
+      cloudOpacity: 0.42,
+      starsOpacity: 0.14,
+    });
+    scene.add(sky.mesh);
+    if (renderer) scene.environment = kit.buildSceneEnvMap(renderer, 0x240b10, 0xd95522, 0x2a100c);
+
+    // Exact unified light budget (1 Hemi + 1 Dir + 2 PointLights -> 0ms shader recompile!)
+    scene.add(new THREE.HemisphereLight(0xffb580, 0x261212, 0.92));
+    const sun = new THREE.DirectionalLight(0xffb06b, 2.05);
+    sun.position.copy(sunDir).multiplyScalar(48);
+    scene.add(sun);
+
+    const craterLight = new THREE.PointLight(0xff5218, 3.2, 34);
+    craterLight.position.set(0, 4.5, -15.5);
+    scene.add(craterLight);
+
+    const backLight = new THREE.PointLight(0xffaa44, 2.0, 28);
+    backLight.position.set(-8, 7, -4);
+    scene.add(backLight);
+
+    // Scorched Urban Battleground Asphalt Floor
+    const asphaltMaps = kit.createWetAsphaltTextures(18, 18);
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: asphaltMaps.map,
+      bumpMap: asphaltMaps.bumpMap,
+      bumpScale: 0.08,
+      roughness: 0.72,
+      metalness: 0.18,
+    });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), floorMat);
+    ground.rotation.x = -Math.PI / 2;
+    scene.add(ground);
+
+    // Glowing Lava Impact Crater at (0, 0.04, -15.5) where Red King slams down!
+    const craterRim = new THREE.Mesh(
+      new THREE.TorusGeometry(4.8, 0.52, 8, 28),
+      new THREE.MeshStandardMaterial({ color: 0x2d2424, roughness: 0.95, flatShading: true })
+    );
+    craterRim.rotation.x = Math.PI / 2;
+    craterRim.position.set(0, 0.18, -15.5);
+    scene.add(craterRim);
+
+    const craterCore = new THREE.Mesh(
+      new THREE.CircleGeometry(4.6, 28),
+      new THREE.MeshBasicMaterial({ color: 0xff4a14, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    craterCore.rotation.x = -Math.PI / 2;
+    craterCore.position.set(0, 0.05, -15.5);
+    scene.add(craterCore);
+
+    // Ruined Urban Skyscrapers & Shattered Highway Pillars ringing the perimeter (open central boss arena!)
+    const concreteMat = new THREE.MeshStandardMaterial({ color: 0x38363c, roughness: 0.88, metalness: 0.12 });
+    const winTex = kit.createSkyscraperWindowTexture(707);
+    const bldgMat = new THREE.MeshStandardMaterial({
+      map: winTex,
+      emissiveMap: winTex,
+      emissive: new THREE.Color(0xff9b42),
+      emissiveIntensity: 0.45,
+      roughness: 0.55,
+      metalness: 0.28,
+    });
+
+    const beacons = [];
+    for (let i = 0; i < 24; i++) {
+      const ang = (i / 24) * Math.PI * 2;
+      const dist = 24 + rand() * 20;
+      const x = Math.cos(ang) * dist;
+      const z = Math.sin(ang) * dist - 10;
+      const w = 3.2 + rand() * 4.5;
+      const d = 3.2 + rand() * 4.5;
+      const h = 8 + rand() * 26;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), i % 3 === 0 ? concreteMat : bldgMat);
+      b.position.set(x, h * 0.5 - 0.5, z);
+      b.rotation.z = (rand() - 0.5) * 0.14; // battle-damaged leaning towers!
+      scene.add(b);
+
+      if (i % 4 === 0) {
+        const beacon = new THREE.Mesh(
+          new THREE.SphereGeometry(0.32, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0xff2218 })
+        );
+        beacon.position.set(x, h + 0.2, z);
+        scene.add(beacon);
+        beacons.push(beacon);
+      }
+    }
+
+    // Scattered shattered rubble boulders around arena edges
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x453b36, roughness: 0.94, flatShading: true });
+    for (let i = 0; i < 20; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55 + rand() * 1.15, 0), rockMat);
+      rock.position.set(side * (7.5 + rand() * 11), 0.45, 2 - rand() * 28);
+      rock.rotation.set(rand() * 3, rand() * 3, rand() * 3);
+      scene.add(rock);
+    }
+
+    // Rising glowing battle embers & burning ash
+    const embers = createAmbientParticles({ count: 340, color: 0xff6e24, size: 0.14, velY: 1.35, driftX: 0.7, seed: 77 });
+    scene.add(embers);
+
+    return {
+      id: 'redking_earth',
+      name: '地球决战 · 雷德王降临',
+      subtitle: 'Red King Earth Showdown · 击退骷髅怪兽',
+      icon: '🦖',
+      accent: '#ff481c',
+      isBossArena: true,
+      scene,
+      update(dt, elapsed) {
+        sky.uniforms.uTime.value = elapsed;
+        craterCore.material.opacity = 0.42 + Math.sin(elapsed * 4.5) * 0.16;
+        craterLight.intensity = 2.8 + Math.sin(elapsed * 5.2) * 0.7;
+        beacons.forEach((b, idx) => {
+          b.visible = Math.sin(elapsed * 6.0 + idx) > 0;
+        });
+        stepAmbientParticles(embers, dt, elapsed);
+      },
+    };
+  }
+
   window.WorldFactory = {
     createAllWorlds(renderer) {
       return [
@@ -1395,6 +1534,7 @@
         buildMarsCanyon(renderer),
         buildAstralVoid(renderer),
         buildSakuraShrine(renderer),
+        buildRedKingArena(renderer),
       ];
     },
   };
