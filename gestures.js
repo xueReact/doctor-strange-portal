@@ -209,6 +209,7 @@
     namaste:    { hold: 0.28, lock: 2550, label: '🙏 功德 +999，佛祖原谅你！' },
     spiritbomb: { hold: 0.30, lock: 3150, label: '🙌 元气弹 · 借我点赞！' },
     kamehameha: { hold: 0.28, lock: 2850, label: '👐 龟——派——气——功！' },
+    elbow:      { hold: 0.24, lock: 2150, label: '❄️ 黑龙江省重肘出击！' },
     tiga:       { hold: 0.25, lock: 2750, label: '✨ 哉佩利敖射线！' },
     six_double: { hold: 0.24, lock: 2450, label: '🤙🤙 双倍 666！这波操作太秀啦！' },
     shield:     { hold: 0.28, lock: 3250, label: '🛡️ 想打我？绝对防御弹反！' },
@@ -315,7 +316,7 @@
 
       this.active = true;
       this.lastFrameTime = performance.now();
-      this.cb.onStatus?.('live', '摄像头手势已开启 · 21 种手势全部就绪（按 G 打开手势库）');
+      this.cb.onStatus?.('live', '摄像头手势已开启 · 23 种手势全部就绪（按 G 打开手势库）');
 
       const loop = async () => {
         if (!this.active) return;
@@ -374,6 +375,11 @@
           const segDist = segmentsDistance2D(a.lm[5], a.lm[8], b.lm[5], b.lm[8]);
           const dot = Math.abs(a.idxDirX * b.idxDirX + a.idxDirY * b.idxDirY);
           if (segDist < 0.085 && dot < 0.90) return 'crossx';
+        }
+
+        // 2.5) 黑龙江肘击 ❄️: BOTH hands clenched into tight fists close together at chest (boxing/elbow guard clash!)
+        if (a.isClosedFist && b.isClosedFist && palmDist < 0.38) {
+          return 'elbow';
         }
 
         // 3) 双手比心 🫶 (疯狂星期四，V我50！): Index tips meet at top, thumb tips meet below, wrists arched apart

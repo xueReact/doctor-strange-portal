@@ -945,6 +945,74 @@
       n.start(tFire);
       n.stop(tFire + 1.85);
     }
+
+    // 17) Heilongjiang Frost Elbow Strike: Blizzard windup -> seismic heavy impact + shattering ice crack!
+    playHeilongjiangElbow() {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+
+      // 0..0.28s howling arctic windup whoosh
+      const wind = this.ctx.createBufferSource();
+      wind.buffer = this._createNoiseBuffer(0.35);
+      const wbp = this.ctx.createBiquadFilter();
+      wbp.type = 'bandpass';
+      wbp.Q.value = 2.0;
+      wbp.frequency.setValueAtTime(420, now);
+      wbp.frequency.exponentialRampToValueAtTime(2400, now + 0.27);
+      const wg = this.ctx.createGain();
+      wg.gain.setValueAtTime(0.001, now);
+      wg.gain.linearRampToValueAtTime(0.28, now + 0.24);
+      wg.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+      wind.connect(wbp);
+      wbp.connect(wg);
+      wg.connect(this.master);
+      wind.start(now);
+      wind.stop(now + 0.32);
+
+      // 0.28s Heavy seismic elbow smash sub-bass punch!
+      const tHit = now + 0.28;
+      const sub = this.ctx.createOscillator();
+      const sg = this.ctx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(175, tHit);
+      sub.frequency.exponentialRampToValueAtTime(24, tHit + 0.65);
+      sg.gain.setValueAtTime(0.85, tHit);
+      sg.gain.exponentialRampToValueAtTime(0.001, tHit + 0.72);
+      sub.connect(sg);
+      sg.connect(this.master);
+      sub.start(tHit);
+      sub.stop(tHit + 0.75);
+
+      // Explosive ice-shatter crack + frozen shards chime!
+      const crack = this.ctx.createBufferSource();
+      crack.buffer = this._createNoiseBuffer(0.55);
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 1400;
+      const cg = this.ctx.createGain();
+      cg.gain.setValueAtTime(0.62, tHit);
+      cg.gain.exponentialRampToValueAtTime(0.001, tHit + 0.45);
+      crack.connect(hp);
+      hp.connect(cg);
+      cg.connect(this.master);
+      crack.start(tHit);
+      crack.stop(tHit + 0.48);
+
+      [1760, 2349, 3136, 4186].forEach((f, idx) => {
+        const t = tHit + idx * 0.035;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(f, t);
+        o.frequency.exponentialRampToValueAtTime(f * 0.78, t + 0.22);
+        g.gain.setValueAtTime(0.11, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        o.connect(g);
+        g.connect(this.master);
+        o.start(t);
+        o.stop(t + 0.28);
+      });
+    }
   }
 
   window.PortalAudio = PortalAudio;

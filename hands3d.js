@@ -868,7 +868,8 @@
             this.skillPose === 'shush' ||
             this.skillPose === 'spiritbomb' ||
             this.skillPose === 'kamehameha' ||
-            this.skillPose === 'peace'
+            this.skillPose === 'peace' ||
+            this.skillPose === 'elbow'
           ? 0x38e8ff
           : this.skillPose === 'spider'
           ? 0xdcf6ff
@@ -1295,6 +1296,46 @@
           rightCurls = { thumb: 0.12, index: 0.10, middle: 0.10, ring: 0.12, pinky: 0.14 };
           rightSplay = 1.48;
           rightTipGlow = 1.0;
+        }
+      } else if (this.skillPose === 'elbow') {
+        // ❄️ 黑龙江省重肘出击！3 阶段暴烈横肘动作：
+        // 0~0.28s 双拳抱肘拉满右侧蓄力 -> 0.28~0.50s 右前臂铁拳猛烈向左横扫砸碎画面 -> 0.50s+ 霸气低垂震颤收势！
+        const st = this.skillPoseElapsed;
+        if (st < 0.28) {
+          const cp = st / 0.28;
+          const vib = Math.sin(elapsed * 46) * 0.005;
+          leftPos.set(-0.14 - cp * 0.06, -0.19 + vib, -0.44);
+          leftQuat = this._makeFirstPersonWristQuat(1.05, -0.52, -0.55);
+          leftCurls = { thumb: 0.88, index: 0.98, middle: 1.0, ring: 1.0, pinky: 1.0 };
+          leftSplay = 0.05;
+
+          rightPos.set(0.24 + cp * 0.16, -0.14 + cp * 0.06 - vib, -0.42 + cp * 0.06);
+          rightQuat = this._makeFirstPersonWristQuat(0.35, 1.22, 1.48);
+          rightCurls = { thumb: 0.88, index: 0.98, middle: 1.0, ring: 1.0, pinky: 1.0 };
+          rightSplay = 0.05;
+          rightTipGlow = cp;
+        } else if (st < 0.52) {
+          const sp = (st - 0.28) / 0.24;
+          const ease = 1 - Math.pow(1 - sp, 3);
+          leftPos.set(-0.26, -0.24, -0.44);
+          leftQuat = this._makeFirstPersonWristQuat(0.82, -0.75, -0.7);
+          leftCurls = { thumb: 0.88, index: 0.98, middle: 1.0, ring: 1.0, pinky: 1.0 };
+
+          // Violent right-to-left horizontal elbow sweep across screen center!
+          rightPos.set(0.38 - ease * 0.62, -0.09 - ease * 0.05, -0.38 - Math.sin(ease * Math.PI) * 0.16);
+          rightQuat = this._makeFirstPersonWristQuat(0.22, 1.25 - ease * 2.25, 1.52);
+          rightCurls = { thumb: 0.90, index: 1.0, middle: 1.0, ring: 1.0, pinky: 1.0 };
+          rightTipGlow = 1.0;
+        } else {
+          const vib = Math.sin(elapsed * 24) * 0.004;
+          leftPos.set(-0.18, -0.22 + vib, -0.46);
+          leftQuat = this._makeFirstPersonWristQuat(0.98, -0.42, -0.48);
+          leftCurls = { thumb: 0.88, index: 0.98, middle: 1.0, ring: 1.0, pinky: 1.0 };
+
+          rightPos.set(-0.12, -0.15 - vib, -0.45);
+          rightQuat = this._makeFirstPersonWristQuat(0.25, -0.88, 1.48);
+          rightCurls = { thumb: 0.88, index: 0.98, middle: 1.0, ring: 1.0, pinky: 1.0 };
+          rightTipGlow = 0.4;
         }
       } else if (isMouseDrawing || portalState === 'CHARGING') {
         // Left Hand: Kamar-Taj open-palm anchor with spinning golden Mandala facing forward!

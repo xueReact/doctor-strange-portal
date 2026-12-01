@@ -251,6 +251,7 @@
       this._buildOkStampRig();
       this._buildShushRig();
       this._buildSpiritBombRig();
+      this._buildElbowRig();
     }
 
     // 1 & 6) GLSL Turbulent Plasma Beam Rig (Tiga Zeperion Beam & Iron Man Repulsor)
@@ -553,6 +554,9 @@
         sweat:       createEmojiSpriteTexture('💦', 'rgba(60,210,255,0.95)', null, null, 138),
         starGold:    createEmojiSpriteTexture('✦', 'rgba(255,220,85,0.98)', '#ffffff', '#ff9900', 142),
         spiritStar:  createEmojiSpriteTexture('✦', 'rgba(90,235,255,0.98)', '#ffffff', '#1a9cff', 135),
+        frostFlake:  createEmojiSpriteTexture('❄️', 'rgba(110,230,255,0.98)', null, null, 148),
+        frostCube:   createEmojiSpriteTexture('🧊', 'rgba(70,195,255,0.96)', null, null, 142),
+        elbowWord:   createEmojiSpriteTexture('肘击!', 'rgba(40,210,255,0.98)', '#ffffff', '#168cff', 92),
       };
 
       this.memePool = [];
@@ -800,6 +804,57 @@
       this.group.add(this.spiritGroup);
     }
 
+    // 14) Heilongjiang Frost Elbow Strike: Sweeping Blizzard Ice-Crescent Arc + 3 Frost Shock Rings!
+    _buildElbowRig() {
+      this.elbowGroup = new THREE.Group();
+      this.elbowGroup.visible = false;
+
+      // Sweeping horizontal icy-blue shockwave crescent
+      this.elbowArcMat = new THREE.MeshBasicMaterial({
+        color: 0xaef6ff,
+        transparent: true,
+        opacity: 0,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const arcGeo = new THREE.RingGeometry(1.1, 3.1, 32, 1, -Math.PI * 0.42, Math.PI * 0.84);
+      this.elbowArc = new THREE.Mesh(arcGeo, this.elbowArcMat);
+      this.elbowArc.rotation.x = Math.PI * 0.46;
+      this.elbowGroup.add(this.elbowArc);
+
+      // Heavy frozen impact star flare at smash epicenter
+      this.elbowFlash = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: createEmojiSpriteTexture('✴', 'rgba(130,240,255,0.98)', '#ffffff', '#1a9bff', 148),
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      this.elbowFlash.scale.setScalar(4.2);
+      this.elbowGroup.add(this.elbowFlash);
+
+      // 3 shattering frost pressure rings rocketing forward
+      this.elbowRings = [];
+      for (let i = 0; i < 3; i++) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: i === 0 ? 0xffffff : i === 1 ? 0x80efff : 0x269eff,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1 + i * 0.65, 0.11 - i * 0.02, 8, 36), mat);
+        this.elbowGroup.add(ring);
+        this.elbowRings.push(ring);
+      }
+
+      this.elbowSmashed = false;
+      this.group.add(this.elbowGroup);
+    }
+
     _spawnMemeBarrage(textures, count, opts = {}) {
       const {
         spread = 5.4,
@@ -1040,6 +1095,15 @@
         this._spawnInwardGather(this.memeTextures.spiritStar, gatherPos, 36, 7.5, 0.78);
         this.skillLight.color.setHex(0x28a8ff);
         this.audio?.playKamehameha?.();
+      } else if (skillId === 'elbow') {
+        this.skillDuration = 1.95;
+        this.elbowGroup.visible = true;
+        this.elbowSmashed = false;
+        this.elbowGroup.position.copy(this.origin).addScaledVector(this.forward, 1.3);
+        this.elbowGroup.quaternion.copy(qAim);
+        this.elbowGroup.scale.setScalar(0.15);
+        this.skillLight.color.setHex(0x7beeff);
+        this.audio?.playHeilongjiangElbow?.();
       }
 
       return true;
@@ -1512,6 +1576,66 @@
           }
         }
 
+        // --- HEILONGJIANG FROST ELBOW STRIKE (0..0.28s windup -> 0.28s+ seismic blizzard smash!) ---
+        if (this.activeSkill === 'elbow') {
+          if (t < 0.28) {
+            const cp = t / 0.28;
+            this.fovOffset = -cp * 9.5;
+            this.elbowGroup.position.copy(playerPos).addScaledVector(liveFwd, 1.4).addScaledVector(liveUp, -0.04);
+            this.elbowGroup.quaternion.copy(qAim);
+            this.elbowGroup.scale.setScalar(0.15 + cp * 0.2);
+            this.elbowArcMat.opacity = cp * 0.35;
+            this.elbowFlash.material.opacity = cp * 0.45;
+            this.elbowRings.forEach((r) => (r.material.opacity = 0));
+            this.skillLight.position.copy(this.elbowGroup.position);
+            this.skillLight.intensity = 8 * cp;
+          } else {
+            if (!this.elbowSmashed) {
+              this.elbowSmashed = true;
+              this.shakeIntensity = 1.25;
+              this.fovOffset = 15.0;
+              this.forward.copy(liveFwd);
+              this.right.copy(liveRight);
+              this.up.copy(liveUp);
+              const smashOrigin = playerPos.clone().addScaledVector(liveFwd, 1.35).addScaledVector(liveUp, -0.04);
+              this.elbowGroup.position.copy(smashOrigin);
+              this.elbowGroup.quaternion.copy(qAim);
+              this._spawnMemeBarrage(
+                [this.memeTextures.frostFlake, this.memeTextures.frostCube, this.memeTextures.elbowWord, this.memeTextures.frostFlake],
+                46,
+                {
+                  spread: 7.4,
+                  speedMin: 20,
+                  speedRange: 22,
+                  gravity: -6.5,
+                  scaleMin: 0.75,
+                  scaleRange: 0.92,
+                  lifeMin: 1.1,
+                  lifeRange: 0.65,
+                  originPos: smashOrigin,
+                }
+              );
+            }
+            const st = t - 0.28;
+            const sp = st / (this.skillDuration - 0.28);
+            const fade = 1.0 - smoothstepJS(0.45, 1.0, sp);
+            this.elbowGroup.position.addScaledVector(this.forward, 24 * clampedDt);
+            const grow = Math.min(2.6, 0.55 + st * 4.5);
+            this.elbowGroup.scale.setScalar(grow);
+            this.elbowArc.rotation.z = -0.8 + st * 7.5;
+            this.elbowArcMat.opacity = fade * 0.96;
+            this.elbowFlash.material.opacity = Math.max(0, (1 - st * 4.2)) * 0.98;
+            this.elbowRings.forEach((r, idx) => {
+              r.position.z = -st * (8 + idx * 5);
+              r.scale.setScalar(0.8 + st * (2.2 + idx * 0.9));
+              r.material.opacity = fade * 0.92;
+            });
+            this.speedlineAlpha = 0.92 * fade;
+            this.skillLight.position.copy(this.elbowGroup.position);
+            this.skillLight.intensity = 28 * fade;
+          }
+        }
+
         if (t >= this.skillDuration) {
           this.activeSkill = null;
           this.beamGroup.visible = false;
@@ -1523,6 +1647,8 @@
           this.okGroup.visible = false;
           this.shushGroup.visible = false;
           this.spiritGroup.visible = false;
+          this.elbowGroup.visible = false;
+          this.elbowRings.forEach((r) => { r.position.set(0, 0, 0); r.scale.setScalar(1); });
           this.spiritRing1.rotation.set(0, 0, 0);
           this.skillLight.intensity = 0;
         }

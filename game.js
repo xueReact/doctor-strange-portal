@@ -124,6 +124,7 @@
       this.skillsVFX.okGroup.visible = true;
       this.skillsVFX.shushGroup.visible = true;
       this.skillsVFX.spiritGroup.visible = true;
+      this.skillsVFX.elbowGroup.visible = true;
       this.renderer.compile(this.currentWorld.scene, this.camera);
       this.portalVFX.group.visible = prevVisP;
       this.ultimateVFX.group.visible = prevVisU;
@@ -135,6 +136,7 @@
       this.skillsVFX.okGroup.visible = false;
       this.skillsVFX.shushGroup.visible = false;
       this.skillsVFX.spiritGroup.visible = false;
+      this.skillsVFX.elbowGroup.visible = false;
 
       // Stagger remaining 5 destination worlds one-by-one every 85ms:
       // 1 tiny offscreen pre-render into portalRT uploads ALL textures + compiles ALL shaders into VRAM during welcome screen!
@@ -285,6 +287,7 @@
         shush:      { dur: 2.05, lock: 2250, name: '全员闭嘴，听我指挥！' },
         spiritbomb: { dur: 2.95, lock: 3150, name: '元气弹 · 把大家的点赞借给我！' },
         kamehameha: { dur: 2.65, lock: 2850, name: '龟——派——气——功！' },
+        elbow:      { dur: 1.95, lock: 2150, name: '黑龙江省重肘出击！' },
       };
       const meta = metaMap[skillId];
       if (!meta) return;
@@ -321,7 +324,7 @@
       if (!body || catalog.length === 0) return;
 
       const sections = [
-        { key: 'meme', title: '🔥 当下热梗 & 经典新招（共 9 招）' },
+        { key: 'meme', title: '🔥 当下热梗 & 经典新招（共 10 招）' },
         { key: 'classic', title: '⚔ 超能力 & 康康终极核爆（共 9 招）' },
         { key: 'portal', title: '🌀 奇异博士 · 悬戒任意门基础秘法（共 4 招）' },
       ];
@@ -760,6 +763,8 @@
           this.triggerCombatSkill('spiritbomb');
         } else if (code === 'KeyJ') {
           this.triggerCombatSkill('kamehameha');
+        } else if (code === 'KeyB') {
+          this.triggerCombatSkill('elbow');
         }
       });
 

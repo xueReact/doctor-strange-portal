@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>双手开天地 · 3D 体感手势任意门</title>
-  <link rel="stylesheet" href="styles.css?v=20261201g" />
+  <link rel="stylesheet" href="styles.css?v=20261201h" />
 </head>
 <body>
   <!-- Main 3D WebGL Viewport -->
@@ -69,7 +69,7 @@
       <button class="guide-trigger" id="btn-guide-toggle">？ 操作说明</button>
       <div class="guide-popover">
         <div class="guide-head">
-          <h4>操作说明 · 全按键指南 (22 招)</h4>
+          <h4>操作说明 · 全按键指南 (23 招)</h4>
           <span class="guide-tip">按键直接生效 · 点击条目也可触发</span>
         </div>
 
@@ -83,7 +83,7 @@
             </div>
             <div class="guide-row clickable" data-guide-action="lib">
               <span class="guide-keys"><span class="kbd">G</span></span>
-              <span class="guide-label"><b>手势秘籍库</b> · 22 招动作速查与 3D 演示（<span class="kbd sm">Esc</span> 关）</span>
+              <span class="guide-label"><b>手势秘籍库</b> · 23 招动作速查与 3D 演示（<span class="kbd sm">Esc</span> 关）</span>
             </div>
             <div class="guide-row clickable" data-guide-action="mute">
               <span class="guide-keys"><span class="kbd">M</span></span>
@@ -166,8 +166,12 @@
         </div>
 
         <div class="guide-section">
-          <div class="guide-sec-title">🔥 当下热梗 & 经典新招 (9 招)</div>
+          <div class="guide-sec-title">🔥 当下热梗 & 经典新招 (10 招)</div>
           <div class="guide-skill-grid">
+            <div class="guide-skill clickable" data-guide-action="elbow">
+              <span class="kbd">B</span>
+              <span><b>黑龙江省重肘出击</b><em>胸前双拳靠拢</em></span>
+            </div>
             <div class="guide-skill clickable" data-guide-action="thumbsdown">
               <span class="kbd">9</span>
               <span><b>菜就多练，给你差评</b><em>大拇指朝下</em></span>
@@ -232,7 +236,7 @@
       <div class="intro-sigil">☸</div>
       <h1>双手开天地</h1>
       <p class="subtitle">
-        空中画圈撕开 6 大 3D 平行世界 · 22 种热梗手势超能力与康康「以下犯上」
+        空中画圈撕开 6 大 3D 平行世界 · 23 种热梗手势超能力与康康「以下犯上」
       </p>
       <div class="intro-btns">
         <button class="arcane-btn primary" id="btn-start-cam">📷 摄像头手势开始</button>
@@ -242,12 +246,12 @@
     </div>
   </div>
 
-  <!-- Interactive Gesture Learning Library Modal (手势秘籍库 · 22 招自动渲染 + 分类搜索 + 独立页入口) -->
+  <!-- Interactive Gesture Learning Library Modal (手势秘籍库 · 23 招自动渲染 + 分类搜索 + 独立页入口) -->
   <div id="gesture-lib-modal" class="hidden">
     <div class="lib-dialog">
       <div class="lib-header">
         <div>
-          <h2>📖 全部手势秘籍库 · 22 招完整指南</h2>
+          <h2>📖 全部手势秘籍库 · 23 招完整指南</h2>
           <p>所有手势互斥防干扰，识别锁定后自动完整播完不卡顿 · 点击卡片可立即 3D 演示，也可打开独立速查页边玩边看！</p>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
@@ -258,8 +262,8 @@
 
       <div class="lib-toolbar">
         <div class="lib-tabs" id="lib-tabs">
-          <button class="lib-tab active" data-lib-filter="all">全部 (22)</button>
-          <button class="lib-tab" data-lib-filter="meme">🔥 热梗新招 (9)</button>
+          <button class="lib-tab active" data-lib-filter="all">全部 (23)</button>
+          <button class="lib-tab" data-lib-filter="meme">🔥 热梗新招 (10)</button>
           <button class="lib-tab" data-lib-filter="classic">⚔ 经典大招 (9)</button>
           <button class="lib-tab" data-lib-filter="portal">🌀 悬戒任意门 (4)</button>
         </div>
@@ -278,7 +282,7 @@
         'https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js',
         'https://unpkg.com/three@0.147.0/build/three.min.js',
       ];
-      const VER = '?v=20261201g';
+      const VER = '?v=20261201h';
       const APP_SCRIPTS = [
         'assets/GLTFLoader.js',
         'gestures-data.js' + VER,

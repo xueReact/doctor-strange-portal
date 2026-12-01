@@ -2,7 +2,19 @@
 // Shared by the in-game Gesture Library modal (index.html) AND the standalone cheat-sheet page (gesture-library.html)!
 (function () {
   window.GESTURE_CATALOG = [
-    // ==================== 🔥 热梗新招 (9) ====================
+    // ==================== 🔥 热梗新招 (10) ====================
+    {
+      id: 'elbow',
+      category: 'meme',
+      icon: '❄️',
+      name: '黑龙江省重肘出击！',
+      key: 'B',
+      hands: '双手',
+      tags: ['热梗', '双手'],
+      pose: '双手紧握成双拳，在胸前拳对拳靠拢（格斗抱肘蓄力姿势，注意大拇指收进拳心）。',
+      effect: '北风呼啸蓄力后右臂暴烈横肘挥砸，炸出巨型寒冰弯月斩 + 三连碎冰冲击环 + 满屏 ❄️ 🧊 「肘击!」暴雪弹幕！',
+      tip: '双拳同时握紧靠拢即可触发，单拳只在门开时用于关门，零误触！',
+    },
     {
       id: 'thumbsdown',
       category: 'meme',
