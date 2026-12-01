@@ -524,7 +524,7 @@
       if (this.redKingBoss && this.redKingBoss.state === 'DEFEATED') {
         this.redKingBoss._hideBanner();
       }
-      this.showToast(`🌀 任意门已开启！前方是「${this.targetWorld.name}」— 推掌/按 W 直接走进去！`);
+      this.showToast(`🌀 任意门已开启！前方是「${this.targetWorld.name}」— 右手掌往前一挥（或按 W / Space）进入！`);
     }
 
     rerollTargetWorld() {

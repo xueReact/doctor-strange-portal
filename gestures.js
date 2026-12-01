@@ -248,6 +248,7 @@
       this.portalOpen = false;
       this.fistHoldTime = 0;
       this.pushHoldTime = 0;
+      this.rightScaleHistory = [];
       this.lastSwipeTime = 0;
       this.lastMandalaAngle = 0;
       this.lastInferTime = 0;
@@ -261,6 +262,7 @@
 
     setPortalOpen(isOpen) {
       this.portalOpen = isOpen;
+      this.rightScaleHistory = [];
       if (!isOpen) {
         this.fistHoldTime = 0;
         this.pushHoldTime = 0;
@@ -590,6 +592,40 @@
       const isActivelyCircling = !this.portalOpen && (Math.abs(this.accumulatedSweep) > 0.75 || speed > 0.36);
 
       // ==========================================================
+      // 0) PORTAL OPEN FAST-PATH: Right-Hand Forward Palm Swing -> INSTANT ENTER NEXT WORLD!
+      // ==========================================================
+      if (this.portalOpen) {
+        // Prioritize right hand (fallback to single visible hand)
+        const rightIdx = handsTyped.findIndex((ht) => ht.side === 'right');
+        const enterIdx = rightIdx >= 0 ? rightIdx : 0;
+        const enterInfo = analyzed[enterIdx];
+
+        if (enterInfo && enterInfo.fourCount >= 3) {
+          this.rightScaleHistory.push({ s: enterInfo.scale, t: now });
+          while (this.rightScaleHistory.length > 0 && now - this.rightScaleHistory[0].t > 420) {
+            this.rightScaleHistory.shift();
+          }
+          let minRecent = enterInfo.scale;
+          for (const rec of this.rightScaleHistory) {
+            if (rec.s < minRecent) minRecent = rec.s;
+          }
+          const scaleGrowth = enterInfo.scale - minRecent;
+
+          // Brisk forward palm swing / thrust toward camera -> IMMEDIATELY step into the next world!
+          if (scaleGrowth > 0.045 && enterInfo.scale > 0.145) {
+            this.pushHoldTime = 0;
+            this.rightScaleHistory = [];
+            this.lockActions(1500, '穿越任意门');
+            this.cb.onGestureLabel?.('🖐 右手掌往前一挥 · 进入下一个场景！');
+            this.cb.onPushEnterComplete?.();
+            return;
+          }
+        } else {
+          this.rightScaleHistory = [];
+        }
+      }
+
+      // ==========================================================
       // 1) CHECK STATIC COMBAT & HERO SKILL GESTURES (ONLY when NOT actively circling!)
       // ==========================================================
       if (!isActivelyCircling) {
@@ -652,37 +688,50 @@
           this.fistHoldTime = Math.max(0, this.fistHoldTime - dt * 2.5);
         }
 
+        // Pure sideways wave (constant depth, NOT lunging forward) -> reroll destination scene
+        let minRecentScale = primaryInfo.scale;
+        for (const rec of this.rightScaleHistory) {
+          if (rec.s < minRecentScale) minRecentScale = rec.s;
+        }
+        const recentGrowth = primaryInfo.scale - minRecentScale;
+
         if (
           primaryInfo.fourCount >= 3 &&
-          Math.abs(vx) > 1.42 &&
-          Math.abs(vx) > Math.abs(vy) * 1.7 &&
+          recentGrowth < 0.030 &&
+          Math.abs(vx) > 1.55 &&
+          Math.abs(vx) > Math.abs(vy) * 1.9 &&
           now - this.lastSwipeTime > 1250
         ) {
           this.lastSwipeTime = now;
           this.pushHoldTime = 0;
+          this.rightScaleHistory = [];
           this.lockActions(650, '切换随机场景');
           this.cb.onGestureLabel?.('👋 挥手切换随机场景！');
           this.cb.onSwipeSwapScene?.();
           return;
         }
 
-        if (primaryInfo.isOpenPalm && primaryInfo.scale > 0.21) {
+        // Steady forward palm hold fallback (0.36s) if user slowly moves palm close instead of a quick swing
+        const rightIdx2 = handsTyped.findIndex((ht) => ht.side === 'right');
+        const enterInfo2 = analyzed[rightIdx2 >= 0 ? rightIdx2 : 0];
+        if (enterInfo2 && enterInfo2.isOpenPalm && enterInfo2.scale > 0.20) {
           this.pushHoldTime += dt;
-          const progress = Math.min(1, this.pushHoldTime / 0.56);
-          this.cb.onGestureLabel?.(`🖐 推掌步入传送门 ${Math.round(progress * 100)}%`);
+          const progress = Math.min(1, this.pushHoldTime / 0.36);
+          this.cb.onGestureLabel?.(`🖐 右手推掌步入传送门 ${Math.round(progress * 100)}%`);
           this.cb.onPushEnterProgress?.(progress);
           if (progress >= 1) {
             this.pushHoldTime = 0;
-            this.lockActions(1400, '穿越任意门');
+            this.rightScaleHistory = [];
+            this.lockActions(1500, '穿越任意门');
             this.cb.onPushEnterComplete?.();
           }
           return;
         } else {
           if (this.pushHoldTime > 0) {
             this.pushHoldTime = Math.max(0, this.pushHoldTime - dt * 1.8);
-            this.cb.onPushEnterProgress?.(Math.min(1, this.pushHoldTime / 0.56));
+            this.cb.onPushEnterProgress?.(Math.min(1, this.pushHoldTime / 0.36));
           }
-          this.cb.onGestureLabel?.('🖐 推掌靠近进入 · 👋 挥手换景 · ✊ 握拳关闭');
+          this.cb.onGestureLabel?.('🖐 右手掌往前一挥进入 · 👋 横挥换景 · ✊ 握拳关闭');
         }
         return;
       }
