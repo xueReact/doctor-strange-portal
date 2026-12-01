@@ -179,15 +179,15 @@
   }
 
   const POSE_META = {
-    kangkang:   { hold: 0.22, lock: 4500, label: '⚡ 康康「以下犯上」' },
-    crossx:     { hold: 0.22, lock: 1750, label: '❌ 红X斩击' },
-    tiga:       { hold: 0.25, lock: 2350, label: '✨ 迪迦哉佩利敖光波' },
-    six_double: { hold: 0.24, lock: 2250, label: '🤙🤙 双手超级666' },
-    shield:     { hold: 0.28, lock: 2950, label: '🛡️ 双手能量护盾' },
-    six:        { hold: 0.26, lock: 1850, label: '🤙 单手666攻击' },
-    thumbsup:   { hold: 0.26, lock: 1950, label: '👍 点赞暴雨攻击' },
-    gun:        { hold: 0.24, lock: 1750, label: '🔫 手指打枪连射' },
-    repulsor:   { hold: 0.38, lock: 2150, label: '💥 钢铁侠掌心激光' },
+    kangkang:   { hold: 0.22, lock: 6600, label: '⚡ 康康「以下犯上」终极核爆' },
+    crossx:     { hold: 0.22, lock: 1950, label: '❌ 猩红十字斩击' },
+    tiga:       { hold: 0.25, lock: 2750, label: '✨ 迪迦哉佩利敖光波' },
+    six_double: { hold: 0.24, lock: 2450, label: '🤙🤙 双手超级666' },
+    shield:     { hold: 0.28, lock: 3250, label: '🛡️ 双手六边形神盾' },
+    six:        { hold: 0.26, lock: 1950, label: '🤙 单手666攻击' },
+    thumbsup:   { hold: 0.26, lock: 2050, label: '👍 金色点赞暴雨' },
+    gun:        { hold: 0.24, lock: 1850, label: '🔫 战术手指打枪' },
+    repulsor:   { hold: 0.38, lock: 2350, label: '💥 钢铁侠掌心炮' },
   };
 
   class StrangeGestureEngine {

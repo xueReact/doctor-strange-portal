@@ -319,22 +319,22 @@
       o.stop(now + 0.84);
     }
 
-    // Split-second breathless vacuum implosion right before blast!
+    // Split-second breathless 0.50s gravity-collapse vacuum right before apex detonation!
     playImplosionVacuum() {
       if (!this.initialized || !this.ctx || this.muted) return;
       const now = this.ctx.currentTime;
       const o = this.ctx.createOscillator();
       const g = this.ctx.createGain();
       o.type = 'triangle';
-      o.frequency.setValueAtTime(60, now);
-      o.frequency.exponentialRampToValueAtTime(420, now + 0.16);
+      o.frequency.setValueAtTime(52, now);
+      o.frequency.exponentialRampToValueAtTime(640, now + 0.46);
       g.gain.setValueAtTime(0.02, now);
-      g.gain.linearRampToValueAtTime(0.28, now + 0.14);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+      g.gain.linearRampToValueAtTime(0.36, now + 0.42);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.49);
       o.connect(g);
       g.connect(this.master);
       o.start(now);
-      o.stop(now + 0.18);
+      o.stop(now + 0.50);
     }
 
     // Cataclysmic earth-shaking Megaton Explosion!
@@ -392,55 +392,54 @@
       src.stop(now + 3.5);
     }
 
-    // 1) Tiga Zeperion Beam: Iconic bright harmonic charge + roaring cyan energy beam!
+    // 1) Tiga Zeperion Beam: 0.56s iconic cross->spread cosmic light gather -> roaring Zeperion Beam!
     playTigaBeam() {
       if (!this.initialized || !this.ctx || this.muted) return;
       const now = this.ctx.currentTime;
-      // Ascending golden-cyan charge shimmer
       const ch = this.ctx.createOscillator();
       const cg = this.ctx.createGain();
       ch.type = 'sawtooth';
-      ch.frequency.setValueAtTime(240, now);
-      ch.frequency.exponentialRampToValueAtTime(1180, now + 0.34);
+      ch.frequency.setValueAtTime(220, now);
+      ch.frequency.exponentialRampToValueAtTime(1420, now + 0.54);
       cg.gain.setValueAtTime(0.001, now);
-      cg.gain.linearRampToValueAtTime(0.18, now + 0.28);
-      cg.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+      cg.gain.linearRampToValueAtTime(0.22, now + 0.48);
+      cg.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
       ch.connect(cg);
       cg.connect(this.master);
       ch.start(now);
-      ch.stop(now + 0.45);
+      ch.stop(now + 0.60);
 
-      // Sustained Zeperion Beam roar + harmonic shimmer
-      const tFire = now + 0.3;
+      // Sustained Zeperion Beam roar at exact L-lock (t + 0.56s!)
+      const tFire = now + 0.56;
       [185, 370, 740].forEach((f, idx) => {
         const o = this.ctx.createOscillator();
         const g = this.ctx.createGain();
         o.type = idx === 0 ? 'sawtooth' : 'triangle';
         o.frequency.setValueAtTime(f, tFire);
-        o.frequency.linearRampToValueAtTime(f * 0.92, tFire + 1.65);
+        o.frequency.linearRampToValueAtTime(f * 0.92, tFire + 1.8);
         g.gain.setValueAtTime(0.001, tFire);
-        g.gain.linearRampToValueAtTime(idx === 0 ? 0.2 : 0.09, tFire + 0.06);
-        g.gain.exponentialRampToValueAtTime(0.001, tFire + 1.7);
+        g.gain.linearRampToValueAtTime(idx === 0 ? 0.24 : 0.11, tFire + 0.06);
+        g.gain.exponentialRampToValueAtTime(0.001, tFire + 1.85);
         o.connect(g);
         g.connect(this.master);
         o.start(tFire);
-        o.stop(tFire + 1.72);
+        o.stop(tFire + 1.88);
       });
 
       const nSrc = this.ctx.createBufferSource();
-      nSrc.buffer = this._createNoiseBuffer(1.8);
+      nSrc.buffer = this._createNoiseBuffer(2.0);
       const bp = this.ctx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.value = 1400;
+      bp.frequency.value = 1450;
       const ng = this.ctx.createGain();
       ng.gain.setValueAtTime(0.001, tFire);
-      ng.gain.linearRampToValueAtTime(0.28, tFire + 0.08);
-      ng.gain.exponentialRampToValueAtTime(0.001, tFire + 1.68);
+      ng.gain.linearRampToValueAtTime(0.32, tFire + 0.08);
+      ng.gain.exponentialRampToValueAtTime(0.001, tFire + 1.82);
       nSrc.connect(bp);
       bp.connect(ng);
       ng.connect(this.master);
       nSrc.start(tFire);
-      nSrc.stop(tFire + 1.72);
+      nSrc.stop(tFire + 1.86);
     }
 
     // 2) Finger Gun crisp punchy gunshot

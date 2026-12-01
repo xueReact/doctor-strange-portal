@@ -767,6 +767,8 @@
       this.kangkangTimer = 0;
       this.skillPose = null;
       this.skillPoseTimer = 0;
+      this.skillPoseElapsed = 0;
+      this.skillPoseDuration = 1.8;
       this.walkBobPhase = 0;
     }
 
@@ -792,6 +794,8 @@
     triggerSkillPose(skillId, duration = 1.8) {
       this.skillPose = skillId;
       this.skillPoseTimer = duration;
+      this.skillPoseElapsed = 0;
+      this.skillPoseDuration = duration;
     }
 
     // TRUE UNIFORM 1:1 CAMERA-SPACE PROJECTION:
@@ -835,6 +839,7 @@
       if (this.kangkangTimer > 0) this.kangkangTimer = Math.max(0, this.kangkangTimer - clampedDt);
       if (this.skillPoseTimer > 0) {
         this.skillPoseTimer = Math.max(0, this.skillPoseTimer - clampedDt);
+        this.skillPoseElapsed += clampedDt;
         if (this.skillPoseTimer <= 0) this.skillPose = null;
       }
       if (isMoving) this.walkBobPhase += clampedDt * 7.2;
@@ -989,86 +994,160 @@
         );
         const qDownBase = new THREE.Quaternion().setFromRotationMatrix(mDownFP);
         const qDownTilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.03, -0.12, -0.08, 'YXZ'));
-        rightPos.set(0.052, -0.072 - pulse, -0.482);
-        rightQuat = qDownTilt.multiply(qDownBase);
-        rightCurls = { thumb: 0.35, index: 0.01, middle: 0.02, ring: 0.68, pinky: 0.74 };
-        rightSplay = 0.02;
-        rightTipGlow = 0.35;
-        rightThumbHook = true;
       } else if (this.skillPose === 'tiga') {
-        // 迪迦哉佩利敖光波 L 字型：右手竖直立掌，左手水平横架在右手腕前！
-        const vib = Math.sin(elapsed * 32) * 0.003;
-        rightPos.set(0.05, -0.22 + vib, -0.48);
-        rightQuat = this._makeFirstPersonWristQuat(1.52, -0.22, 0.05);
-        rightCurls = { thumb: 0.12, index: 0.02, middle: 0.02, ring: 0.02, pinky: 0.04 };
-        rightSplay = 0.05;
-        rightTipGlow = 0.9;
+        // 迪迦奥特曼·哉佩利敖光线 3 阶段完整特摄动作还原！
+        // 0.00~0.26s: 胸前交叉聚能 -> 0.26~0.54s: 双臂向左右猛展收集光能 -> 0.54s+: 右手竖直立掌 + 左手水平横托在右手腕下，标准直角 L 字型发射！
+        const st = this.skillPoseElapsed;
+        if (st < 0.26) {
+          // Stage 1: Crossed wrists at chest gathering golden light
+          leftPos.set(0.05, -0.19, -0.45);
+          leftQuat = this._makeFirstPersonWristQuat(1.25, 0.35, -0.65);
+          leftCurls = { thumb: 0.15, index: 0.04, middle: 0.04, ring: 0.05, pinky: 0.06 };
+          leftSplay = 0.05;
 
-        leftPos.set(-0.16, -0.17 - vib, -0.46);
-        leftQuat = this._makeFirstPersonWristQuat(0.18, -1.42, -1.45);
-        leftCurls = { thumb: 0.12, index: 0.02, middle: 0.02, ring: 0.02, pinky: 0.04 };
-        leftSplay = 0.05;
+          rightPos.set(-0.05, -0.19, -0.48);
+          rightQuat = this._makeFirstPersonWristQuat(1.25, -0.35, 0.65);
+          rightCurls = { thumb: 0.15, index: 0.04, middle: 0.04, ring: 0.05, pinky: 0.06 };
+          rightSplay = 0.05;
+          rightTipGlow = 0.7;
+        } else if (st < 0.54) {
+          // Stage 2: Sweep arms wide horizontally to gather cosmic light!
+          leftPos.set(-0.36, -0.14, -0.46);
+          leftQuat = this._makeFirstPersonWristQuat(0.35, -1.15, -0.45);
+          leftCurls = { thumb: 0.08, index: 0.02, middle: 0.02, ring: 0.02, pinky: 0.03 };
+          leftSplay = 0.08;
+
+          rightPos.set(0.36, -0.14, -0.46);
+          rightQuat = this._makeFirstPersonWristQuat(0.35, 1.15, 0.45);
+          rightCurls = { thumb: 0.08, index: 0.02, middle: 0.02, ring: 0.02, pinky: 0.03 };
+          rightSplay = 0.08;
+          rightTipGlow = 0.95;
+        } else {
+          // Stage 3: Iconic L-Shaped Zeperion Beam lock!
+          // Right hand rigid vertical blade pointing straight UP; Left hand flat horizontal resting against right wrist!
+          const vib = Math.sin(elapsed * 42) * 0.0035;
+          rightPos.set(0.06, -0.23 + vib, -0.47);
+          rightQuat = this._makeFirstPersonWristQuat(1.56, -0.12, 0.02);
+          rightCurls = { thumb: 0.16, index: 0.01, middle: 0.01, ring: 0.01, pinky: 0.02 };
+          rightSplay = 0.0;
+          rightTipGlow = 1.0;
+
+          // Left forearm/hand horizontal palm-down across right wrist forming sharp 90° L!
+          const mLeftHoriz = new THREE.Matrix4().makeBasis(
+            new THREE.Vector3(0, 0, -1),
+            new THREE.Vector3(0, 1, 0),
+            new THREE.Vector3(-1, 0, 0)
+          );
+          leftPos.set(-0.15, -0.175 - vib, -0.46);
+          leftQuat = new THREE.Quaternion().setFromRotationMatrix(mLeftHoriz);
+          leftCurls = { thumb: 0.15, index: 0.01, middle: 0.01, ring: 0.01, pinky: 0.02 };
+          leftSplay = 0.0;
+          hideCuff = true;
+        }
       } else if (this.skillPose === 'gun') {
-        // 手指打枪：右手大拇指竖起 + 食指笔直指前，其余三指握紧 + 射击后坐力！
-        const recoil = Math.max(0, Math.sin(elapsed * 38)) * 0.025;
-        rightPos.set(0.16, -0.15 + recoil * 0.5, -0.50 + recoil);
-        rightQuat = this._makeFirstPersonWristQuat(0.14 + recoil * 2.2, 0.08, 1.38);
-        rightCurls = { thumb: 0.02, index: 0.01, middle: 0.96, ring: 0.98, pinky: 0.98 };
-        rightSplay = 0.1;
-        rightTipGlow = 0.9;
+        // 精准战术手指打枪：每开一枪大拇指“击锤”真实下压 + 枪口上跳后坐 + 左手下方稳托！
+        const st = this.skillPoseElapsed;
+        const shotCycle = (st % 0.16) / 0.16;
+        const isFiring = st < 1.2;
+        const kick = isFiring ? Math.exp(-shotCycle * 7.5) : 0;
+        const hammerDrop = isFiring && shotCycle < 0.35 ? 0.58 : 0.02;
+
+        rightPos.set(0.14, -0.14 + kick * 0.026, -0.51 + kick * 0.042);
+        rightQuat = this._makeFirstPersonWristQuat(0.12 + kick * 0.32, 0.06, 1.46);
+        rightCurls = { thumb: hammerDrop, index: 0.01, middle: 0.96, ring: 0.98, pinky: 0.98 };
+        rightSplay = 0.05;
+        rightTipGlow = 0.35 + kick * 0.65;
+
+        // Left hand tactical support underneath wrist
+        leftPos.set(0.02, -0.25 + kick * 0.012, -0.47 + kick * 0.02);
+        leftQuat = this._makeFirstPersonWristQuat(0.45, -0.78, -0.65);
+        leftCurls = { thumb: 0.32, index: 0.38, middle: 0.42, ring: 0.46, pinky: 0.5 };
+        leftSplay = 0.25;
       } else if (this.skillPose === 'thumbsup') {
-        // 点赞攻击：右手竖起大拇指，四指握拳！
-        rightPos.set(0.15, -0.16 + breath, -0.49);
-        rightQuat = this._makeFirstPersonWristQuat(0.32, 0.25, 1.48);
+        // 金色荣耀点赞：右手有力向前顶出，四指紧扣、大拇指笔直挺立！
+        const st = this.skillPoseElapsed;
+        const thrust = Math.sin(Math.min(1, st / 0.25) * Math.PI * 0.5);
+        rightPos.set(0.14, -0.17 + thrust * 0.04, -0.46 - thrust * 0.08);
+        rightQuat = this._makeFirstPersonWristQuat(0.32, 0.28, 1.52);
         rightCurls = { thumb: 0.0, index: 0.96, middle: 0.98, ring: 0.98, pinky: 0.98 };
         rightSplay = 0.05;
+        rightTipGlow = 0.75;
       } else if (this.skillPose === 'crossx') {
-        // XX攻击：双手食指交叉成大红 X！
-        leftPos.set(-0.09, -0.21, -0.47);
-        leftQuat = this._makeFirstPersonWristQuat(1.32, -0.15, -0.68);
-        leftCurls = { thumb: 0.72, index: 0.01, middle: 0.96, ring: 0.98, pinky: 0.98 };
-        leftSplay = 0.05;
+        // XX 双指交叉斩击（2阶段）：0~0.30s 双食指紧交叉蓄电 -> 0.30s+ 双手猛烈向外斜劈！
+        const st = this.skillPoseElapsed;
+        if (st < 0.30) {
+          const vib = Math.sin(elapsed * 45) * 0.004;
+          leftPos.set(-0.075, -0.21 + vib, -0.47);
+          leftQuat = this._makeFirstPersonWristQuat(1.38, -0.12, -0.72);
+          leftCurls = { thumb: 0.78, index: 0.01, middle: 0.96, ring: 0.98, pinky: 0.98 };
+          leftSplay = 0.02;
 
-        rightPos.set(0.09, -0.21, -0.49);
-        rightQuat = this._makeFirstPersonWristQuat(1.32, 0.15, 0.68);
-        rightCurls = { thumb: 0.72, index: 0.01, middle: 0.96, ring: 0.98, pinky: 0.98 };
-        rightSplay = 0.05;
-        rightTipGlow = 0.95;
+          rightPos.set(0.075, -0.21 - vib, -0.49);
+          rightQuat = this._makeFirstPersonWristQuat(1.38, 0.12, 0.72);
+          rightCurls = { thumb: 0.78, index: 0.01, middle: 0.96, ring: 0.98, pinky: 0.98 };
+          rightSplay = 0.02;
+          rightTipGlow = 1.0;
+        } else {
+          // Violent outward diagonal slash!
+          const sp = Math.min(1, (st - 0.30) / 0.22);
+          const ease = 1 - Math.pow(1 - sp, 3);
+          leftPos.set(-0.08 - ease * 0.28, -0.20 + ease * 0.08, -0.48 - ease * 0.05);
+          leftQuat = this._makeFirstPersonWristQuat(1.15, -0.55 * ease, -0.72 - 0.5 * ease);
+          leftCurls = { thumb: 0.78, index: 0.01, middle: 0.96, ring: 0.98, pinky: 0.98 };
+
+          rightPos.set(0.08 + ease * 0.28, -0.20 + ease * 0.08, -0.48 - ease * 0.05);
+          rightQuat = this._makeFirstPersonWristQuat(1.15, 0.55 * ease, 0.72 + 0.5 * ease);
+          rightCurls = { thumb: 0.78, index: 0.01, middle: 0.96, ring: 0.98, pinky: 0.98 };
+          rightTipGlow = 0.95 * (1 - sp * 0.6);
+        }
       } else if (this.skillPose === 'six' || this.skillPose === 'six_double') {
-        // 666攻击：大拇指 + 小指伸直，中间三指握紧（双手模式两手齐出！）
-        const shake6 = Math.sin(elapsed * 20) * 0.08;
-        rightPos.set(0.18, -0.16, -0.50);
-        rightQuat = this._makeFirstPersonWristQuat(1.22, 0.35, 0.25 + shake6);
-        rightCurls = { thumb: 0.02, index: 0.96, middle: 0.98, ring: 0.98, pinky: 0.02 };
-        rightSplay = 1.4;
-        rightTipGlow = 0.8;
+        // 666 攻击（单手酷炫摇 6 / 双手齐推超级暴走 666！）
+        const isDouble = this.skillPose === 'six_double';
+        const rock = Math.sin(elapsed * (isDouble ? 24 : 18)) * 0.16;
+        const thrust = Math.sin(Math.min(1, this.skillPoseElapsed / 0.22) * Math.PI * 0.5);
 
-        if (this.skillPose === 'six_double') {
-          leftPos.set(-0.18, -0.16, -0.50);
-          leftQuat = this._makeFirstPersonWristQuat(1.22, -0.35, -0.25 - shake6);
-          leftCurls = { thumb: 0.02, index: 0.96, middle: 0.98, ring: 0.98, pinky: 0.02 };
-          leftSplay = 1.4;
+        rightPos.set(isDouble ? 0.19 : 0.15, -0.16 + thrust * 0.03, -0.48 - thrust * 0.07);
+        rightQuat = this._makeFirstPersonWristQuat(1.24, 0.32, 0.26 + rock);
+        rightCurls = { thumb: 0.0, index: 0.96, middle: 0.98, ring: 0.98, pinky: 0.0 };
+        rightSplay = 1.55;
+        rightTipGlow = isDouble ? 1.0 : 0.75;
+
+        if (isDouble) {
+          leftPos.set(-0.19, -0.16 + thrust * 0.03, -0.48 - thrust * 0.07);
+          leftQuat = this._makeFirstPersonWristQuat(1.24, -0.32, -0.26 - rock);
+          leftCurls = { thumb: 0.0, index: 0.96, middle: 0.98, ring: 0.98, pinky: 0.0 };
+          leftSplay = 1.55;
+          leftMandala = 0.45;
         }
       } else if (this.skillPose === 'repulsor') {
-        // 钢铁侠掌心激光：单手（右手）前推摊掌，掌心直指前方发射光束！
-        const recoil = Math.sin(elapsed * 35) * 0.005;
-        rightPos.set(0.14, -0.16 + recoil, -0.56);
-        rightQuat = this._makeFirstPersonWristQuat(1.48, 0.05, 0.04);
-        rightCurls = { thumb: 0.06, index: 0.03, middle: 0.03, ring: 0.04, pinky: 0.05 };
-        rightSplay = 1.35;
-        rightTipGlow = 0.95;
-      } else if (this.skillPose === 'shield') {
-        // 双手能量护盾：双手齐推前方，双掌大开撑起防御护盾！
-        leftPos.set(-0.20, -0.16, -0.55);
-        leftQuat = this._makeFirstPersonWristQuat(1.48, -0.14, -0.06);
-        leftCurls = { thumb: 0.05, index: 0.03, middle: 0.03, ring: 0.04, pinky: 0.05 };
-        leftSplay = 1.4;
-        leftMandala = 0.45;
+        // 钢铁侠掌心冲击炮：精准还原“急停式”机械背屈锁腕 + 微爪状敞开掌心 + 发射强后坐回弹！
+        const st = this.skillPoseElapsed;
+        const isFiring = st >= 0.46;
+        const recoilKick = isFiring ? Math.exp(-(st - 0.46) * 4.5) * 0.075 : 0;
+        const vib = isFiring ? Math.sin(elapsed * 48) * 0.004 : Math.sin(elapsed * 22) * 0.002;
 
-        rightPos.set(0.20, -0.16, -0.55);
-        rightQuat = this._makeFirstPersonWristQuat(1.48, 0.14, 0.06);
-        rightCurls = { thumb: 0.05, index: 0.03, middle: 0.03, ring: 0.04, pinky: 0.05 };
-        rightSplay = 1.4;
+        // Wrist sharply cocked back (~85° dorsiflexion) so flat palm faces dead-ahead; slight cupped claw fingers!
+        rightPos.set(0.13, -0.15 + vib + recoilKick * 0.25, -0.58 + recoilKick);
+        rightQuat = this._makeFirstPersonWristQuat(1.52 + recoilKick * 1.4, 0.04, 0.03);
+        rightCurls = { thumb: 0.28, index: 0.16, middle: 0.18, ring: 0.22, pinky: 0.24 };
+        rightSplay = 1.48;
+        rightTipGlow = isFiring ? 1.0 : Math.min(1, st / 0.46);
+      } else if (this.skillPose === 'shield') {
+        // 双手六边形神盾：双掌从胸前猛然前推锁死撑开巨型护盾！
+        const st = this.skillPoseElapsed;
+        const slam = 1 - Math.pow(1 - Math.min(1, st / 0.20), 3);
+        const brace = Math.sin(elapsed * 14) * 0.003;
+
+        leftPos.set(-0.14 - slam * 0.09, -0.17 + brace, -0.44 - slam * 0.14);
+        leftQuat = this._makeFirstPersonWristQuat(1.50, -0.18, -0.08);
+        leftCurls = { thumb: 0.08, index: 0.05, middle: 0.05, ring: 0.06, pinky: 0.08 };
+        leftSplay = 1.45;
+        leftMandala = 0.55;
+
+        rightPos.set(0.14 + slam * 0.09, -0.17 - brace, -0.44 - slam * 0.14);
+        rightQuat = this._makeFirstPersonWristQuat(1.50, 0.18, 0.08);
+        rightCurls = { thumb: 0.08, index: 0.05, middle: 0.05, ring: 0.06, pinky: 0.08 };
+        rightSplay = 1.45;
       } else if (isMouseDrawing || portalState === 'CHARGING') {
         // Left Hand: Kamar-Taj open-palm anchor with spinning golden Mandala facing forward!
         leftPos.set(-0.23, -0.17 + breath * 0.6, -0.56);

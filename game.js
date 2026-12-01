@@ -159,6 +159,7 @@
         toast: document.getElementById('status-toast'),
         portalControls: document.getElementById('portal-controls'),
         warpFlash: document.getElementById('warp-flash'),
+        speedlines: document.getElementById('speedlines-overlay'),
         camDot: document.getElementById('cam-dot'),
         camTitle: document.getElementById('cam-title'),
         gestureTag: document.getElementById('gesture-tag'),
@@ -243,9 +244,9 @@
       if (this.skillsVFX.isLocked()) return;
       const fired = this.ultimateVFX.trigger(this.playerPos, this.yaw);
       if (fired) {
-        this.handsRig.triggerKangkangPose(2.2);
-        this.gestureEngine?.lockActions(4500, '⚡ 康康「以下犯上」');
-        this.showToast('⚡ 以下犯上！天降致密光核 — 准备迎接冲击波！');
+        this.handsRig.triggerKangkangPose(2.4);
+        this.gestureEngine?.lockActions(6500, '⚡ 康康「以下犯上」终极核爆');
+        this.showToast('⚡ 以下犯上！天裂奇点降临 — 终极毁灭冲击波即将引爆！');
       }
     }
 
@@ -254,14 +255,14 @@
       if (this.ultimateVFX.active) return;
 
       const metaMap = {
-        tiga:       { dur: 2.05, lock: 2300, msg: '✨ 迪迦·哉佩利敖光波！高能光束发射！' },
-        gun:        { dur: 1.45, lock: 1700, msg: '🔫 手指打枪！六连发曳光弹倾泻！' },
-        thumbsup:   { dur: 1.65, lock: 1900, msg: '👍 超级点赞暴雨攻击！' },
-        crossx:     { dur: 1.45, lock: 1700, msg: '❌ 双指交叉·巨型猩红 X 斩击！' },
-        six:        { dur: 1.55, lock: 1800, msg: '🤙 666 能量弹幕向前突击！' },
-        six_double: { dur: 1.95, lock: 2200, msg: '🤙🤙 双手超级 666 狂潮强化爆发！！' },
-        repulsor:   { dur: 1.85, lock: 2100, msg: '💥 钢铁侠掌心冲击激光发射！' },
-        shield:     { dur: 2.65, lock: 2900, msg: '🛡️ 双手展开六边形能量防御护盾！正在格挡来袭攻击！' },
+        tiga:       { dur: 2.45, lock: 2700, msg: '✨ 迪迦·哉佩利敖光波！交叉聚能 → L字高能发射！' },
+        gun:        { dur: 1.55, lock: 1800, msg: '🔫 战术手指打枪！八连发曳光弹 + 抛壳连射！' },
+        thumbsup:   { dur: 1.75, lock: 2000, msg: '👍 金色荣耀点赞暴雨攻击！' },
+        crossx:     { dur: 1.65, lock: 1900, msg: '❌ 双指交叉蓄电 → 8米猩红十字斩撕裂空间！' },
+        six:        { dur: 1.65, lock: 1900, msg: '🤙 666 熔金弹幕向前突击！' },
+        six_double: { dur: 2.15, lock: 2400, msg: '🤙🤙 双手觉醒·超级 666 狂潮暴走！！' },
+        repulsor:   { dur: 2.05, lock: 2300, msg: '💥 钢铁侠掌心弧反应堆充能 → 冲击激光发射！' },
+        shield:     { dur: 2.95, lock: 3200, msg: '🛡️ 双掌展开六边形神盾！正在格挡反震来袭攻击！' },
       };
       const meta = metaMap[skillId];
       if (!meta) return;
@@ -815,16 +816,37 @@
       this.playerPos.z = THREE.MathUtils.clamp(this.playerPos.z, -26, 22);
       this.playerPos.y = EYE_HEIGHT;
 
-      // Apply camera transform + combined dynamic explosion/skill trauma shake!
+      // Apply camera transform + combined dynamic explosion/skill trauma shake + FOV pressure punch!
       const shake = Math.max(
         this.ultimateVFX ? this.ultimateVFX.shakeIntensity : 0,
         this.skillsVFX ? this.skillsVFX.shakeIntensity : 0
       );
-      const shakeSq = shake * shake;
+      const shakeSq = Math.min(3.2, shake * shake);
       const sx = shakeSq > 0.001 ? (Math.random() - 0.5) * 0.24 * shakeSq : 0;
       const sy = shakeSq > 0.001 ? (Math.random() - 0.5) * 0.24 * shakeSq : 0;
-      const sPitch = shakeSq > 0.001 ? (Math.random() - 0.5) * 0.07 * shakeSq : 0;
-      const sRoll = shakeSq > 0.001 ? (Math.random() - 0.5) * 0.09 * shakeSq : 0;
+      const sPitch = shakeSq > 0.001 ? (Math.random() - 0.5) * 0.075 * shakeSq : 0;
+      const sRoll = shakeSq > 0.001 ? (Math.random() - 0.5) * 0.095 * shakeSq : 0;
+
+      // Dynamic FOV compression on charge & explosive FOV snap on blast!
+      const fovDelta =
+        (this.ultimateVFX ? this.ultimateVFX.fovOffset : 0) +
+        (this.skillsVFX ? this.skillsVFX.fovOffset : 0);
+      const desiredFov = THREE.MathUtils.clamp(64 + fovDelta, 44, 84);
+      if (Math.abs(this.camera.fov - desiredFov) > 0.04) {
+        this.camera.fov += (desiredFov - this.camera.fov) * Math.min(1, dt * 14);
+        this.camera.updateProjectionMatrix();
+        this.portalCamera.fov = this.camera.fov;
+        this.portalCamera.updateProjectionMatrix();
+      }
+
+      // Drive radial anime/esports speedlines overlay
+      if (this.ui.speedlines) {
+        const slAlpha = Math.max(
+          this.ultimateVFX ? this.ultimateVFX.speedlineAlpha : 0,
+          this.skillsVFX ? this.skillsVFX.speedlineAlpha : 0
+        );
+        this.ui.speedlines.style.opacity = slAlpha > 0.02 ? slAlpha.toFixed(2) : '0';
+      }
 
       this.camera.position.set(this.playerPos.x + sx, this.playerPos.y + sy, this.playerPos.z);
       this.camera.rotation.order = 'YXZ';
