@@ -186,48 +186,47 @@
 
           // Genshin/BotW painterly sunlit emerald meadow variation
           float macroVar = vnoise(vWorldPos.xz * 0.045);
-          vec3 lushGrass = mix(gTex * uGrassTint * 1.48, vec3(0.32, 0.62, 0.24) * (0.85 + 0.35 * gTex.g), 0.36);
-          lushGrass *= mix(0.86, 1.16, macroVar);
+          vec3 lushGrass = mix(gTex * uGrassTint * 1.58, vec3(0.36, 0.68, 0.28) * (0.88 + 0.32 * gTex.g), 0.42);
+          lushGrass *= mix(0.90, 1.16, macroVar);
 
-          // Cliff rock on steep slopes & high elevation
-          float cliffMask = smoothstep(0.11, 0.32, slope + smoothstep(16.0, 32.0, vWorldPos.y) * 0.22);
-          vec3 cliffCol = cTex * vec3(0.95, 0.92, 0.88) * 1.15;
+          // Sunlit Hyrule/Liyue weathered limestone cliffs on steep slopes & high elevation
+          float cliffMask = smoothstep(0.14, 0.36, slope + smoothstep(18.0, 34.0, vWorldPos.y) * 0.18);
+          vec3 cliffCol = cTex * vec3(1.24, 1.20, 1.12) + vec3(0.14, 0.15, 0.14);
 
           // Ancient Sanctuary Plaza & Causeway Cobblestone Splatting
           float plazaR = length(vWorldPos.xz - vec2(0.0, 2.0));
           float plazaMask = 1.0 - smoothstep(10.8, 13.6, plazaR);
           float roadMask = (1.0 - smoothstep(3.8, 5.4, abs(vWorldPos.x)))
-                         * smoothstep(-32.0, -28.0, vWorldPos.z)
+                         * smoothstep(-34.0, -28.0, vWorldPos.z)
                          * smoothstep(24.0, 19.0, vWorldPos.z);
           float stoneMask = clamp(max(plazaMask, roadMask) * (1.0 - cliffMask), 0.0, 1.0);
-          vec3 stoneCol = pTex * vec3(1.12, 1.08, 1.02);
+          vec3 stoneCol = pTex * vec3(1.18, 1.14, 1.06);
 
           // Sandy-pebble wet lakebed & shoreline around eastern lake
           float shoreMask = 1.0 - smoothstep(-0.3, 0.85, vWorldPos.y);
-          vec3 sandCol = mix(vec3(0.46, 0.42, 0.32), vec3(0.18, 0.36, 0.40), smoothstep(0.2, -1.8, vWorldPos.y));
+          vec3 sandCol = mix(vec3(0.54, 0.50, 0.38), vec3(0.20, 0.42, 0.48), smoothstep(0.2, -1.8, vWorldPos.y));
 
           vec3 albedo = mix(lushGrass, cliffCol, cliffMask);
-          albedo = mix(albedo, sandCol, shoreMask * 0.88);
+          albedo = mix(albedo, sandCol, shoreMask * 0.86);
           albedo = mix(albedo, stoneCol, stoneMask);
 
           // Blend surface detail normal for crisp PBR micro-relief
           vec3 detailN = mix(gNor, cNor, cliffMask);
           detailN = mix(detailN, pNor, stoneMask);
-          vec3 perturbedN = normalize(N + vec3(detailN.x, 0.0, detailN.y) * 0.36);
+          vec3 perturbedN = normalize(N + vec3(detailN.x, 0.0, detailN.y) * 0.32);
 
-          // Genshin/Zelda Stylized Sun + Cool Sky Hemisphere Lighting
+          // Genshin/Zelda Stylized Sun + Luminous Sky Hemisphere Lighting
           float ndl = dot(perturbedN, normalize(uSunDir));
-          float wrappedDiff = smoothstep(-0.22, 0.78, ndl);
-          // Subtle anime 2-band warmth boost on sunlit slopes
-          float toonLift = mix(wrappedDiff, smoothstep(0.12, 0.42, ndl), 0.28);
+          float wrappedDiff = smoothstep(-0.28, 0.75, ndl);
+          float toonLift = mix(wrappedDiff, smoothstep(0.08, 0.40, ndl), 0.25);
 
-          vec3 hemiAmb = mix(vec3(0.18, 0.26, 0.34), uSkyCol * 0.56, clamp(N.y * 0.5 + 0.5, 0.0, 1.0));
-          vec3 lit = albedo * (hemiAmb + uSunCol * toonLift * 1.18);
+          vec3 hemiAmb = mix(vec3(0.28, 0.38, 0.46), uSkyCol * 0.72, clamp(N.y * 0.5 + 0.5, 0.0, 1.0));
+          vec3 lit = albedo * (hemiAmb + uSunCol * toonLift * 1.15);
 
-          // Subtle distance atmospheric perspective (aerial blue-gold horizon haze!)
+          // Aerial blue-azure atmospheric perspective on distant hills
           float dist = length(cameraPosition - vWorldPos);
-          float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 1.85));
-          vec3 finalCol = mix(lit, uFogCol, clamp(fogFactor, 0.0, 0.94));
+          float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 1.75));
+          vec3 finalCol = mix(lit, uFogCol, clamp(fogFactor, 0.0, 0.92));
 
           gl_FragColor = vec4(finalCol, 1.0);
         }
@@ -562,70 +561,77 @@
     return { lakeMesh, uniforms: waterUniforms, wfUniforms };
   }
 
-  // 4. Painterly Genshin Cumulus Clouds (`cloud_tex.png`) + Floating Celestia Sky Island + Atmospheric Mountain Ring
-  function buildSkyAtmosphereAndIslands(scene) {
-    const cloudTex = new THREE.TextureLoader().load('assets/genshin/cloud_tex.png');
-    cloudTex.encoding = THREE.sRGBEncoding;
+  // 4. Painterly Makoto Shinkai / Genshin Cumulus Clouds + Smooth Atmospheric Alpine Silhouette Ring
+  function createPainterlyCloudTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 256;
+    const ctx = c.getContext('2d');
+    const puffs = [
+      [140, 168, 72, 48], [210, 138, 92, 68], [285, 130, 88, 66],
+      [355, 160, 74, 52], [250, 165, 128, 54], [185, 118, 62, 52],
+      [318, 122, 66, 52], [252, 102, 74, 58],
+    ];
+    // Soft sky-blue cloud shadow base
+    puffs.forEach(([x, y, rx, ry]) => {
+      const g = ctx.createRadialGradient(x, y + 10, rx * 0.1, x, y + 10, rx);
+      g.addColorStop(0, 'rgba(186, 214, 240, 0.72)');
+      g.addColorStop(0.65, 'rgba(164, 198, 232, 0.34)');
+      g.addColorStop(1, 'rgba(164, 198, 232, 0)');
+      ctx.fillStyle = g;
+      ctx.save();
+      ctx.translate(x, y + 10);
+      ctx.scale(1, ry / rx);
+      ctx.beginPath();
+      ctx.arc(0, 0, rx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+    // Creamy sunlit anime cumulus crown puffs
+    puffs.forEach(([x, y, rx, ry]) => {
+      const g = ctx.createRadialGradient(x - rx * 0.12, y - ry * 0.25, rx * 0.08, x, y, rx * 0.92);
+      g.addColorStop(0, 'rgba(255, 253, 246, 0.95)');
+      g.addColorStop(0.55, 'rgba(244, 249, 255, 0.75)');
+      g.addColorStop(1, 'rgba(240, 246, 255, 0)');
+      ctx.fillStyle = g;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(1, ry / rx);
+      ctx.beginPath();
+      ctx.arc(0, 0, rx * 0.92, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
 
+  function buildSkyAtmosphereAndIslands(scene) {
+    const cloudTex = createPainterlyCloudTexture();
     const clouds = [];
     const cloudGroup = new THREE.Group();
     for (let i = 0; i < 16; i++) {
-      const ang = (i / 16) * Math.PI * 2 + (i % 2) * 0.12;
-      const dist = 105 + (i % 3) * 22;
-      const h = 28 + (i % 4) * 9;
+      const ang = (i / 16) * Math.PI * 2 + (i % 2) * 0.14;
+      const dist = 108 + (i % 3) * 24;
+      const h = 30 + (i % 4) * 9;
       const mat = new THREE.SpriteMaterial({
         map: cloudTex,
         color: 0xffffff,
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.88,
         depthWrite: false,
       });
       const sp = new THREE.Sprite(mat);
       sp.position.set(Math.cos(ang) * dist, h, Math.sin(ang) * dist);
-      const w = 44 + (i % 3) * 18;
-      sp.scale.set(w, w * 0.44, 1);
+      const w = 52 + (i % 3) * 20;
+      sp.scale.set(w, w * 0.48, 1);
       cloudGroup.add(sp);
-      clouds.push({ sp, ang, dist, h, speed: 0.008 + (i % 3) * 0.004 });
+      clouds.push({ sp, ang, dist, h, speed: 0.007 + (i % 3) * 0.003 });
     }
     scene.add(cloudGroup);
 
-    // Distant Floating Celestia Sky Island high in the northern clouds!
-    const celestia = new THREE.Group();
-    celestia.position.set(-22, 46, -98);
-    const islandRockMat = new THREE.MeshStandardMaterial({ color: 0x62738c, roughness: 0.88, flatShading: true });
-    const islandGrassMat = new THREE.MeshStandardMaterial({ color: 0x5ca864, roughness: 0.82 });
-    const marbleMat = new THREE.MeshStandardMaterial({ color: 0xf4f0e8, roughness: 0.45, metalness: 0.15 });
-
-    const baseCone = new THREE.Mesh(new THREE.ConeGeometry(14, 16, 9), islandRockMat);
-    baseCone.rotation.x = Math.PI;
-    baseCone.position.y = -8;
-    celestia.add(baseCone);
-
-    const topCap = new THREE.Mesh(new THREE.CylinderGeometry(14.4, 13.6, 2.2, 9), islandGrassMat);
-    celestia.add(topCap);
-
-    // Miniature Celestia spire & ring silhouettes atop the sky island
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2;
-      const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.75, 8 + (i % 2) * 5, 6), marbleMat);
-      spire.position.set(Math.cos(a) * 6.5, 4.5, Math.sin(a) * 6.5);
-      celestia.add(spire);
-    }
-    const centerTower = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 2.2, 16, 8), marbleMat);
-    centerTower.position.y = 8.5;
-    celestia.add(centerTower);
-
-    // Flanking tiny floating rock islets
-    [[-17, -4, 3, 3.6], [19, 3, -4, 4.2], [10, -9, 6, 2.5]].forEach(([ix, iy, iz, ir]) => {
-      const islet = new THREE.Mesh(new THREE.DodecahedronGeometry(ir, 0), islandRockMat);
-      islet.position.set(ix, iy, iz);
-      islet.scale.set(1.2, 0.75, 1.0);
-      celestia.add(islet);
-    });
-    scene.add(celestia);
-
-    // Smooth Layered Distant Alpine Mountain Silhouette Ring (NO ugly geometric pyramids!)
-    const ringGeo = new THREE.CylinderGeometry(138, 146, 54, 96, 6, true);
+    // Smooth Layered Distant Alpine Mountain Silhouette Ring (NO geometric cones!)
+    const ringGeo = new THREE.CylinderGeometry(138, 146, 56, 96, 6, true);
     const rPos = ringGeo.attributes.position;
     for (let i = 0; i < rPos.count; i++) {
       const vx = rPos.getX(i);
@@ -634,11 +640,11 @@
       if (vy > -20) {
         const ang = Math.atan2(vz, vx);
         const ridge =
-          Math.sin(ang * 5.0 + 0.8) * 10 +
+          Math.sin(ang * 5.0 + 0.8) * 11 +
           Math.sin(ang * 11.0 - 1.4) * 6.5 +
           Math.cos(ang * 19.0 + 2.2) * 3.8 +
           Math.sin(ang * 31.0) * 1.8;
-        const hNorm = (vy + 27) / 54;
+        const hNorm = (vy + 28) / 56;
         rPos.setY(i, vy + ridge * hNorm);
       }
     }
@@ -648,13 +654,13 @@
       transparent: true,
       depthWrite: false,
       uniforms: {
-        uTopCol: { value: new THREE.Color(0x5d82a8) },
-        uBotCol: { value: new THREE.Color(0xa6d2ec) },
+        uTopCol: { value: new THREE.Color(0x6d98c4) },
+        uBotCol: { value: new THREE.Color(0xb2dcf2) },
       },
       vertexShader: `
         varying float vH;
         void main() {
-          vH = clamp((position.y + 18.0) / 52.0, 0.0, 1.0);
+          vH = clamp((position.y + 18.0) / 54.0, 0.0, 1.0);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
       `,
@@ -664,7 +670,7 @@
         varying float vH;
         void main() {
           vec3 col = mix(uBotCol, uTopCol, smoothstep(0.08, 0.85, vH));
-          float alpha = smoothstep(0.0, 0.14, vH) * 0.82;
+          float alpha = smoothstep(0.0, 0.14, vH) * 0.84;
           gl_FragColor = vec4(col, alpha);
         }
       `,
@@ -673,14 +679,14 @@
     mountainRing.position.y = 14;
     scene.add(mountainRing);
 
-    return { clouds, celestia, mountainRingMat };
+    return { clouds, celestia: null, mountainRingMat };
   }
 
-  // 5. Authentic 4-Band Ghibli / BotW / Genshin Stylized Foliage Shader + Organic Gnarled Tree Trunk
+  // 5. Luminous 4-Band Ghibli / BotW / Genshin Stylized Foliage Shader + Organic Gnarled Tree Trunk
   const GHIBLI_PALETTES = {
-    emerald: [0x8ee052, 0x4ca848, 0x2a6f4d, 0x1a413b],
-    golden:  [0xffe066, 0xe8a432, 0xb86220, 0x6c3218],
-    sakura:  [0xffd6e8, 0xf698be, 0xc86492, 0x7a3864],
+    emerald: [0x9cf05a, 0x56be4c, 0x328a58, 0x24624c],
+    golden:  [0xffe872, 0xf2b03e, 0xc8742c, 0x8a4822],
+    sakura:  [0xffe0ee, 0xffa6ca, 0xdc78a4, 0x9c527a],
   };
 
   function createGhibliFoliageMaterial(paletteKey, sunDir, sharedTimeUniform) {

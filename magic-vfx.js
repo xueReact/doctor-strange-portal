@@ -535,6 +535,7 @@
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         geo.userData = { vel, spread, maxH };
         const mat = new THREE.PointsMaterial({
+          map: this.glowTexGold,
           color, size, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false,
         });
         const pts = new THREE.Points(geo, mat);
@@ -788,86 +789,78 @@
       this.ghibliMats = [ghibliEmerald, ghibliGolden, ghibliSakura];
 
       const catalog = [
-        // Wave 1 (~3.0 MB total): Sculpted Genshin Celestia Sanctuary + Zelda TotK Shrine + Ghibli Stylized Trees!
-        { key: 'genshin_door',     file: 'assets/genshin/DOOR.glb',        h: 19.5, label: '天空圣殿巨门', mass: 16, hp: 3, color: 0xe6dfd0, wave: 1 },
-        { key: 'genshin_pillar1',  file: 'assets/genshin/SM_ZhuZi01.glb',  h: 12.8, label: '浮雕神殿石柱', mass: 10, hp: 2, color: 0xdcd4c4, wave: 1 },
-        { key: 'genshin_pillar2',  file: 'assets/genshin/SM_ZhuZi02.glb',  h: 10.6, label: '古文明遗迹柱', mass: 9,  hp: 2, color: 0xd2c9b8, wave: 1 },
-        { key: 'genshin_pillar3',  file: 'assets/genshin/SM_ZhuZi03.glb',  h: 7.4,  label: '断壁大理石柱', mass: 7,  hp: 1, color: 0xc8bfb0, wave: 1 },
-        { key: 'genshin_arch',     file: 'assets/genshin/SM_ZhuZi04.glb',  h: 14.2, label: '天空岛残拱',   mass: 12, hp: 2, color: 0xe2dac8, wave: 1 },
-        { key: 'genshin_bridge',   file: 'assets/genshin/SM_Qiao01.glb',   h: 2.8,  label: '古石拱桥',     mass: 11, hp: 2, color: 0xd0c8b8, wave: 1 },
-        { key: 'genshin_road',     file: 'assets/genshin/SM_Road.glb',     h: 1.5,  label: '圣殿石阶',     mass: 14, hp: 3, color: 0xdad2c4, wave: 1 },
-        { key: 'zelda_shrine',     file: 'assets/genshin/shrine.glb',      h: 9.2,  label: '左纳乌古代神庙', mass: 12, hp: 3, color: 0x3effbe, wave: 1, isShrine: true },
-        { key: 'ghibli_tree',      file: 'assets/genshin/ghibli_tree.glb', h: 6.4,  label: '提瓦特古树',   mass: 4,  hp: 1, color: 0x4ea83a, wave: 1, isGhibliTree: true },
+        // Wave 1 (~2.8 MB total): Sculpted Genshin Celestia Marble Colonnades + Zelda TotK Shrine + Ghibli Stylized Trees!
+        { key: 'genshin_pillar1',  file: 'assets/genshin/SM_ZhuZi01.glb',  h: 12.8, label: '浮雕神殿石柱', mass: 10, hp: 2, color: 0xdcd4c4, wave: 1, ySink: 0.25 },
+        { key: 'genshin_pillar2',  file: 'assets/genshin/SM_ZhuZi02.glb',  h: 11.2, label: '古文明遗迹柱', mass: 9,  hp: 2, color: 0xd2c9b8, wave: 1, ySink: 0.25 },
+        { key: 'genshin_arch',     file: 'assets/genshin/SM_ZhuZi04.glb',  h: 15.2, label: '天空岛圣殿拱门', mass: 14, hp: 3, color: 0xe2dac8, wave: 1, ySink: 0.35 },
+        { key: 'genshin_bridge',   file: 'assets/genshin/SM_Qiao01.glb',   h: 2.6,  label: '古石拱桥',     mass: 11, hp: 2, color: 0xd0c8b8, wave: 1, ySink: 0.3 },
+        { key: 'genshin_road',     file: 'assets/genshin/SM_Road.glb',     h: 1.45, label: '圣殿石阶',     mass: 14, hp: 3, color: 0xdad2c4, wave: 1, ySink: 0.25 },
+        { key: 'zelda_shrine',     file: 'assets/genshin/shrine.glb',      h: 11.8, label: '左纳乌古代神庙', mass: 14, hp: 3, color: 0x3effbe, wave: 1, isShrine: true, ySink: 0.35 },
+        { key: 'ghibli_tree',      file: 'assets/genshin/ghibli_tree.glb', h: 6.4,  label: '提瓦特古树',   mass: 4,  hp: 1, color: 0x4ea83a, wave: 1, isGhibliTree: true, ySink: 0.75 },
         // Wave 2 (+900ms): Poly Haven CC0 1K Photo-Scanned PBR Cliffs, Mossy Boulders, Ferns, Lanterns & Guardian Statues!
-        { key: 'pbr_cliff',        file: 'assets/pbr/models/rock_face_01/rock_face_01_1k.gltf',         h: 14.5, label: '实景扫描崖壁', mass: 18, hp: 3, color: 0x7a766e, wave: 2 },
-        { key: 'pbr_moss_rock',    file: 'assets/pbr/models/rock_moss_set_01/rock_moss_set_01_1k.gltf', h: 2.9,  label: '苔藓巨岩',     mass: 5,  hp: 1, color: 0x5c724c, wave: 2 },
-        { key: 'pbr_fern',         file: 'assets/pbr/models/fern_02/fern_02_1k.gltf',                   h: 1.35, label: '幽谷蕨丛',     mass: 0.8,hp: 1, color: 0x3b8434, wave: 2 },
-        { key: 'pbr_lantern',      file: 'assets/pbr/models/Lantern_01/Lantern_01_1k.gltf',             h: 2.1,  label: '圣殿提灯',     mass: 1.5,hp: 1, color: 0xffc864, wave: 2, isLantern: true },
-        { key: 'pbr_statue',       file: 'assets/pbr/models/horse_statue_01/horse_statue_01_1k.gltf',   h: 4.5,  label: '圣域守护雕像', mass: 7,  hp: 2, color: 0x8e7c5a, wave: 2 },
+        { key: 'pbr_cliff',        file: 'assets/pbr/models/rock_face_01/rock_face_01_1k.gltf',         h: 12.5, label: '实景扫描崖壁', mass: 18, hp: 3, color: 0x7a766e, wave: 2, ySink: 4.8 },
+        { key: 'pbr_moss_rock',    file: 'assets/pbr/models/rock_moss_set_01/rock_moss_set_01_1k.gltf', h: 2.8,  label: '苔藓巨岩',     mass: 5,  hp: 1, color: 0x5c724c, wave: 2, ySink: 1.05 },
+        { key: 'pbr_fern',         file: 'assets/pbr/models/fern_02/fern_02_1k.gltf',                   h: 1.35, label: '幽谷蕨丛',     mass: 0.8,hp: 1, color: 0x3b8434, wave: 2, ySink: 0.2 },
+        { key: 'pbr_lantern',      file: 'assets/pbr/models/Lantern_01/Lantern_01_1k.gltf',             h: 2.1,  label: '圣殿提灯',     mass: 1.5,hp: 1, color: 0xffc864, wave: 2, isLantern: true, ySink: 0.05 },
+        { key: 'pbr_statue',       file: 'assets/pbr/models/horse_statue_01/horse_statue_01_1k.gltf',   h: 4.4,  label: '圣域守护雕像', mass: 7,  hp: 2, color: 0x8e7c5a, wave: 2, ySink: 0.12 },
       ];
 
       const placements = [
-        // Monumental Genshin Celestia Sacred Gate & Marble Causeway
-        { key: 'genshin_door',    x: 0,     z: -31,  rot: 0,     s: 1.05 },
-        { key: 'genshin_road',    x: 0,     z: -16,  rot: 0,     s: 1.0 },
-        { key: 'genshin_road',    x: 0,     z: -4,   rot: 0,     s: 1.0 },
+        // Focal Monumental Zelda TotK Ancient Shrine framed by twin Genshin Marble Arches & Causeway!
+        { key: 'zelda_shrine',    x: 0,     z: -29,  rot: 0,     s: 1.08 },
+        { key: 'genshin_arch',    x: -11.5, z: -27,  rot: 0.28,  s: 1.1 },
+        { key: 'genshin_arch',    x: 11.5,  z: -27,  rot: -0.28, s: 1.1 },
+        { key: 'genshin_road',    x: 0,     z: -15,  rot: 0,     s: 1.0 },
+        { key: 'genshin_road',    x: 0,     z: -3,   rot: 0,     s: 1.0 },
         { key: 'genshin_bridge',  x: 15.5,  z: -2,   rot: Math.PI / 2, s: 1.15 },
 
-        // Grand Classical Marble Temple Colonnade flanking the Sacred Avenue
-        { key: 'genshin_pillar1', x: -8.5,  z: -21,  rot: 0.15,  s: 1.05 },
-        { key: 'genshin_pillar1', x: 8.5,   z: -21,  rot: -0.15, s: 1.05 },
-        { key: 'genshin_pillar2', x: -9.2,  z: -10,  rot: 0.35,  s: 1.0 },
-        { key: 'genshin_pillar2', x: 9.2,   z: -10,  rot: -0.35, s: 1.0 },
-        { key: 'genshin_pillar3', x: -10.5, z: 3,    rot: 0.5,   s: 1.05 },
-        { key: 'genshin_pillar3', x: 10.5,  z: 3,    rot: -0.5,  s: 1.05 },
-        { key: 'genshin_arch',    x: -17,   z: -25,  rot: 0.42,  s: 1.08 },
-        { key: 'genshin_arch',    x: 17,    z: -26,  rot: -0.46, s: 1.02 },
+        // Grand Classical Sculpted Marble Temple Colonnades flanking the Sacred Avenue
+        { key: 'genshin_pillar1', x: -8.5,  z: -19,  rot: 0.15,  s: 1.05 },
+        { key: 'genshin_pillar1', x: 8.5,   z: -19,  rot: -0.15, s: 1.05 },
+        { key: 'genshin_pillar2', x: -9.2,  z: -9,   rot: 0.35,  s: 1.0 },
+        { key: 'genshin_pillar2', x: 9.2,   z: -9,   rot: -0.35, s: 1.0 },
+        { key: 'genshin_pillar1', x: -10.4, z: 3,    rot: 0.5,   s: 0.92 },
+        { key: 'genshin_pillar1', x: 10.4,  z: 3,    rot: -0.5,  s: 0.92 },
+        { key: 'genshin_pillar2', x: -22,   z: -9,   rot: 0.65,  s: 0.96 },
         { key: 'genshin_pillar2', x: -16,   z: 14,   rot: 0.9,   s: 0.92 },
-        { key: 'genshin_pillar3', x: 15,    z: 15,   rot: -0.8,  s: 0.95 },
-
-        // Zelda: Tears of the Kingdom Zonai Ancient Shrine perched on the Western Hilltop Plateau!
-        { key: 'zelda_shrine',    x: -24,   z: -10,  rot: 0.58,  s: 1.05 },
 
         // Sculpted Bronze Guardian Statues & Glowing Sanctuary Lanterns along the Plaza
-        { key: 'pbr_statue',      x: -5.6,  z: -23,  rot: 0.42,  s: 1.0 },
-        { key: 'pbr_statue',      x: 5.6,   z: -23,  rot: -0.42, s: 1.0 },
-        { key: 'pbr_lantern',     x: -5.8,  z: -12,  rot: 0.2,   s: 1.0 },
-        { key: 'pbr_lantern',     x: 5.8,   z: -12,  rot: -0.2,  s: 1.0 },
-        { key: 'pbr_lantern',     x: -6.2,  z: 1.5,  rot: 0.4,   s: 1.0 },
-        { key: 'pbr_lantern',     x: 6.2,   z: 1.5,  rot: -0.4,  s: 1.0 },
-        { key: 'pbr_lantern',     x: -19.5, z: -6.5, rot: 0.5,   s: 1.0 },
+        { key: 'pbr_statue',      x: -5.4,  z: -20,  rot: 0.45,  s: 1.0 },
+        { key: 'pbr_statue',      x: 5.4,   z: -20,  rot: -0.45, s: 1.0 },
+        { key: 'pbr_lantern',     x: -5.8,  z: -11,  rot: 0.2,   s: 1.0 },
+        { key: 'pbr_lantern',     x: 5.8,   z: -11,  rot: -0.2,  s: 1.0 },
+        { key: 'pbr_lantern',     x: -6.2,  z: 2.2,  rot: 0.4,   s: 1.0 },
+        { key: 'pbr_lantern',     x: 6.2,   z: 2.2,  rot: -0.4,  s: 1.0 },
 
-        // Photo-Scanned Poly Haven Jagged Cliffs anchoring the Waterfall & Valley Rim
-        { key: 'pbr_cliff',       x: 37,    z: -29,  rot: -0.45, s: 1.25 },
-        { key: 'pbr_cliff',       x: 27,    z: -34,  rot: 0.2,   s: 1.1 },
-        { key: 'pbr_cliff',       x: -36,   z: -24,  rot: 0.72,  s: 1.22 },
-        { key: 'pbr_cliff',       x: -38,   z: 8,    rot: 1.35,  s: 1.15 },
-        { key: 'pbr_cliff',       x: 42,    z: 18,   rot: -1.1,  s: 1.12 },
+        // Grounded Photo-Scanned Poly Haven Jagged Cliffs anchoring the Waterfall & Valley Rim
+        { key: 'pbr_cliff',       x: 37,    z: -30,  rot: -0.45, s: 1.12 },
+        { key: 'pbr_cliff',       x: -36,   z: -25,  rot: 0.72,  s: 1.1 },
+        { key: 'pbr_cliff',       x: -39,   z: 8,    rot: 1.35,  s: 1.05 },
 
-        // Photo-Scanned Mossy Highland Boulders around the Shrine, Lake & Ruins
+        // Firmly Seated Photo-Scanned Mossy Highland Boulders
         { key: 'pbr_moss_rock',   x: -17,   z: -5,   rot: 0.4,   s: 1.15 },
-        { key: 'pbr_moss_rock',   x: -29,   z: -15,  rot: 1.6,   s: 1.35 },
-        { key: 'pbr_moss_rock',   x: 19,    z: -13,  rot: 0.9,   s: 1.25 },
-        { key: 'pbr_moss_rock',   x: 20,    z: 10,   rot: 2.1,   s: 1.3 },
-        { key: 'pbr_moss_rock',   x: 11,    z: -26,  rot: 0.5,   s: 1.1 },
-        { key: 'pbr_moss_rock',   x: -12,   z: -28,  rot: 2.6,   s: 1.2 },
+        { key: 'pbr_moss_rock',   x: -28,   z: -15,  rot: 1.6,   s: 1.3 },
+        { key: 'pbr_moss_rock',   x: 18,    z: -14,  rot: 0.9,   s: 1.2 },
+        { key: 'pbr_moss_rock',   x: 19,    z: 10,   rot: 2.1,   s: 1.25 },
+        { key: 'pbr_moss_rock',   x: 11,    z: -25,  rot: 0.5,   s: 1.1 },
+        { key: 'pbr_moss_rock',   x: -12,   z: -26,  rot: 2.6,   s: 1.2 },
         { key: 'pbr_moss_rock',   x: -15,   z: 18,   rot: 1.2,   s: 1.15 },
-        { key: 'pbr_moss_rock',   x: 14,    z: 19,   rot: 0.3,   s: 1.25 },
+        { key: 'pbr_moss_rock',   x: 14,    z: 19,   rot: 0.3,   s: 1.2 },
       ];
 
-      // 22 Lush Ghibli / BotW / Genshin Giant Stylized Trees (Emerald, Golden Ginkgo & Sakura Blossoms!)
+      // 20 Lush Ghibli / BotW / Genshin Giant Stylized Trees (strictly on solid grassy hills, NEVER over lake/cliffs!)
       const rand = window.PBRKit.seededRandom(4096);
       const treeCoords = [
-        [-14, -17, 1.15, 'emerald'], [-21, -22, 1.28, 'golden'],  [-31, -4,  1.22, 'sakura'],
-        [-28, 6,   1.10, 'emerald'], [-20, 17,  1.18, 'golden'],  [-13, 24,  1.05, 'emerald'],
-        [14,  -19, 1.20, 'sakura'],  [22,  -22, 1.15, 'emerald'], [19,  16,  1.22, 'golden'],
-        [13,  25,  1.08, 'emerald'], [26,  23,  1.26, 'emerald'], [-9,  -37, 1.32, 'golden'],
-        [10,  -38, 1.28, 'sakura'],  [-26, -30, 1.25, 'emerald'], [-34, -14, 1.18, 'golden'],
-        [-33, 18,  1.24, 'emerald'], [35,  24,  1.16, 'emerald'], [44,  -8,  1.22, 'golden'],
-        [45,  6,   1.18, 'emerald'], [-18, 28,  1.26, 'sakura'],  [24,  -30, 1.14, 'emerald'],
-        [-5,  -42, 1.35, 'emerald'],
+        [-14, -17, 1.15, 'emerald'], [-22, -22, 1.26, 'golden'],  [-30, -4,  1.20, 'sakura'],
+        [-27, 6,   1.12, 'emerald'], [-20, 17,  1.18, 'golden'],  [-13, 24,  1.06, 'emerald'],
+        [14,  -20, 1.18, 'sakura'],  [19,  16,  1.20, 'golden'],  [13,  25,  1.08, 'emerald'],
+        [26,  23,  1.22, 'emerald'], [-9,  -37, 1.30, 'golden'],  [10,  -38, 1.26, 'sakura'],
+        [-26, -30, 1.24, 'emerald'], [-34, -14, 1.16, 'golden'],  [-32, 18,  1.22, 'emerald'],
+        [-18, 28,  1.24, 'sakura'],  [-5,  -41, 1.32, 'emerald'], [14,  -11, 1.05, 'sakura'],
+        [-16, 4,   1.14, 'emerald'], [6,   -40, 1.26, 'golden'],
       ];
       treeCoords.forEach(([tx, tz, ts, pal]) => {
+        if (tx > 17 && tz > -24 && tz < 15) return; // keep lake & waterfall cliff clean
         placements.push({ key: 'ghibli_tree', x: tx, z: tz, rot: rand() * Math.PI * 2, s: ts, palette: pal });
       });
 
@@ -902,9 +895,10 @@
             const baseScale = size.y > 0.001 ? spec.h / size.y : 1.0;
 
             list.forEach((p) => {
-              const groundY = land.getTerrainHeight(p.x, p.z);
+              const sink = spec.ySink || 0.15;
+              const groundY = land.getTerrainHeight(p.x, p.z) - sink;
               const wrapper = new THREE.Group();
-              wrapper.position.set(p.x, groundY - 0.12, p.z);
+              wrapper.position.set(p.x, groundY, p.z);
               wrapper.rotation.y = p.rot;
 
               const entityMats = [];
@@ -980,7 +974,7 @@
                 mass: spec.mass * p.s,
                 maxHp: spec.hp,
                 hp: spec.hp,
-                homePos: new THREE.Vector3(p.x, groundY - 0.12, p.z),
+                homePos: new THREE.Vector3(p.x, groundY, p.z),
                 homeRot: new THREE.Euler(0, p.rot, 0),
                 vel: new THREE.Vector3(),
                 angVel: new THREE.Vector3(),
@@ -2191,7 +2185,7 @@
           c.sp.position.x = Math.cos(c.ang) * c.dist;
           c.sp.position.z = Math.sin(c.ang) * c.dist;
         });
-        this.skyAtmo.celestia.position.y = 46 + Math.sin(elapsed * 0.45) * 1.4;
+        if (this.skyAtmo.celestia) this.skyAtmo.celestia.position.y = 46 + Math.sin(elapsed * 0.45) * 1.4;
       }
       this.mist.uniforms.uTime.value = elapsed;
       this.plazaRune.rotation.z = elapsed * 0.18;
