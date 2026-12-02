@@ -1409,38 +1409,11 @@
       this.elbowGroup = new THREE.Group();
       this.elbowGroup.visible = false;
 
-      // 1) Stylized KayKit Chibi Mage spinning prominently in the center of the cyclone!
+      // 1) Stylized KayKit Chibi Mage spinning prominently in the center of the cyclone (lazy-loaded on first elbow cast!)
       this.elbowAvatar = new THREE.Group();
       this.milkFrog = new THREE.Group();
       this.elbowAvatar.add(this.milkFrog);
-
-      const gltfLoader = window.PBRKit?.getGLTFLoader?.() || (THREE.GLTFLoader ? new THREE.GLTFLoader() : null);
-      if (gltfLoader) {
-        gltfLoader.load(
-          'assets/models/Mage.glb',
-          (gltf) => {
-            const spinHero = gltf.scene;
-            spinHero.updateMatrixWorld(true);
-            const box = new THREE.Box3().setFromObject(spinHero);
-            const size = new THREE.Vector3();
-            const center = new THREE.Vector3();
-            box.getSize(size);
-            box.getCenter(center);
-            const sc = size.y > 0.001 ? 1.72 / size.y : 0.72;
-            spinHero.scale.setScalar(sc);
-            spinHero.position.set(-center.x * sc, -box.min.y * sc + 0.05, -center.z * sc);
-            spinHero.traverse((o) => {
-              if (o.isMesh && o.material) {
-                o.frustumCulled = false;
-                if (o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 1.2;
-              }
-            });
-            this.elbowAvatar.add(spinHero);
-          },
-          undefined,
-          () => {}
-        );
-      }
+      this._elbowHeroLoaded = false;
 
       // Dedicated bright warm studio key light pinned inside elbowGroup so the 3D Milk-Frog looks lush & sculpted!
       this.frogKeyLight = new THREE.PointLight(0xfff6e0, 0, 9.0);
@@ -1812,6 +1785,36 @@
         this.skillLight.color.setHex(0x28a8ff);
         this.audio?.playKamehameha?.();
       } else if (skillId === 'elbow') {
+        if (!this._elbowHeroLoaded) {
+          this._elbowHeroLoaded = true;
+          const gltfLoader = window.PBRKit?.getGLTFLoader?.() || (THREE.GLTFLoader ? new THREE.GLTFLoader() : null);
+          if (gltfLoader) {
+            gltfLoader.load(
+              'assets/models/Mage.glb',
+              (gltf) => {
+                const spinHero = gltf.scene;
+                spinHero.updateMatrixWorld(true);
+                const box = new THREE.Box3().setFromObject(spinHero);
+                const size = new THREE.Vector3();
+                const center = new THREE.Vector3();
+                box.getSize(size);
+                box.getCenter(center);
+                const sc = size.y > 0.001 ? 1.72 / size.y : 0.72;
+                spinHero.scale.setScalar(sc);
+                spinHero.position.set(-center.x * sc, -box.min.y * sc + 0.05, -center.z * sc);
+                spinHero.traverse((o) => {
+                  if (o.isMesh && o.material) {
+                    o.frustumCulled = false;
+                    if (o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 1.2;
+                  }
+                });
+                this.elbowAvatar.add(spinHero);
+              },
+              undefined,
+              () => { this._elbowHeroLoaded = false; }
+            );
+          }
+        }
         this.skillDuration = 3.45;
         this.elbowGroup.visible = true;
         this.elbowSmashed = false;

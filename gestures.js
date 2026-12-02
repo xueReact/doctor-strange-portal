@@ -16,13 +16,31 @@
     'https://unpkg.com/@mediapipe/hands@0.4.1675469240',
   ];
 
-  function loadScript(url) {
+  function loadScript(url, timeoutMs = 12000) {
     return new Promise((resolve, reject) => {
       const s = document.createElement('script');
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        s.remove();
+        reject(new Error('Script load timeout: ' + url));
+      }, timeoutMs);
       s.src = url;
       s.crossOrigin = 'anonymous';
-      s.onload = () => resolve(url);
-      s.onerror = () => reject(new Error('Failed to load ' + url));
+      s.onload = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(url);
+      };
+      s.onerror = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        s.remove();
+        reject(new Error('Failed to load ' + url));
+      };
       document.head.appendChild(s);
     });
   }
@@ -33,7 +51,7 @@
     }
     for (const base of MP_CDNS) {
       try {
-        await loadScript(`${base}/hands.js`);
+        await loadScript(`${base}/hands.js`, 12000);
         if (window.Hands) {
           window._mpCdnBase = base;
           return base;
@@ -42,7 +60,34 @@
         // try next source
       }
     }
-    throw new Error('无法加载 MediaPipe Hands 手势模型库（可使用鼠标或手势库演示）');
+    throw new Error('手势识别库加载超时，请刷新或检查网络后按 V 重试');
+  }
+
+  function withTimeout(promise, ms, label) {
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error(label || '加载超时')), ms);
+      promise.then(
+        (v) => { clearTimeout(t); resolve(v); },
+        (e) => { clearTimeout(t); reject(e); }
+      );
+    });
+  }
+
+  function formatCameraError(err) {
+    const name = err?.name || '';
+    if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+      return '摄像头权限被拒绝：请在地址栏左侧允许摄像头权限后按 V 重试';
+    }
+    if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+      return '未检测到可用摄像头设备（可直接使用鼠标或按键体验）';
+    }
+    if (name === 'NotReadableError' || name === 'TrackStartError') {
+      return '摄像头正被其他软件占用，关闭占用程序后按 V 重试';
+    }
+    if (name === 'SecurityError') {
+      return '当前页面非 HTTPS/localhost，浏览器禁止访问摄像头';
+    }
+    return err?.message || '摄像头启动失败，请按 V 重试';
   }
 
   function dist2D(a, b) {
@@ -269,58 +314,114 @@
     }
 
     async start() {
-      if (this.active) return;
-      this.cb.onStatus?.('loading', '正在启动摄像头与高精度手势模型...');
+      if (this.active || this._starting) return;
+      this._starting = true;
+      this.cb.onStatus?.('loading', '正在请求摄像头权限...');
 
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('当前浏览器环境不支持摄像头（请使用 HTTPS / localhost 打开）');
-      }
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('当前浏览器环境不支持摄像头（请使用 HTTPS / localhost 打开）');
+        }
 
-      const cdnBase = await ensureMediaPipeLoaded();
-
-      this.stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
-        audio: false,
-      });
-
-      this.video.srcObject = this.stream;
-      await this.video.play();
-
-      this.canvas.width = 320;
-      this.canvas.height = 240;
-
-      this.hands = new window.Hands({
-        locateFile: (file) => `${cdnBase}/${file}`,
-      });
-      this.hands.setOptions({
-        maxNumHands: 2,
-        modelComplexity: 1,
-        minDetectionConfidence: 0.68,
-        minTrackingConfidence: 0.62,
-      });
-      this.hands.onResults((results) => this._onResults(results));
-
-      this.active = true;
-      this.lastFrameTime = performance.now();
-      this.cb.onStatus?.('live', '摄像头手势已开启 · 18 招精选无冲突手势全部就绪（按 G 打开手势库）');
-
-      const loop = async () => {
-        if (!this.active) return;
-        const nowTs = performance.now();
-        if (!this.busy && this.video.readyState >= 2 && nowTs - this.lastInferTime >= 38) {
-          this.busy = true;
-          this.lastInferTime = nowTs;
-          try {
-            await this.hands.send({ image: this.video });
-          } catch (_) {
-            // ignore transient frame errors
-          } finally {
-            this.busy = false;
+        // 1) Open live webcam video FIRST so user sees their camera preview immediately (<0.3s)!
+        try {
+          this.stream = await navigator.mediaDevices.getUserMedia({
+            video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+            audio: false,
+          });
+        } catch (camErr) {
+          if (camErr?.name === 'OverconstrainedError' || camErr?.name === 'NotFoundError') {
+            this.stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          } else {
+            throw camErr;
           }
         }
+
+        this.video.muted = true;
+        this.video.playsInline = true;
+        this.video.srcObject = this.stream;
+        await new Promise((resolve) => {
+          if (this.video.readyState >= 1) return resolve();
+          const onMeta = () => {
+            this.video.removeEventListener('loadedmetadata', onMeta);
+            resolve();
+          };
+          this.video.addEventListener('loadedmetadata', onMeta);
+          setTimeout(resolve, 1500);
+        });
+        await this.video.play();
+
+        this.canvas.width = 320;
+        this.canvas.height = 240;
+        this.cb.onStatus?.('loading', '摄像头画面已就绪，正在加载轻量化手势 AI 模型...');
+        this.cb.onGestureLabel?.('⏳ 正在加载手势识别模型...');
+
+        // 2) Load MediaPipe Hands script & initialize lightweight Lite model (2.0 MB — fast & 60fps!)
+        const primaryBase = await ensureMediaPipeLoaded();
+        const candidateBases = [primaryBase, ...MP_CDNS.filter((b) => b !== primaryBase)];
+
+        let initialized = false;
+        let lastErr = null;
+        for (const base of candidateBases) {
+          try {
+            const handsInst = new window.Hands({
+              locateFile: (file) => `${base}/${file}`,
+            });
+            handsInst.setOptions({
+              maxNumHands: 2,
+              modelComplexity: 0, // Lite 2.0MB model: ~3x faster load & ultra-smooth FPS!
+              minDetectionConfidence: 0.65,
+              minTrackingConfidence: 0.58,
+            });
+            handsInst.onResults((results) => this._onResults(results));
+            if (typeof handsInst.initialize === 'function') {
+              await withTimeout(handsInst.initialize(), 18000, '手势模型 WASM 初始化超时');
+            }
+            this.hands = handsInst;
+            initialized = true;
+            break;
+          } catch (e) {
+            lastErr = e;
+          }
+        }
+        if (!initialized) {
+          throw lastErr || new Error('手势 AI 模型初始化失败，请按 V 重试');
+        }
+
+        this.active = true;
+        this.lastFrameTime = performance.now();
+        this.cb.onStatus?.('live', '摄像头手势已开启 · 18 招精选无冲突手势全部就绪（按 G 打开手势库）');
+        this.cb.onGestureLabel?.('✨ 请将手举到镜头前');
+
+        const loop = async () => {
+          if (!this.active) return;
+          const nowTs = performance.now();
+          if (!this.busy && this.video.readyState >= 2 && nowTs - this.lastInferTime >= 36) {
+            this.busy = true;
+            this.lastInferTime = nowTs;
+            try {
+              await this.hands.send({ image: this.video });
+            } catch (_) {
+              // ignore transient frame errors
+            } finally {
+              this.busy = false;
+            }
+          }
+          this.rafId = requestAnimationFrame(loop);
+        };
         this.rafId = requestAnimationFrame(loop);
-      };
-      this.rafId = requestAnimationFrame(loop);
+      } catch (err) {
+        // Clean up stream on any partial failure so camera LED turns off & retry works cleanly
+        if (this.stream) {
+          this.stream.getTracks().forEach((t) => t.stop());
+          this.stream = null;
+        }
+        this.video.srcObject = null;
+        this.active = false;
+        throw new Error(formatCameraError(err));
+      } finally {
+        this._starting = false;
+      }
     }
 
     stop() {

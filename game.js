@@ -145,9 +145,13 @@
       this._bindEvents();
       this._updateWorldHUD();
 
-      // Staggered GPU shader & texture pre-warming for all 6 worlds + portal + ultimate VFX!
-      // Eliminates shader-compilation freeze when opening the first portal or stepping into any new world!
+      // Staggered GPU shader & texture pre-warming for all worlds + portal + ultimate VFX!
       this._prewarmAllWorlds();
+
+      // Load starting world's heavy HDRI + DragonSculpt.glb AFTER a 1.8s breather so Mage.glb & Webcam get 100% bandwidth priority!
+      setTimeout(() => {
+        this.currentWorld?.loadHeavyAssets?.();
+      }, 1800);
 
       this.clock = new THREE.Clock();
       this._animate();
@@ -659,6 +663,8 @@
       this.portalState = 'OPEN';
       this.chargeProgress = 1;
       this.autoWalking = false;
+      this.targetWorld?.loadHeavyAssets?.();
+      if (this.targetWorld?.isBossArena) this.redKingBoss?.ensureLoaded?.();
       this._updateChargeUI(0);
       this.portalVFX.triggerBurst(1.9);
       this.audio.playPortalOpen();
@@ -678,6 +684,8 @@
       }
       this.audio.init();
       this.targetWorldIdx = this._pickRandomNextWorldIdx(true, true);
+      this.targetWorld?.loadHeavyAssets?.();
+      if (this.targetWorld?.isBossArena) this.redKingBoss?.ensureLoaded?.();
       this.portalVFX.triggerSwapWave();
       this.handsRig.triggerFlick();
       this.audio.playSceneSwap();
@@ -749,6 +757,8 @@
 
       this._updateWorldHUD();
       this._updatePortalHUD();
+      this.currentWorld?.loadHeavyAssets?.();
+      this.redKingBoss?.ensureLoaded?.();
       this.redKingBoss.startEncounter();
     }
 
@@ -809,12 +819,14 @@
 
       this._updateWorldHUD();
       this._updatePortalHUD();
+      this.currentWorld?.loadHeavyAssets?.();
 
       if (this.currentWorld.isBossArena && this.redKingBoss) {
         // Face Red King's crater cleanly and begin 3-second Earth arrival countdown!
         this.playerPos.set(0, EYE_HEIGHT, 3.8);
         this.yaw = 0;
         this.pitch = 0.08;
+        this.redKingBoss.ensureLoaded?.();
         this.redKingBoss.startEncounter();
       } else {
         this.redKingBoss?.stopEncounter();
@@ -898,12 +910,17 @@
       try {
         await this.gestureEngine.start();
       } catch (err) {
+        const reason = err?.message || '无法开启摄像头';
         this.ui.camDot.className = 'cam-dot';
-        this.ui.camTitle.textContent = '摄像头不可用 · 鼠标模式';
-        this.ui.gestureTag.textContent = '使用鼠标左键画圈即可召唤';
-        this.showToast(`⚠ ${err.message || '无法开启摄像头'}（已自动就绪鼠标画圈模式）`);
+        this.ui.camTitle.textContent = '摄像头未就绪（按 V 重试）';
+        this.ui.gestureTag.textContent = reason;
+        if (this.ui.guideCamState) {
+          this.ui.guideCamState.textContent = '启动失败';
+          this.ui.guideCamState.classList.remove('on');
+        }
+        this.showToast(`⚠ ${reason}`, 4200);
         if (this.ui.loadNote) {
-          this.ui.loadNote.textContent = err.message || '摄像头启动失败，已切换鼠标模式';
+          this.ui.loadNote.textContent = reason;
         }
       }
     }

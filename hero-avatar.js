@@ -98,7 +98,7 @@
       this.latestWebcamHands = [];
       this.lastWebcamTime = 0;
 
-      // Grounded soft contact shadow
+      // Grounded soft contact shadow + glowing golden summoning ring (visible while GLB downloads!)
       const shadow = new THREE.Mesh(
         new THREE.PlaneGeometry(1.45, 1.45),
         new THREE.MeshBasicMaterial({ map: createHeroShadowTexture(), transparent: true, opacity: 0.8, depthWrite: false })
@@ -106,6 +106,20 @@
       shadow.rotation.x = -Math.PI / 2;
       shadow.position.y = 0.025;
       this.group.add(shadow);
+
+      this.summonRingMat = new THREE.MeshBasicMaterial({
+        map: createArcaneMandalaTex(),
+        transparent: true,
+        opacity: 0.9,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      this.summonRing = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.6), this.summonRingMat);
+      this.summonRing.rotation.x = -Math.PI / 2;
+      this.summonRing.position.y = 0.05;
+      this.group.add(this.summonRing);
+      this.retryCount = 0;
 
       // Hand magic aura & Doctor Strange Mandala attached cleanly to KayKit handslot bones!
       this.mandalaMat = new THREE.MeshBasicMaterial({
@@ -207,11 +221,16 @@
           this._playClip('Idle', true);
           this.loading = false;
           this.ready = true;
+          this.summonRing.visible = false;
           if (this.onLoaded) this.onLoaded(this);
         },
         undefined,
         () => {
           this.loading = false;
+          if (this.retryCount < 2) {
+            this.retryCount++;
+            setTimeout(() => this.ensureLoaded(), 900);
+          }
         }
       );
     }
@@ -273,6 +292,8 @@
         this.ensureLoaded();
         this.group.position.set(playerPos.x, 0, playerPos.z);
         this.group.rotation.y = yaw;
+        this.summonRing.visible = true;
+        this.summonRing.rotation.z = elapsed * 2.5;
         return;
       }
 

@@ -310,7 +310,7 @@
       this.glbCurAnim = '';
       this.glbHitMats = [];
       this.glbAttackTimer = 2.8;
-      this._loadStudioBossGLB();
+      this.glbLoaded = false;
 
       // Landing / Death Fiery Shockwave Rings & Impact Crater Glow
       this.shockRingMat = new THREE.MeshBasicMaterial({
@@ -356,6 +356,12 @@
 
       this.deathExplodeTimer = 0;
       this._cacheUI();
+    }
+
+    ensureLoaded() {
+      if (this.glbLoaded) return;
+      this.glbLoaded = true;
+      this._loadStudioBossGLB();
     }
 
     _loadStudioBossGLB() {
