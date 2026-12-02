@@ -1,38 +1,28 @@
 // Main First-Person Controller for 《神明指尖 · 魔法秘境》
+// Features: UnrealBloomPass HDR Post-Processing + Left-Hand 5-Finger Element Wheel + Right-Hand 3-Gesture Anime Releases!
 (function () {
-  const SPELLS = [
-    { id: 'lightning', key: '1', gest: '👆', icon: '⚡', name: '指尖落雷', sub: 'THOR LIGHTNING · 雷神天罚', color: 0x62e8ff },
-    { id: 'telekinesis', key: '2', gest: '🤏', icon: '🌀', name: '念力抓取', sub: 'TELEKINESIS · 万象天引（按住抓/松手扔）', color: 0x54f6ff },
-    { id: 'meteor', key: '3', gest: '✊', icon: '☄️', name: '陨石天降', sub: 'HEAVENLY METEOR · 天碍震星', color: 0xff6e24 },
-    { id: 'tornado', key: '4', gest: '🌀', icon: '🌪', name: '风暴龙卷', sub: 'ARCANE TORNADO · 28米飓风卷物', color: 0xa2e4ff },
-    { id: 'ice', key: '5', gest: '🖐', icon: '❄️', name: '冰封千里', sub: 'ABSOLUTE ZERO · 寒冰尖刺与冻结', color: 0x90f2ff },
-    { id: 'fire', key: '6', gest: '🤘', icon: '🔥', name: '龙息烈焰', sub: 'DRAGON FLAME · 熔岩火球焚城', color: 0xff5a18 },
-    { id: 'antigrav', key: '7', gest: '🙌', icon: '🌌', name: '万物浮空', sub: 'ZERO GRAVITY · 反重力神域', color: 0xc278ff },
-    { id: 'timestop', key: '8', gest: '👌', icon: '⏳', name: '时间静止', sub: 'EYE OF AGAMOTTO · 冻结时空', color: 0x3effa2 },
-    { id: 'rewind', key: '9', gest: '✌️', icon: '🔄', name: '时间倒流', sub: 'TIME REWIND · 废墟瞬时复原', color: 0x4effb8 },
-    { id: 'earth', key: '0', gest: '👊', icon: '🌍', name: '地裂神柱', sub: 'TECTONIC RISE · 巨岩破土冲天', color: 0xff9e38 },
-  ];
-
   class MagicWorldApp {
     constructor() {
       this.canvas = document.getElementById('magic-canvas');
       this.audio = new window.MagicWorldAudio();
+      this.elements = window.MAGIC_ELEMENTS || [];
+      this.activeElementId = 'fire';
 
       this.renderer = new THREE.WebGLRenderer({
         canvas: this.canvas,
         antialias: true,
         powerPreference: 'high-performance',
       });
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
       this.renderer.setSize(window.innerWidth, window.innerHeight);
       this.renderer.outputEncoding = THREE.sRGBEncoding;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.1;
+      this.renderer.toneMappingExposure = 1.12;
       this.renderer.shadowMap.enabled = false;
 
       this.camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.08, 280);
 
-      // Build Open-World Magic Sanctum
+      // Build 3A HDRI World + Anime Sakuga 15-Spell VFX Engine
       this.world = new window.MagicSanctumWorld(this.renderer, this.audio, {
         onWorldProgress: (done, total, entityCount) => {
           const el = document.getElementById('world-count');
@@ -40,48 +30,81 @@
         },
         onWeatherChange: (w) => {
           this._updateWeatherUI(w);
-          this.showBanner(`${w.icon} ${w.name}`, w.sub);
+          this.showBanner(`${w.icon} ${w.name}`, w.sub, '#ffe594');
         },
         onDestructionChange: (affected, total) => {
           const el = document.getElementById('destruct-count');
           if (el) el.textContent = `💥 魔法影响 ${affected}/${total}`;
         },
-        onFlash: (cssColor, opacity) => this._triggerFlash(cssColor, opacity),
+        onImpactFrame: (cssColor, durMs) => this._triggerAnimeImpact(cssColor, durMs),
       });
 
-      // First-Person Articulated 3D Hands + Glowing Arcane Fingertip Orb!
+      // Setup True 3A HDR UnrealBloomPass Post-Processing Composer!
+      this.composer = null;
+      this.bloomPass = null;
+      if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
+        try {
+          this.composer = new THREE.EffectComposer(this.renderer);
+          this.composer.addPass(new THREE.RenderPass(this.world.scene, this.camera));
+          this.bloomPass = new THREE.UnrealBloomPass(
+            new THREE.Vector2(Math.floor(window.innerWidth * 0.75), Math.floor(window.innerHeight * 0.75)),
+            0.72, // lush anime HDR glow strength
+            0.52, // smooth bloom radius
+            0.78  // threshold: bright spells, lightning, crystals & flames bloom vividly!
+          );
+          this.composer.addPass(this.bloomPass);
+        } catch (_) {
+          this.composer = null;
+        }
+      }
+
+      // First-Person Articulated 3D Hands + Left-Palm Floating Elemental Sigil + Right-Fingertip HDR Beacon!
       this.handsRig = new window.FirstPersonHandsRig();
       this.camera.add(this.handsRig.group);
       this.world.scene.add(this.camera);
 
+      // Left-Hand Floating 3D Elemental Mandala (rotates above left palm showing active 炎/雷/冰/空/风!)
+      this.leftSigilMat = new THREE.MeshBasicMaterial({
+        map: this.world.elementMandalas.fire,
+        transparent: true,
+        opacity: 0.92,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      this.leftSigilMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), this.leftSigilMat);
+      this.leftSigilMesh.position.set(-0.42, -0.16, -0.78);
+      this.camera.add(this.leftSigilMesh);
+
+      // Right-Hand Glowing HDR Fingertip Beacon
       this.fingerBeacon = new THREE.Sprite(
         new THREE.SpriteMaterial({
           map: this.world.glowTexGold,
-          color: 0x62e8ff,
+          color: 0xff6a22,
           transparent: true,
-          opacity: 0.92,
+          opacity: 0.95,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         })
       );
-      this.fingerBeacon.scale.set(0.32, 0.32, 1);
+      this.fingerBeacon.scale.set(0.36, 0.36, 1);
       this.world.scene.add(this.fingerBeacon);
 
-      // Player First-Person State (starts overlooking the picturesque medieval square & bell tower!)
-      this.playerPos = new THREE.Vector3(0, 2.2, 17.5);
+      // Player First-Person State
+      this.playerPos = new THREE.Vector3(0, 2.3, 18.0);
       this.yaw = 0;
-      this.pitch = -0.04;
+      this.pitch = -0.03;
       this.keys = {};
-      this.activeSpell = 'lightning';
       this.isMouseLooking = false;
       this.isMouseGrabbing = false;
       this.lastMouse = { x: 0, y: 0 };
       this.mouseNorm = { x: 0.5, y: 0.5 };
-      this.fingerAimNdc = { x: 0, y: 0 };
+      this.rightAimNdc = { x: 0, y: 0 };
       this.usingWebcamAim = false;
       this.lastWebcamAimTime = 0;
 
-      this._buildGrimoireUI();
+      this._buildLeftHandHUD();
+      this._selectElement('fire', true);
       this._initGestures();
       this._bindEvents();
       this._updateWeatherUI(window.MAGIC_WEATHERS[0]);
@@ -90,106 +113,178 @@
       this._animate();
     }
 
-    _buildGrimoireUI() {
-      const dock = document.getElementById('grimoire-dock');
-      if (!dock) return;
-      dock.innerHTML = SPELLS.map(
-        (sp) => `
-        <button class="spell-slot ${sp.id === this.activeSpell ? 'active' : ''}" data-spell="${sp.id}" title="${sp.name}（按键 ${sp.key} · 手势 ${sp.gest}）">
-          <span class="sp-key">${sp.key}</span>
-          <span class="sp-gest">${sp.gest}</span>
-          <span class="sp-icon">${sp.icon}</span>
-          <span class="sp-name">${sp.name}</span>
-        </button>`
-      ).join('') + `
-        <button class="spell-slot" data-spell="weather" title="切换 5 大电影级天气（按键 T · 手势 👍）">
-          <span class="sp-key">T</span>
-          <span class="sp-gest">👍</span>
-          <span class="sp-icon">🌦</span>
-          <span class="sp-name">变换天气</span>
-        </button>`;
+    get activeElement() {
+      return this.elements.find((e) => e.id === this.activeElementId) || this.elements[0];
+    }
 
-      dock.querySelectorAll('[data-spell]').forEach((btn) => {
+    // Build Left-Hand 5-Finger Element Wheel HUD + Bottom Right-Hand 3-Action Bar!
+    _buildLeftHandHUD() {
+      const fingerDock = document.getElementById('left-hand-wheel');
+      if (fingerDock) {
+        fingerDock.innerHTML = `
+          <div class="lh-head">🖐 左手五指 · 切换元素神权</div>
+          <div class="lh-list">
+            ${this.elements
+              .map(
+                (el) => `
+              <button class="lh-finger" data-element="${el.id}" style="--el-col:${el.cssColor};--el-glow:${el.glowCss};">
+                <span class="lhf-badge">${el.short}</span>
+                <span class="lhf-icon">${el.icon}</span>
+                <span class="lhf-text">
+                  <b>${el.name}</b>
+                  <em>${el.finger} · 按键 ${el.key}</em>
+                </span>
+              </button>`
+              )
+              .join('')}
+          </div>`;
+
+        fingerDock.querySelectorAll('[data-element]').forEach((btn) => {
+          btn.addEventListener('click', () => this._selectElement(btn.getAttribute('data-element'), false));
+        });
+      }
+    }
+
+    _renderRightActionDock() {
+      const dock = document.getElementById('right-action-dock');
+      const el = this.activeElement;
+      if (!dock || !el) return;
+      dock.style.setProperty('--el-col', el.cssColor);
+      dock.style.setProperty('--el-glow', el.glowCss);
+
+      dock.innerHTML = `
+        <div class="rad-active-crest">
+          <span class="rad-crest-icon">${el.icon}</span>
+          <div>
+            <div class="rad-crest-title">当前左手选中：<b>${el.name}</b></div>
+            <div class="rad-crest-sub">右手手势或点击下方按钮立即释放动漫大招</div>
+          </div>
+        </div>
+        <div class="rad-btns">
+          <button class="rad-btn" data-right-act="point">
+            <span class="rad-gest">👆 单指 / 左键</span>
+            <b>${el.pointSpell.name}</b>
+            <em>${el.pointSpell.sub}</em>
+          </button>
+          <button class="rad-btn" data-right-act="palm">
+            <span class="rad-gest">🖐 张掌 / 按 E</span>
+            <b>${el.palmSpell.name}</b>
+            <em>${el.palmSpell.sub}</em>
+          </button>
+          <button class="rad-btn" data-right-act="fist">
+            <span class="rad-gest">✊ 握拳 / 按 F</span>
+            <b>${el.fistSpell.name}</b>
+            <em>${el.fistSpell.sub}</em>
+          </button>
+        </div>`;
+
+      dock.querySelectorAll('[data-right-act]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const id = btn.getAttribute('data-spell');
-          if (id === 'weather') {
-            this.world.cycleWeather(1);
-            return;
-          }
-          this.selectSpell(id, true);
+          const act = btn.getAttribute('data-right-act');
+          this.triggerRightAction(act, { x: 0, y: 0 });
         });
       });
     }
 
-    selectSpell(spellId, alsoCastInstant = false) {
-      const sp = SPELLS.find((s) => s.id === spellId);
-      if (!sp) return;
-      this.activeSpell = spellId;
-      this.fingerBeacon.material.color.setHex(sp.color);
-      this.world.fingerLight.color.setHex(sp.color);
+    _selectElement(elId, silent = false) {
+      if (this.activeElementId === elId && !silent) return;
+      const el = this.elements.find((e) => e.id === elId);
+      if (!el) return;
+      this.activeElementId = elId;
 
-      document.querySelectorAll('.spell-slot').forEach((el) => {
-        el.classList.toggle('active', el.getAttribute('data-spell') === spellId);
+      // Update 3D Left-Hand floating sigil & right fingertip HDR aura!
+      if (this.world.elementMandalas[elId]) {
+        this.leftSigilMat.map = this.world.elementMandalas[elId];
+        this.leftSigilMat.needsUpdate = true;
+      }
+      this.leftSigilMesh.scale.setScalar(1.38); // pop scale animation
+      this.fingerBeacon.material.color.setHex(el.colorHex);
+      this.world.fingerLight.color.setHex(el.colorHex);
+      this.world.aimRingMat.color.setHex(el.colorHex);
+
+      // Update Left-Hand 5-Finger HUD highlight + Right-Hand 3-Skill Bar
+      document.querySelectorAll('.lh-finger').forEach((btn) => {
+        btn.classList.toggle('active', btn.getAttribute('data-element') === elId);
       });
+      this._renderRightActionDock();
 
-      // Instant-cast global or targeted spells when pressed via hotkey / dock!
-      if (alsoCastInstant && spellId !== 'telekinesis') {
-        this.castSpellById(spellId, { x: 0, y: 0 });
-      } else if (spellId === 'telekinesis') {
-        this.showToast('🌀 念力模式已就绪：按住鼠标左键（或捏合手指 🤏）抓起任意房屋/树木并甩飞！');
+      if (!silent) {
+        this.audio.init();
+        this.audio.playTelekinesisGrab();
+        this.showToast(`${el.icon} 左手已切换神权：【${el.name}】 — 右手单指 / 张掌 / 握拳释放！`);
       }
     }
 
-    castSpellById(spellId, ndc = { x: 0, y: 0 }) {
+    // Trigger Right-Hand Release tailored to currently active Left-Hand Element!
+    triggerRightAction(actionType, ndc = { x: 0, y: 0 }) {
       this.audio.init();
-      const sp = SPELLS.find((s) => s.id === spellId);
+      const el = this.activeElement;
       const aim = this.world.raycastAim(this.camera, ndc.x, ndc.y);
       const camDir = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
       const fingerPos = this.handsRig.getCastingTipWorld(this.camera, new THREE.Vector3());
 
-      if (spellId === 'lightning') {
-        this.world.castLightning(aim.point, aim.entity);
-        this.handsRig.triggerSkillPose('repulsor', 0.65);
-      } else if (spellId === 'meteor') {
-        this.world.castMeteor(aim.point);
-        this.handsRig.triggerSkillPose('tiga', 1.1);
-      } else if (spellId === 'tornado') {
-        this.world.castTornado(aim.point);
-        this.handsRig.triggerFlick();
-      } else if (spellId === 'ice') {
-        this.world.castIceStorm(this.playerPos, camDir);
-        this.handsRig.triggerSkillPose('shield', 1.0);
-      } else if (spellId === 'fire') {
-        this.world.castFireball(fingerPos, camDir);
-        this.handsRig.triggerSkillPose('gun', 0.45);
-      } else if (spellId === 'antigrav') {
-        const up = this.world.toggleAntiGravity(this.playerPos);
-        this.handsRig.triggerSkillPose('shield', 1.2);
-        this.showBanner(up ? '🌌 反重力神域 · 万物浮空' : '💥 重力轰然坠落！', up ? 'ZERO GRAVITY FIELD' : 'GRAVITY SLAM');
-        return;
-      } else if (spellId === 'timestop') {
-        const frozen = this.world.toggleTimeFreeze(this.camera);
-        document.getElementById('timefreeze-overlay')?.classList.toggle('active', frozen);
-        this.handsRig.triggerSkillPose('ok', 1.0);
-        this.showBanner(frozen ? '⏳ 时间静止 · 阿戈摩托之眼' : '▶ 时间恢复流动', frozen ? 'TIME FROZEN' : 'TIME RESUMED');
-        return;
-      } else if (spellId === 'rewind') {
-        this.world.castTimeRewind(this.playerPos);
-        document.getElementById('timefreeze-overlay')?.classList.remove('active');
-        this.handsRig.triggerSkillPose('ok', 1.3);
-      } else if (spellId === 'earth') {
-        this.world.castEarthPillars(this.playerPos, camDir);
-        this.handsRig.triggerSkillPose('crossx', 0.9);
-      } else if (spellId === 'weather_next') {
-        this.world.cycleWeather(1);
-        return;
-      } else if (spellId === 'weather_storm') {
-        this.world.setWeather(this.world.targetWeather.id === 'storm' ? 'bloodmoon' : 'storm');
-        return;
-      }
-
-      if (sp) {
-        this.showBanner(`${sp.icon} ${sp.name}`, sp.sub);
+      if (actionType === 'point') {
+        if (el.id === 'fire') {
+          this.world.castFireSlash(fingerPos, camDir);
+          this.handsRig.triggerFlick();
+        } else if (el.id === 'lightning') {
+          this.world.castLightning(aim.point, aim.entity, true);
+          this.handsRig.triggerSkillPose('repulsor', 0.65);
+        } else if (el.id === 'ice') {
+          this.world.castIceStorm(this.playerPos, camDir);
+          this.handsRig.triggerSkillPose('shield', 0.9);
+        } else if (el.id === 'cosmos') {
+          this.world.castBlackHole(fingerPos, camDir);
+          this.handsRig.triggerSkillPose('tiga', 1.1);
+        } else if (el.id === 'nature') {
+          this.world.castTornado(aim.point);
+          this.handsRig.triggerFlick();
+        }
+        this.showBanner(`${el.icon} ${el.pointSpell.name}`, el.pointSpell.sub, el.cssColor);
+      } else if (actionType === 'palm') {
+        if (el.id === 'fire') {
+          this.world.castMeteorRain(aim.point);
+          this.handsRig.triggerSkillPose('tiga', 1.2);
+          this.showBanner(`☄️ ${el.palmSpell.name}`, el.palmSpell.sub, el.cssColor);
+        } else if (el.id === 'lightning') {
+          this.world.castThunderDomain(aim.point);
+          this.handsRig.triggerSkillPose('shield', 1.2);
+          this.showBanner(`⚡ ${el.palmSpell.name}`, el.palmSpell.sub, el.cssColor);
+        } else if (el.id === 'ice') {
+          this.world.castBlizzardDomain(this.playerPos);
+          this.handsRig.triggerSkillPose('shield', 1.2);
+          this.showBanner(`❄️ ${el.palmSpell.name}`, el.palmSpell.sub, el.cssColor);
+        } else if (el.id === 'cosmos') {
+          const up = this.world.toggleAntiGravity(this.playerPos);
+          this.handsRig.triggerSkillPose('shield', 1.2);
+          this.showBanner(up ? '🌌 反重力神域 · 万象浮空' : '💥 天崩地裂 · 重力砸落！', up ? 'ZERO GRAVITY FIELD' : 'GRAVITY SLAM', el.cssColor);
+        } else if (el.id === 'nature') {
+          this.world.cycleWeather(1);
+          this.handsRig.triggerFlick();
+        }
+      } else if (actionType === 'fist') {
+        if (el.id === 'cosmos') {
+          const frozen = this.world.toggleTimeFreeze(this.camera);
+          document.getElementById('timefreeze-overlay')?.classList.toggle('active', frozen);
+          this.handsRig.triggerSkillPose('ok', 1.0);
+          this.showBanner(frozen ? '⏳ 阿戈摩托之眼 · 时间静止' : '▶ 时间恢复流动', frozen ? 'TIME FROZEN' : 'TIME RESUMED', '#42ffaa');
+        } else if (el.id === 'nature') {
+          this.world.castTimeRewind(this.playerPos);
+          document.getElementById('timefreeze-overlay')?.classList.remove('active');
+          this.handsRig.triggerSkillPose('ok', 1.2);
+          this.showBanner('🔄 时间倒流 · 万物复苏', 'TIME REWIND · FULL RESTORE', '#42ffaa');
+        } else {
+          // Elemental Telekinesis Grab! (Or if already holding via F key, release & hurl!)
+          if (this.world.grabbedEntity) {
+            this.world.releaseTelekinesis(camDir);
+            this.showToast(`${el.icon} 念力抛掷轰击！`);
+          } else if (aim.entity) {
+            this.world.startTelekinesis(aim.entity, aim.point, el.colorHex);
+            this.showBanner(`${el.icon} ${el.fistSpell.name}`, `已隔空锁住「${aim.entity.label}」· 松拳/再按 F 甩飞！`, el.cssColor);
+          } else {
+            this.showToast('请将准星对准任意房屋、大树或马车再握拳（或按 F）即可隔空抓起！');
+          }
+        }
       }
     }
 
@@ -204,56 +299,47 @@
       this.gestureEngine = new window.MagicGestureEngine(video, overlay, {
         onStatus: (st, msg) => {
           camDot.className = 'cam-dot ' + (st === 'live' ? 'live' : st === 'loading' ? 'loading' : '');
-          camTitle.textContent = st === 'live' ? '魔法手势追踪中' : st === 'loading' ? '启动中...' : '摄像头';
+          camTitle.textContent = st === 'live' ? '双手魔法追踪中' : st === 'loading' ? '启动中...' : '摄像头';
           camPanel.classList.toggle('cam-off', st === 'off');
-          const btnCam = document.getElementById('btn-cam-toggle');
-          if (btnCam) btnCam.classList.toggle('active', st === 'live');
+          document.getElementById('btn-cam-toggle')?.classList.toggle('active', st === 'live');
           this.showToast(msg);
         },
-        onLabel: (txt) => {
-          gestTag.textContent = txt;
-        },
-        onHands: (mirrored) => {
-          this.handsRig.setWebcamHands(mirrored);
-        },
-        onFingerAim: (ndc) => {
-          this.fingerAimNdc.x = THREE.MathUtils.clamp(ndc.x, -0.85, 0.85);
-          this.fingerAimNdc.y = THREE.MathUtils.clamp(ndc.y, -0.75, 0.75);
+        onLabel: (txt) => { gestTag.textContent = txt; },
+        onHands: (handsTyped) => { this.handsRig.setWebcamHands(handsTyped); },
+        onElementSelect: (elId) => { this._selectElement(elId, false); },
+        onRightAim: (ndc) => {
+          this.rightAimNdc.x = THREE.MathUtils.clamp(ndc.x, -0.85, 0.85);
+          this.rightAimNdc.y = THREE.MathUtils.clamp(ndc.y, -0.75, 0.75);
           this.usingWebcamAim = true;
           this.lastWebcamAimTime = performance.now();
         },
-        onSpell: (spellId, ndc) => {
-          this.castSpellById(spellId, ndc);
+        onRightRelease: (actionType, ndc) => {
+          this.triggerRightAction(actionType, ndc);
         },
-        onPinchStart: (ndc) => {
-          const aim = this.world.raycastAim(this.camera, ndc.x, ndc.y);
-          if (aim.entity) {
-            this.world.startTelekinesis(aim.entity, aim.point);
-            this.showToast(`🌀 念力锁住「${aim.entity.label}」· 移动手掌并松开甩飞！`);
+        onRightFistStart: (ndc) => {
+          this.triggerRightAction('fist', ndc);
+        },
+        onRightFistHold: (ndc) => {
+          this.rightAimNdc.x = THREE.MathUtils.clamp(ndc.x, -0.85, 0.85);
+          this.rightAimNdc.y = THREE.MathUtils.clamp(ndc.y, -0.75, 0.75);
+        },
+        onRightFistRelease: () => {
+          if (this.world.grabbedEntity) {
+            const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
+            this.world.releaseTelekinesis(fwd);
           }
-        },
-        onPinchMove: (ndc) => {
-          this.fingerAimNdc.x = THREE.MathUtils.clamp(ndc.x, -0.85, 0.85);
-          this.fingerAimNdc.y = THREE.MathUtils.clamp(ndc.y, -0.75, 0.75);
-        },
-        onPinchEnd: () => {
-          const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
-          this.world.releaseTelekinesis(fwd);
         },
       });
     }
 
     async toggleCamera(forceOn = false) {
       this.audio.init();
-      if (this.gestureEngine.active && !forceOn) {
-        this.gestureEngine.stop();
-        return;
-      }
+      if (this.gestureEngine.active && !forceOn) { this.gestureEngine.stop(); return; }
       if (this.gestureEngine.active) return;
       try {
         await this.gestureEngine.start();
       } catch (err) {
-        const msg = err?.message || '摄像头启动失败，可继续用鼠标施法';
+        const msg = err?.message || '摄像头启动失败，可继续用鼠标与按键施法';
         document.getElementById('cam-title').textContent = '摄像头未就绪（按 V 重试）';
         document.getElementById('gesture-tag').textContent = msg;
         this.showToast(`⚠ ${msg}`);
@@ -265,23 +351,33 @@
       if (chip) chip.textContent = `${w.icon} ${w.name}（点此 / T 切换）`;
     }
 
-    _triggerFlash(cssColor, opacity) {
-      const el = document.getElementById('flash-overlay');
-      if (!el) return;
-      el.style.background = `radial-gradient(circle, #ffffff 0%, ${cssColor} 45%, rgba(0,0,0,0) 100%)`;
-      el.style.opacity = String(opacity);
-      clearTimeout(this._flashTimer);
-      this._flashTimer = setTimeout(() => { el.style.opacity = '0'; }, 110);
+    // Authentic Anime Sakuga Impact Frame + Radial Speedlines Flash!
+    _triggerAnimeImpact(cssColor, durMs = 75) {
+      const flash = document.getElementById('flash-overlay');
+      const lines = document.getElementById('anime-speedlines');
+      if (flash) {
+        flash.style.background = `radial-gradient(circle, #ffffff 0%, ${cssColor} 48%, rgba(0,0,0,0) 100%)`;
+        flash.style.opacity = '0.88';
+        clearTimeout(this._flashTimer);
+        this._flashTimer = setTimeout(() => { flash.style.opacity = '0'; }, durMs);
+      }
+      if (lines) {
+        lines.style.opacity = '0.82';
+        clearTimeout(this._linesTimer);
+        this._linesTimer = setTimeout(() => { lines.style.opacity = '0'; }, durMs + 220);
+      }
     }
 
-    showBanner(title, sub) {
+    showBanner(title, sub, accentCss = '#ffd57a') {
       const el = document.getElementById('spell-banner');
       if (!el) return;
-      document.getElementById('sb-title').textContent = title;
+      const tEl = document.getElementById('sb-title');
+      tEl.textContent = title;
+      tEl.style.textShadow = `0 0 28px ${accentCss}, 0 4px 18px rgba(0,0,0,0.92)`;
       document.getElementById('sb-sub').textContent = sub || '';
       el.classList.add('active');
       clearTimeout(this._bannerTimer);
-      this._bannerTimer = setTimeout(() => el.classList.remove('active'), 1650);
+      this._bannerTimer = setTimeout(() => el.classList.remove('active'), 1750);
     }
 
     showToast(msg) {
@@ -299,8 +395,10 @@
         const h = window.innerHeight;
         this.camera.aspect = w / h;
         this.camera.updateProjectionMatrix();
-        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
         this.renderer.setSize(w, h);
+        if (this.composer) this.composer.setSize(w, h);
+        if (this.bloomPass) this.bloomPass.setSize(Math.floor(w * 0.75), Math.floor(h * 0.75));
       });
 
       this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -313,21 +411,12 @@
           return;
         }
         if (e.button === 0) {
-          const ndc = {
-            x: (e.clientX / window.innerWidth) * 2 - 1,
-            y: -(e.clientY / window.innerHeight) * 2 + 1,
-          };
-          if (this.activeSpell === 'telekinesis') {
-            const aim = this.world.raycastAim(this.camera, ndc.x, ndc.y);
-            if (aim.entity) {
-              this.isMouseGrabbing = true;
-              this.world.startTelekinesis(aim.entity, aim.point);
-              this.showToast(`🌀 念力锁住「${aim.entity.label}」· 拖动并松开左键甩飞！`);
-            } else {
-              this.showToast('瞄准任意房屋、树木、马车、木桶按住左键即可隔空抓起！');
-            }
+          const ndc = { x: (e.clientX / window.innerWidth) * 2 - 1, y: -(e.clientY / window.innerHeight) * 2 + 1 };
+          if (this.world.grabbedEntity) {
+            const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
+            this.world.releaseTelekinesis(fwd);
           } else {
-            this.castSpellById(this.activeSpell, ndc);
+            this.triggerRightAction('point', ndc);
           }
         }
       });
@@ -338,48 +427,38 @@
         this.lastMouse = { x: e.clientX, y: e.clientY };
         this.mouseNorm.x = e.clientX / window.innerWidth;
         this.mouseNorm.y = e.clientY / window.innerHeight;
-
         if (this.isMouseLooking) {
           this.yaw -= dx * 0.0045;
           this.pitch = THREE.MathUtils.clamp(this.pitch - dy * 0.0038, -0.85, 0.85);
         }
       });
 
-      window.addEventListener('pointerup', () => {
-        this.isMouseLooking = false;
-        if (this.isMouseGrabbing) {
-          this.isMouseGrabbing = false;
-          const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
-          this.world.releaseTelekinesis(fwd);
-        }
-      });
+      window.addEventListener('pointerup', () => { this.isMouseLooking = false; });
 
       window.addEventListener('keydown', (e) => {
         const c = e.code;
         this.keys[c] = true;
-        if (c === 'Digit1') this.selectSpell('lightning', true);
-        else if (c === 'Digit2') this.selectSpell('telekinesis', false);
-        else if (c === 'Digit3') this.selectSpell('meteor', true);
-        else if (c === 'Digit4') this.selectSpell('tornado', true);
-        else if (c === 'Digit5') this.selectSpell('ice', true);
-        else if (c === 'Digit6') this.selectSpell('fire', true);
-        else if (c === 'Digit7') this.selectSpell('antigrav', true);
-        else if (c === 'Digit8') this.selectSpell('timestop', true);
-        else if (c === 'Digit9' || c === 'KeyR') this.selectSpell('rewind', true);
-        else if (c === 'Digit0') this.selectSpell('earth', true);
+        if (c === 'Digit1') this._selectElement('fire', false);
+        else if (c === 'Digit2') this._selectElement('lightning', false);
+        else if (c === 'Digit3') this._selectElement('ice', false);
+        else if (c === 'Digit4') this._selectElement('cosmos', false);
+        else if (c === 'Digit5') this._selectElement('nature', false);
+        else if (c === 'KeyE') this.triggerRightAction('palm', { x: 0, y: 0 });
+        else if (c === 'KeyF') this.triggerRightAction('fist', { x: 0, y: 0 });
         else if (c === 'KeyT') this.world.cycleWeather(1);
-        else if (c === 'KeyV') this.toggleCamera(false);
+        else if (c === 'KeyR') {
+          this.world.castTimeRewind(this.playerPos);
+          document.getElementById('timefreeze-overlay')?.classList.remove('active');
+          this.showBanner('🔄 时间倒流 · 万物复苏', 'TIME REWIND · FULL RESTORE', '#42ffaa');
+        } else if (c === 'KeyV') this.toggleCamera(false);
         else if (c === 'KeyM') {
           this.audio.setMuted(!this.audio.muted);
           this.showToast(this.audio.muted ? '🔇 音效已静音' : '🔊 音效已开启');
         }
       });
 
-      window.addEventListener('keyup', (e) => {
-        this.keys[e.code] = false;
-      });
+      window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
 
-      // UI Buttons
       document.getElementById('btn-start-cam')?.addEventListener('click', async () => {
         this.audio.init();
         document.getElementById('start-overlay')?.classList.add('hidden');
@@ -388,11 +467,15 @@
       document.getElementById('btn-start-mouse')?.addEventListener('click', () => {
         this.audio.init();
         document.getElementById('start-overlay')?.classList.add('hidden');
-        this.showToast('✨ 左键点击建筑/地面施法 · 右键拖动环顾 · Space/Shift 浮空飞行！');
+        this.showToast('✨ 数字键 1~5 切换五大元素 · 左键指尖神技 · E 领域爆发 · F 念力/时空 · Space 升空飞行！');
       });
       document.getElementById('weather-chip')?.addEventListener('click', () => this.world.cycleWeather(1));
       document.getElementById('btn-cam-toggle')?.addEventListener('click', () => this.toggleCamera(false));
-      document.getElementById('btn-rewind-top')?.addEventListener('click', () => this.castSpellById('rewind'));
+      document.getElementById('btn-rewind-top')?.addEventListener('click', () => {
+        this.world.castTimeRewind(this.playerPos);
+        document.getElementById('timefreeze-overlay')?.classList.remove('active');
+        this.showBanner('🔄 时间倒流 · 万物复苏', 'TIME REWIND · FULL RESTORE', '#42ffaa');
+      });
     }
 
     _animate() {
@@ -400,11 +483,11 @@
       const dt = Math.min(this.clock.getDelta(), 0.05);
       const elapsed = this.clock.elapsedTime;
 
-      // Movement (WASD + Q/E turn + Space/Shift gentle god-flight!)
+      // WASD Movement + Q/E Look + Space/Shift Flight
       if (this.keys['KeyQ'] || this.keys['ArrowLeft']) this.yaw += 1.65 * dt;
-      if (this.keys['KeyE'] || this.keys['ArrowRight']) this.yaw -= 1.65 * dt;
+      if (this.keys['ArrowRight']) this.yaw -= 1.65 * dt;
 
-      const speed = 9.5 * dt;
+      const speed = 9.8 * dt;
       const fwd = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
       const rgt = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
       let isMoving = false;
@@ -412,16 +495,22 @@
       if (this.keys['KeyS'] || this.keys['ArrowDown']) { this.playerPos.addScaledVector(fwd, -speed); isMoving = true; }
       if (this.keys['KeyA']) { this.playerPos.addScaledVector(rgt, -speed); isMoving = true; }
       if (this.keys['KeyD']) { this.playerPos.addScaledVector(rgt, speed); isMoving = true; }
-      if (this.keys['Space']) { this.playerPos.y = Math.min(24, this.playerPos.y + 7.5 * dt); }
-      if (this.keys['ShiftLeft'] || this.keys['ShiftRight']) { this.playerPos.y = Math.max(1.8, this.playerPos.y - 7.5 * dt); }
+      if (this.keys['Space']) this.playerPos.y = Math.min(26, this.playerPos.y + 8.0 * dt);
+      if (this.keys['ShiftLeft'] || this.keys['ShiftRight']) this.playerPos.y = Math.max(1.8, this.playerPos.y - 8.0 * dt);
 
       this.playerPos.x = THREE.MathUtils.clamp(this.playerPos.x, -46, 46);
       this.playerPos.z = THREE.MathUtils.clamp(this.playerPos.z, -46, 46);
 
-      // Apply camera trauma shake
-      const sh = Math.min(2.6, this.world.shakeIntensity * this.world.shakeIntensity);
-      const sx = sh > 0.01 ? (Math.random() - 0.5) * 0.24 * sh : 0;
-      const sy = sh > 0.01 ? (Math.random() - 0.5) * 0.24 * sh : 0;
+      // Anime FOV Zoom Punch + Trauma Shake
+      const desiredFov = THREE.MathUtils.clamp(65 + this.world.fovPunch, 50, 82);
+      if (Math.abs(this.camera.fov - desiredFov) > 0.05) {
+        this.camera.fov += (desiredFov - this.camera.fov) * Math.min(1, dt * 12);
+        this.camera.updateProjectionMatrix();
+      }
+
+      const sh = Math.min(2.8, this.world.shakeIntensity * this.world.shakeIntensity);
+      const sx = sh > 0.01 ? (Math.random() - 0.5) * 0.26 * sh : 0;
+      const sy = sh > 0.01 ? (Math.random() - 0.5) * 0.26 * sh : 0;
 
       this.camera.position.set(this.playerPos.x + sx, this.playerPos.y + sy, this.playerPos.z);
       this.camera.rotation.order = 'YXZ';
@@ -429,30 +518,32 @@
       this.camera.rotation.x = this.pitch;
       this.camera.updateMatrixWorld(true);
 
-      // Update first-person 3D hands + glowing fingertip beacon!
       this.handsRig.update(dt, elapsed, {
         isMoving,
-        isMouseDrawing: this.isMouseGrabbing,
+        isMouseDrawing: Boolean(this.world.grabbedEntity),
         mouseNorm: this.mouseNorm,
         portalState: 'CLOSED',
         chargeProgress: 0,
       });
 
+      // Animate Left-Hand Floating 3D Elemental Mandala!
+      this.leftSigilMesh.rotation.z = elapsed * 1.45;
+      const curSigSc = this.leftSigilMesh.scale.x;
+      this.leftSigilMesh.scale.setScalar(curSigSc + (1.0 - curSigSc) * Math.min(1, dt * 8));
+
       const fingerPos = this.handsRig.getCastingTipWorld(this.camera, new THREE.Vector3());
       this.fingerBeacon.position.copy(fingerPos);
-      this.fingerBeacon.scale.setScalar(0.28 + Math.sin(elapsed * 9) * 0.06);
+      this.fingerBeacon.scale.setScalar(0.32 + Math.sin(elapsed * 10) * 0.07);
       this.world.fingerLight.position.copy(fingerPos);
 
-      // Hover aim ring & live Telekinesis update
+      // Hover Aim Ring & Live Telekinesis
       const camActive = this.usingWebcamAim && performance.now() - this.lastWebcamAimTime < 900;
-      const aimNdc = camActive
-        ? this.fingerAimNdc
-        : { x: this.mouseNorm.x * 2 - 1, y: -(this.mouseNorm.y * 2 - 1) };
+      const aimNdc = camActive ? this.rightAimNdc : { x: this.mouseNorm.x * 2 - 1, y: -(this.mouseNorm.y * 2 - 1) };
 
       if (this.world.grabbedEntity) {
         const raycaster = new THREE.Raycaster();
         raycaster.setFromCamera(new THREE.Vector2(aimNdc.x, aimNdc.y), this.camera);
-        const holdPt = raycaster.ray.origin.clone().addScaledVector(raycaster.ray.direction, 14);
+        const holdPt = raycaster.ray.origin.clone().addScaledVector(raycaster.ray.direction, 15);
         this.world.updateTelekinesis(fingerPos, holdPt, dt);
         this.world.aimRing.visible = false;
       } else {
@@ -470,9 +561,13 @@
         }
       }
 
-      // Tick open-world simulation & render
-      this.world.update(dt, elapsed, this.playerPos);
-      this.renderer.render(this.world.scene, this.camera);
+      this.world.update(dt, elapsed);
+
+      if (this.composer) {
+        this.composer.render();
+      } else {
+        this.renderer.render(this.world.scene, this.camera);
+      }
     }
   }
 
