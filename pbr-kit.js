@@ -396,11 +396,12 @@
 
   // 7) Procedural Animated Reflective Water Shader (ripples + Fresnel sky reflection + specular shimmer!)
   function createWaterSurface(width, depth, deepCol, skyReflectCol, sunDir) {
+    const safeSunDir = sunDir ? sunDir.clone().normalize() : new THREE.Vector3(0.32, 0.42, -0.85).normalize();
     const uniforms = {
       uTime: { value: 0 },
       uDeep: { value: new THREE.Color(deepCol) },
       uSky: { value: new THREE.Color(skyReflectCol) },
-      uSunDir: { value: sunDir.clone().normalize() },
+      uSunDir: { value: safeSunDir },
     };
 
     const mat = new THREE.ShaderMaterial({

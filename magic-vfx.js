@@ -427,7 +427,8 @@
       this.scene.add(this.plazaRune);
 
       // Shimmering Reflective Crystal Lake on the East Glade!
-      this.lake = kit.createWaterSurface(26, 36, 0x166480, 0x7ae8ff);
+      const lakeSunDir = new THREE.Vector3(0.32, 0.42, -0.85).normalize();
+      this.lake = kit.createWaterSurface(26, 36, 0x166480, 0x7ae8ff, lakeSunDir);
       this.lake.mesh.position.set(30, -0.22, 0);
       this.scene.add(this.lake.mesh);
 
@@ -1546,10 +1547,10 @@
       u.uZenith.value.copy(this.curWeatherColors.zenith);
       u.uHorizon.value.copy(this.curWeatherColors.horizon);
       u.uGround.value.copy(this.curWeatherColors.ground);
-      u.uSunColor.value.copy(this.curWeatherColors.sunColor);
-      u.uCloudColor.value.copy(this.curWeatherColors.cloudColor);
+      u.uSunCol.value.copy(this.curWeatherColors.sunColor);
+      u.uCloudCol.value.copy(this.curWeatherColors.cloudColor);
       u.uCloudOpacity.value += (w.cloudOpacity - u.uCloudOpacity.value) * wk;
-      u.uStarsOpacity.value += (w.starsOpacity - u.uStarsOpacity.value) * wk;
+      u.uStars.value += (w.starsOpacity - u.uStars.value) * wk;
 
       this.scene.fog.color.copy(this.curWeatherColors.fogColor);
       this.scene.fog.density += (w.fogDensity - this.scene.fog.density) * wk;
