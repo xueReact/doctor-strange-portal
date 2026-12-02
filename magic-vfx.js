@@ -457,7 +457,7 @@
       this.magicLight.position.set(0, 12, -10);
       this.scene.add(this.magicLight);
 
-      this.fingerLight = new THREE.PointLight(0xff6a22, 1.5, 16);
+      this.fingerLight = new THREE.PointLight(0xff6a22, 0.42, 10);
       this.scene.add(this.fingerLight);
     }
 
@@ -561,7 +561,7 @@
       this.plazaRuneMat = new THREE.MeshBasicMaterial({
         map: this.mandalaGoldTex,
         transparent: true,
-        opacity: 0.38,
+        opacity: 0.28,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
@@ -570,15 +570,16 @@
       this.plazaRune.position.y = 0.06;
       this.scene.add(this.plazaRune);
 
-      // Towering Sky Sanctuary Halo + Volumetric Sunbeam God-Rays behind the Bell Tower!
-      this.skyHalo = kit.createCelestialRingMesh(12, 16, '#ffd87a', '#ff7b18');
-      this.skyHalo.position.set(0, 22, -32);
+      // Sleek subtle Sky Sanctuary Halo & gentle sunbeams (clean atmospheric framing without white glare!)
+      this.skyHalo = kit.createCelestialRingMesh(11, 13.5, '#ffbe55', '#d9580c');
+      this.skyHalo.material.opacity = 0.42;
+      this.skyHalo.position.set(0, 23, -34);
       this.scene.add(this.skyHalo);
 
       this.godRays = [];
-      for (let i = 0; i < 4; i++) {
-        const ray = kit.createGodRayShaft(0xffdfa0, 1.8, 7.5, 42, 0.085);
-        ray.position.set(-18 + i * 12, 19, -26 - (i % 2) * 8);
+      for (let i = 0; i < 3; i++) {
+        const ray = kit.createGodRayShaft(0xffcf88, 1.5, 6.2, 42, 0.045);
+        ray.position.set(-14 + i * 14, 20, -28 - (i % 2) * 8);
         ray.rotation.z = -0.22;
         this.scene.add(ray);
         this.godRays.push(ray);
@@ -589,7 +590,7 @@
       this.lake.mesh.position.set(30, -0.22, 0);
       this.scene.add(this.lake.mesh);
 
-      this.mist = kit.createGroundMistLayer(0xb8d8ff, 124, 0.14);
+      this.mist = kit.createGroundMistLayer(0x6c88aa, 124, 0.06);
       this.scene.add(this.mist.mesh);
 
       // Distant jagged alpine mountains

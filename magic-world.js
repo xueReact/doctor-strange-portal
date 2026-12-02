@@ -13,11 +13,11 @@
         antialias: true,
         powerPreference: 'high-performance',
       });
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
       this.renderer.setSize(window.innerWidth, window.innerHeight);
       this.renderer.outputEncoding = THREE.sRGBEncoding;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 0.86;
+      this.renderer.toneMappingExposure = 0.95;
       this.renderer.shadowMap.enabled = false;
 
       this.camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.08, 280);
@@ -39,41 +39,26 @@
         onImpactFrame: (cssColor, durMs) => this._triggerAnimeImpact(cssColor, durMs),
       });
 
-      // Setup True 3A HDR UnrealBloomPass Post-Processing Composer!
+      // Use native ACESFilmicToneMapping + sRGBEncoding directly (crisp 3A contrast, ZERO Bloom white-wash!)
       this.composer = null;
       this.bloomPass = null;
-      if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
-        try {
-          this.composer = new THREE.EffectComposer(this.renderer);
-          this.composer.addPass(new THREE.RenderPass(this.world.scene, this.camera));
-          this.bloomPass = new THREE.UnrealBloomPass(
-            new THREE.Vector2(Math.floor(window.innerWidth * 0.75), Math.floor(window.innerHeight * 0.75)),
-            0.42, // crisp cinema bloom strength (never washes out terrain!)
-            0.38, // tight anime glow radius
-            0.94  // high HDR threshold: ONLY bright magic spells, crystals & runes bloom!
-          );
-          this.composer.addPass(this.bloomPass);
-        } catch (_) {
-          this.composer = null;
-        }
-      }
 
       // First-Person Articulated 3D Hands + Left-Palm Floating Elemental Sigil + Right-Fingertip HDR Beacon!
       this.handsRig = new window.FirstPersonHandsRig();
       this.camera.add(this.handsRig.group);
       this.world.scene.add(this.camera);
 
-      // Left-Hand Floating 3D Elemental Mandala (rotates above left palm showing active 炎/雷/冰/空/风!)
+      // Left-Hand Floating 3D Elemental Mandala (sleek translucent sigil in bottom-left corner of view!)
       this.leftSigilMat = new THREE.MeshBasicMaterial({
         map: this.world.elementMandalas.fire,
         transparent: true,
-        opacity: 0.92,
+        opacity: 0.72,
         side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
-      this.leftSigilMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), this.leftSigilMat);
-      this.leftSigilMesh.position.set(-0.42, -0.16, -0.78);
+      this.leftSigilMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.32), this.leftSigilMat);
+      this.leftSigilMesh.position.set(-0.46, -0.22, -0.82);
       this.camera.add(this.leftSigilMesh);
 
       // Right-Hand Glowing HDR Fingertip Beacon
