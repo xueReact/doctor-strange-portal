@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>神明指尖 · 魔法秘境 3D 开放世界</title>
+  <link rel="stylesheet" href="magic-world.css?v=20261202g" />
+</head>
+<body>
+  <canvas id="magic-canvas"></canvas>
+  <div id="flash-overlay"></div>
+  <div id="timefreeze-overlay"></div>
+  <div id="reticle"></div>
+
+  <!-- Top-Left Open-World Status & Weather Control -->
+  <div id="top-hud">
+    <div class="hud-pill">
+      <div class="world-title">✨ 神明指尖 · 魔法秘境</div>
+      <div class="world-meta">
+        <span class="badge-chip weather" id="weather-chip" title="点击或按 T 切换 5 大电影级天气">☀️ 晴空破晓（点此 / T 切换）</span>
+        <span class="badge-chip" id="world-count">🏰 加载城镇中...</span>
+        <span class="badge-chip" id="destruct-count">💥 魔法影响 0</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <a class="mini-btn" href="./index.html">← 返回任意门主世界</a>
+      <button class="mini-btn" id="btn-cam-toggle" title="开启 / 关闭摄像头手势施法 (快捷键 V)">📷 手势施法 (V)</button>
+      <button class="mini-btn" id="btn-rewind-top" title="时间倒流 · 一键复原全部被毁房屋与森林 (快捷键 R)">🔄 复原世界 (R)</button>
+    </div>
+  </div>
+
+  <!-- Dramatic Center Spell Callout -->
+  <div id="spell-banner">
+    <div class="sb-title" id="sb-title"></div>
+    <div class="sb-sub" id="sb-sub"></div>
+  </div>
+  <div id="toast-msg"></div>
+
+  <!-- Bottom Center 10-Spell Grimoire Dock -->
+  <div id="grimoire-dock"></div>
+
+  <!-- Bottom-Right Webcam PiP (Hidden while camera is off) -->
+  <div id="webcam-panel" class="cam-off">
+    <div class="cam-head">
+      <span><i class="cam-dot" id="cam-dot"></i><span id="cam-title">摄像头</span></span>
+      <span style="font-size:10px;opacity:0.7;">按 V 开关</span>
+    </div>
+    <div class="cam-stage">
+      <video id="webcam-video" playsinline muted></video>
+      <canvas id="hand-overlay"></canvas>
+      <div id="gesture-tag">等待手部入镜...</div>
+    </div>
+  </div>
+
+  <!-- Cinematic Welcome Modal -->
+  <div id="start-overlay">
+    <div class="intro-card">
+      <div class="intro-rune">⚡</div>
+      <h1>神明指尖 · 魔法秘境</h1>
+      <p class="intro-sub">
+        第一人称沉浸式奇幻开放小镇 · 85+ 开源 3D 房屋、钟楼、风车、森林与野生鹿群皆可自由施法破坏与重塑！
+      </p>
+      <div class="feature-pills">
+        <div class="fp-item"><b>⚡ 落雷 / ☄️ 陨石 / 🔥 焚城</b><br/>指尖呼唤天雷与熔岩陨石炸碎建筑、点燃森林</div>
+        <div class="fp-item"><b>🌀 万象天引 · 念力抛掷</b><br/>捏合手指或按住左键，隔空举起整栋房屋砸向钟楼</div>
+        <div class="fp-item"><b>🌪 28米龙卷 / 🌌 万物浮空</b><br/>风暴卷走全镇建筑，或反转重力令全城浮空再轰然砸落</div>
+        <div class="fp-item"><b>⏳ 时间静止 / 🔄 倒流复原 / 🌦 变天</b><br/>冻结飞行中的陨石与雨雪，瞬切雷暴/暴雪/血月/极光</div>
+      </div>
+      <div class="intro-btns">
+        <button class="arcane-btn primary" id="btn-start-cam">📷 摄像头指尖施法进入</button>
+        <button class="arcane-btn" id="btn-start-mouse">🖱 鼠标魔杖直接进入</button>
+      </div>
+      <div class="intro-foot">WASD 移动 · Space/Shift 升空飞行 · 右键环顾视角 · 数字键 1~0 施法 · T 键呼风唤雨 · R 键时间倒流复原</div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const VER = '?v=20261202g';
+      const SCRIPTS = [
+        'assets/three.min.js',
+        'assets/GLTFLoader.js',
+        'assets/DRACOLoader.js',
+        'assets/RGBELoader.js',
+        'pbr-kit.js' + VER,
+        'hands3d.js' + VER,
+        'magic-audio.js' + VER,
+        'magic-vfx.js' + VER,
+        'magic-gestures.js' + VER,
+        'magic-world.js' + VER,
+      ];
+      function loadScript(src) {
+        return new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = src;
+          s.crossOrigin = 'anonymous';
+          s.onload = () => resolve(src);
+          s.onerror = () => reject(new Error(src));
+          document.body.appendChild(s);
+        });
+      }
+      (async function () {
+        for (const f of SCRIPTS) {
+          await loadScript(f);
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>
