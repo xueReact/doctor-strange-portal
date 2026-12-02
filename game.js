@@ -72,15 +72,24 @@
       this.handsRig = new window.FirstPersonHandsRig();
       this.camera.add(this.handsRig.group);
 
-      // Playable Studio-Crafted Third-Person Characters (100% Open-Source GLBs, zero ugly robots!):
-      // 1) KayKit Stylized Chibi Mage (Mage.glb — 76 studio animations!)
-      // 2) KayKit Stylized Hooded Rogue (Rogue_Hooded.glb — 76 studio animations!)
-      // 3) Quaternius Animated Frog in Milk-Frog Butter-Yellow Palette (Frog.glb!)
-      this.mageAvatar = window.PlayableHeroRig ? new window.PlayableHeroRig('assets/models/Mage.glb', 1.72) : null;
-      this.rogueAvatar = window.PlayableHeroRig ? new window.PlayableHeroRig('assets/models/Rogue_Hooded.glb', 1.68) : null;
-      this.frogAvatar = new window.PlayableMilkFrogRig();
-      this.avatars = [this.mageAvatar, this.rogueAvatar, this.frogAvatar].filter(Boolean);
-      this.viewMode = 'first'; // 'first' | 'third_mage' | 'third_rogue' | 'third_frog'
+      // Playable Studio-Crafted Chibi Hero Roster (8 KayKit CC0 Characters — lazy-loaded on demand!)
+      this.heroRoster = window.HERO_ROSTER || [];
+      this.heroMap = {};
+      this.avatars = [];
+      this.heroRoster.forEach((spec, idx) => {
+        if (!window.PlayableHeroRig) return;
+        const rig = new window.PlayableHeroRig(spec, {
+          preload: idx === 0, // Only preload Q-version Mage at startup for instant boot!
+          onLoaded: () => {
+            if (this.viewMode === spec.id) {
+              this.showToast(`${spec.icon} 「${spec.name}」已登场！按住滚轮可 360° 环绕欣赏`);
+            }
+          },
+        });
+        this.heroMap[spec.id] = rig;
+        this.avatars.push(rig);
+      });
+      this.viewMode = 'first'; // 'first' | hero spec.id ('mage', 'knight', 'rogue_hooded', ...)
 
       // Attach camera, playable avatars, portal, ultimate VFX, skills VFX & drawing spark trail to current world's scene
       this.currentWorld.scene.add(this.camera);
@@ -225,6 +234,8 @@
         camTitle: document.getElementById('cam-title'),
         gestureTag: document.getElementById('gesture-tag'),
         guidePanel: document.getElementById('guide-panel'),
+        charPanel: document.getElementById('char-panel'),
+        charGrid: document.getElementById('char-grid'),
         guideCamState: document.getElementById('guide-cam-state'),
         guideMuteState: document.getElementById('guide-mute-state'),
         guideViewState: document.getElementById('guide-view-state'),
@@ -355,41 +366,101 @@
 
     toggleCameraPerspective(forceMode) {
       this.audio.init();
-      const order = ['first'];
-      if (this.mageAvatar) order.push('third_mage');
-      if (this.rogueAvatar) order.push('third_rogue');
-      order.push('third_frog');
-
+      const order = ['first', ...this.heroRoster.map((h) => h.id)];
       if (forceMode && order.includes(forceMode)) {
         this.viewMode = forceMode;
       } else {
         const nextIdx = (order.indexOf(this.viewMode) + 1) % order.length;
         this.viewMode = order[nextIdx];
       }
+
       if (this.viewMode === 'first') {
         this.orbitYawOffset = 0;
         this.orbitPitchOffset = 0;
         this.orbitDistOffset = 0;
+      } else {
+        const rig = this.heroMap[this.viewMode];
+        if (rig && !rig.ready) rig.ensureLoaded();
       }
 
-      const labels = {
-        first: { btn: '👁 第一人称', state: '第一人称', toast: '👁 已切回第一人称双手视角（按 Tab 或 P 切换第三人称）' },
-        third_mage: { btn: '🧙 小法师视角', state: 'Q版小法师', toast: '🧙 已切换第三人称 · Q 版小法师自带 76 套动捕施法动作，按住滚轮可 360° 环绕！' },
-        third_rogue: { btn: '🗡 兜帽侠客', state: '兜帽小侠客', toast: '🗡 已切换第三人称 · 兜帽小侠客实时施法演出，按住滚轮可 360° 环绕！' },
-        third_frog: { btn: '🐸 3D 奶蛙', state: '3D 奶蛙', toast: '🐸 已切换第三人称 · 开源精品 3D 奶蛙（跳跃/攻击动捕），按住滚轮可 360° 环绕！' },
-      };
-      const cur = labels[this.viewMode] || labels.first;
+      const heroSpec = this.heroRoster.find((h) => h.id === this.viewMode);
+      const btnText = heroSpec ? `${heroSpec.icon} ${heroSpec.name} ▾` : '👁 第一人称 ▾';
+      const stateText = heroSpec ? heroSpec.name : '第一人称';
 
       if (this.ui.btnToggleView) {
-        this.ui.btnToggleView.textContent = cur.btn;
+        this.ui.btnToggleView.textContent = btnText;
       }
       if (this.ui.guideViewState) {
-        this.ui.guideViewState.textContent = cur.state;
+        this.ui.guideViewState.textContent = stateText;
         this.ui.guideViewState.classList.toggle('on', this.viewMode !== 'first');
       }
-      if (!forceMode) {
-        this.showToast(cur.toast);
+      if (this.ui.charGrid) {
+        this.ui.charGrid.querySelectorAll('[data-char-mode]').forEach((el) => {
+          el.classList.toggle('active', el.getAttribute('data-char-mode') === this.viewMode);
+        });
       }
+      if (!forceMode) {
+        if (!heroSpec) {
+          this.showToast('👁 已切回第一人称双手视角（按 Tab 或左下角角色栏随时切换）');
+        } else {
+          const rig = this.heroMap[heroSpec.id];
+          if (rig && !rig.ready) {
+            this.showToast(`${heroSpec.icon} 正在召唤「${heroSpec.name}」...（自带 76 套动捕动作）`);
+          } else {
+            this.showToast(`${heroSpec.icon} 已切换「${heroSpec.name}」· 按住滚轮可 360° 围绕转动！`);
+          }
+        }
+      }
+    }
+
+    _initCharacterPickerUI() {
+      const panel = this.ui.charPanel;
+      const grid = this.ui.charGrid;
+      const btn = this.ui.btnToggleView;
+      if (!panel || !grid || !btn) return;
+
+      let html = `
+        <button class="char-item full-row active" data-char-mode="first">
+          <span class="char-item-icon">👁</span>
+          <span class="char-item-info"><b>第一人称双手</b><em>沉浸式悬戒施法视角</em></span>
+        </button>`;
+      this.heroRoster.forEach((h) => {
+        html += `
+          <button class="char-item" data-char-mode="${h.id}">
+            <span class="char-item-icon">${h.icon}</span>
+            <span class="char-item-info"><b>${h.name}</b><em>${h.desc}</em></span>
+          </button>`;
+      });
+      grid.innerHTML = html;
+
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (this.ui.guidePanel) this.ui.guidePanel.classList.remove('open');
+        panel.classList.toggle('open');
+      });
+      document.addEventListener('click', (e) => {
+        if (panel.classList.contains('open') && !panel.contains(e.target)) {
+          panel.classList.remove('open');
+        }
+      });
+      grid.querySelectorAll('[data-char-mode]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const mode = el.getAttribute('data-char-mode');
+          panel.classList.remove('open');
+          this.toggleCameraPerspective(mode);
+          const heroSpec = this.heroRoster.find((h) => h.id === mode);
+          if (!heroSpec) {
+            this.showToast('👁 已切回第一人称双手视角');
+          } else {
+            const rig = this.heroMap[heroSpec.id];
+            this.showToast(
+              rig && !rig.ready
+                ? `${heroSpec.icon} 正在召唤「${heroSpec.name}」...`
+                : `${heroSpec.icon} 已切换「${heroSpec.name}」· 按住滚轮可 360° 环绕欣赏！`
+            );
+          }
+        });
+      });
     }
 
     showSkillCallout(title, skillId) {
@@ -891,6 +962,7 @@
         } else if (code === 'Escape') {
           this.toggleGestureLibrary(false);
           if (this.ui.guidePanel) this.ui.guidePanel.classList.remove('open');
+          if (this.ui.charPanel) this.ui.charPanel.classList.remove('open');
         } else if (code === 'Digit1') {
           this.triggerCombatSkill('tiga');
         } else if (code === 'Digit2') {
@@ -959,8 +1031,8 @@
         if (e.button === 1) {
           e.preventDefault();
           if (!this.isThirdPerson) {
-            this.toggleCameraPerspective(this.mageAvatar ? 'third_mage' : 'third_frog');
-            this.showToast('🎥 已自动切换第三人称小法师 · 按住滚轮滑动可 360° 围绕人物旋转（轻点滚轮重置视角）');
+            this.toggleCameraPerspective('mage');
+            this.showToast('🎥 已自动切换第三人称 Q版小法师 · 按住滚轮滑动可 360° 围绕人物旋转（轻点滚轮重置视角）');
           }
           this.isMouseOrbiting = true;
           this.orbitDragMoved = 0;
@@ -1153,9 +1225,7 @@
       if (btnOpenLibPill) {
         btnOpenLibPill.addEventListener('click', () => this.toggleGestureLibrary());
       }
-      if (this.ui.btnToggleView) {
-        this.ui.btnToggleView.addEventListener('click', () => this.toggleCameraPerspective());
-      }
+      this._initCharacterPickerUI();
 
       if (this.ui.btnCloseLib) {
         this.ui.btnCloseLib.addEventListener('click', () => this.toggleGestureLibrary(false));
@@ -1332,13 +1402,7 @@
         if (camOv.roll) this.camera.rotateZ(camOv.roll);
       } else if (this.isThirdPerson) {
         this.handsRig.group.visible = false;
-        const activeAvatar =
-          this.viewMode === 'third_mage' && this.mageAvatar
-            ? this.mageAvatar
-            : this.viewMode === 'third_rogue' && this.rogueAvatar
-            ? this.rogueAvatar
-            : this.frogAvatar;
-        const isChibiHero = activeAvatar !== this.frogAvatar;
+        const activeAvatar = this.heroMap[this.viewMode] || this.avatars[0];
 
         const avatarState = {
           playerPos: this.playerPos,
@@ -1360,9 +1424,9 @@
         this._curOrbitPitch += (this.orbitPitchOffset - this._curOrbitPitch) * damp;
         this._curOrbitDist += (this.orbitDistOffset - this._curOrbitDist) * damp;
 
-        const baseDist = isChibiHero ? 3.45 : 3.35;
+        const baseDist = 3.45;
         const camDist = THREE.MathUtils.clamp(baseDist + this._curOrbitDist, 1.85, 6.85);
-        const pivotY = isChibiHero ? 1.18 : 0.78;
+        const pivotY = 1.18;
 
         const orbitAz = this.yaw + this._curOrbitYaw;
         const orbitEl = THREE.MathUtils.clamp(0.26 - this.pitch * 0.55 + this._curOrbitPitch, -0.16, 1.12);
@@ -1398,7 +1462,7 @@
         );
 
         const lookFwdDist = 6.5 * (1 - orbitBlend);
-        const lookY = (isChibiHero ? 1.42 : 1.18) + this.pitch * 3.8;
+        const lookY = 1.42 + this.pitch * 3.8;
         this.camera.lookAt(
           this.playerPos.x + fwdX * lookFwdDist,
           lookY * (1 - orbitBlend) + pivotY * orbitBlend,

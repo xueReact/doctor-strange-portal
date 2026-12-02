@@ -1,5 +1,16 @@
-// Stylized Studio-Crafted Chibi Hero Rig (KayKit Mage.glb / Rogue_Hooded.glb with 76 Studio Animations + Live Gesture Acting!)
+// Stylized Studio-Crafted Chibi Hero Roster (8 KayKit CC0 Characters with 76 Studio Animations Each + Lazy On-Demand Loading!)
 (function () {
+  const HERO_ROSTER = [
+    { id: 'mage',             name: 'Q版小法师',  icon: '🧙', path: 'assets/models/Mage.glb',             height: 1.72, desc: '奥术巫师帽 · 悬戒秘法传人' },
+    { id: 'knight',           name: '圣殿小骑士', icon: '🛡', path: 'assets/models/Knight.glb',           height: 1.72, desc: '银甲战盔 · 绝对防御守护者' },
+    { id: 'rogue_hooded',     name: '兜帽小侠客', icon: '🗡', path: 'assets/models/Rogue_Hooded.glb',     height: 1.68, desc: '暗影兜帽 · 灵动穿越行者' },
+    { id: 'barbarian',        name: '狂战小勇士', icon: '🪓', path: 'assets/models/Barbarian.glb',        height: 1.78, desc: '重肘猛将 · 霸气近战先锋' },
+    { id: 'rogue',            name: '游侠小刺客', icon: '🏹', path: 'assets/models/Rogue.glb',            height: 1.68, desc: '轻装游侠 · 疾风迅捷射手' },
+    { id: 'skeleton_mage',    name: '骷髅大法师', icon: '💀', path: 'assets/models/Skeleton_Mage.glb',    height: 1.72, desc: '冥界法袍 · 暗黑秘术大师' },
+    { id: 'skeleton_warrior', name: '骸骨小武士', icon: '⚔', path: 'assets/models/Skeleton_Warrior.glb', height: 1.70, desc: '骨甲战士 · 不灭意志剑客' },
+    { id: 'skeleton_rogue',   name: '暗影骷髅侠', icon: '🥷', path: 'assets/models/Skeleton_Rogue.glb',   height: 1.68, desc: '幽影刺客 · 诡秘灵动身影' },
+  ];
+
   function createHeroShadowTexture() {
     const c = document.createElement('canvas');
     c.width = 128;
@@ -44,25 +55,27 @@
 
   // Map every gesture skill to an authentic studio-animated KayKit animation clip!
   const SKILL_ANIM_MAP = {
-    tiga:       { clip: 'Spellcast_Shoot',         color: 0x48e8ff, both: true },
-    gun:        { clip: '1H_Ranged_Shooting',      color: 0xffcf48, both: false },
-    thumbsup:   { clip: 'Cheer',                   color: 0xffd245, both: true },
-    thumbsdown: { clip: '2H_Melee_Attack_Slice',   color: 0xb828ff, both: false },
-    crossx:     { clip: '2H_Melee_Attack_Slice',   color: 0xff2418, both: true },
-    six:        { clip: 'Cheer',                   color: 0xffb830, both: false },
-    six_double: { clip: 'Cheer',                   color: 0xff3ca8, both: true },
-    repulsor:   { clip: 'Spellcast_Shoot',         color: 0x52ecff, both: false },
-    shield:     { clip: 'Blocking',                color: 0x3ef0ff, both: true },
-    heart:      { clip: 'Cheer',                   color: 0xff5eb8, both: true },
-    spider:     { clip: 'Spellcast_Shoot',         color: 0xd6f6ff, both: false },
-    ok:         { clip: 'Interact',                color: 0xffc83b, both: false },
-    elbow:      { clip: '2H_Melee_Attack_Spinning',color: 0xff6228, both: true },
+    tiga:       { clip: 'Spellcast_Shoot',          color: 0x48e8ff, both: true },
+    gun:        { clip: '1H_Ranged_Shooting',       color: 0xffcf48, both: false },
+    thumbsup:   { clip: 'Cheer',                    color: 0xffd245, both: true },
+    thumbsdown: { clip: '2H_Melee_Attack_Slice',    color: 0xb828ff, both: false },
+    crossx:     { clip: '2H_Melee_Attack_Slice',    color: 0xff2418, both: true },
+    six:        { clip: 'Cheer',                    color: 0xffb830, both: false },
+    six_double: { clip: 'Cheer',                    color: 0xff3ca8, both: true },
+    repulsor:   { clip: 'Spellcast_Shoot',          color: 0x52ecff, both: false },
+    shield:     { clip: 'Blocking',                 color: 0x3ef0ff, both: true },
+    heart:      { clip: 'Cheer',                    color: 0xff5eb8, both: true },
+    spider:     { clip: 'Spellcast_Shoot',          color: 0xd6f6ff, both: false },
+    ok:         { clip: 'Interact',                 color: 0xffc83b, both: false },
+    elbow:      { clip: '2H_Melee_Attack_Spinning', color: 0xff6228, both: true },
   };
 
   class PlayableHeroRig {
-    constructor(glbPath = 'assets/models/Mage.glb', targetHeight = 1.72) {
-      this.glbPath = glbPath;
-      this.targetHeight = targetHeight;
+    constructor(spec, opts = {}) {
+      this.spec = spec;
+      this.glbPath = spec.path;
+      this.targetHeight = spec.height || 1.72;
+      this.onLoaded = opts.onLoaded || null;
 
       this.group = new THREE.Group();
       this.group.visible = false;
@@ -75,6 +88,7 @@
       this.actions = {};
       this.activeAnim = '';
       this.bones = {};
+      this.loading = false;
       this.ready = false;
 
       this.activeSkill = null;
@@ -121,15 +135,18 @@
       this.glowL = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), this.glowLMat);
       this.glowR = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), this.glowRMat);
 
-      // Smooth damped additive arm offsets for live webcam hand mirroring
       this.curCam = { lx: 0, lz: 0, rx: 0, rz: 0 };
 
-      this._loadChibiGLB();
+      if (opts.preload) {
+        this.ensureLoaded();
+      }
     }
 
-    _loadChibiGLB() {
+    ensureLoaded() {
+      if (this.ready || this.loading) return;
       const loader = window.PBRKit?.getGLTFLoader?.() || (THREE.GLTFLoader ? new THREE.GLTFLoader() : null);
       if (!loader) return;
+      this.loading = true;
 
       loader.load(
         this.glbPath,
@@ -188,10 +205,14 @@
           });
 
           this._playClip('Idle', true);
+          this.loading = false;
           this.ready = true;
+          if (this.onLoaded) this.onLoaded(this);
         },
         undefined,
-        () => {}
+        () => {
+          this.loading = false;
+        }
       );
     }
 
@@ -247,7 +268,13 @@
       } = state;
 
       this.group.visible = visible;
-      if (!visible || !this.ready) return;
+      if (!visible) return;
+      if (!this.ready) {
+        this.ensureLoaded();
+        this.group.position.set(playerPos.x, 0, playerPos.z);
+        this.group.rotation.y = yaw;
+        return;
+      }
 
       const cdt = Math.min(dt, 0.05);
       this.group.position.set(playerPos.x, 0, playerPos.z);
@@ -260,7 +287,6 @@
         if (this.skillTimer <= 0) this.activeSkill = null;
       }
 
-      // Select the best authentic studio animation clip for the current action!
       let glowL = 0, glowR = 0, glowCol = 0xffaa28, mandalaAlpha = 0;
       if (this.kangkangTimer > 0) {
         this._playClip('Spellcast_Raise', true, 0.14);
@@ -288,7 +314,6 @@
 
       if (this.mixer) this.mixer.update(cdt);
 
-      // Subtle additive webcam hand mirroring when standing idle & moving hands on camera!
       const useLiveWebcam =
         !this.activeSkill &&
         this.kangkangTimer <= 0 &&
@@ -333,7 +358,6 @@
         uR.rotation.z += this.curCam.rz;
       }
 
-      // Smooth glow orbs & Doctor Strange Mandala!
       this.glowLMat.color.setHex(glowCol);
       this.glowRMat.color.setHex(glowCol);
       this.glowLMat.opacity += (glowL - this.glowLMat.opacity) * k;
@@ -343,5 +367,6 @@
     }
   }
 
+  window.HERO_ROSTER = HERO_ROSTER;
   window.PlayableHeroRig = PlayableHeroRig;
 })();

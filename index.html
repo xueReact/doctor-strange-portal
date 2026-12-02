@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>双手开天地 · 3D 体感手势任意门</title>
-  <link rel="stylesheet" href="styles.css?v=20261202d" />
+  <link rel="stylesheet" href="styles.css?v=20261202e" />
 </head>
 <body>
   <!-- Main 3D WebGL Viewport -->
@@ -101,7 +101,7 @@
           <div class="guide-list">
             <div class="guide-row clickable" data-guide-action="toggle_view">
               <span class="guide-keys"><span class="kbd">Tab</span> / <span class="kbd">P</span></span>
-              <span class="guide-label"><b>切换人称与角色</b> · 第一人称 ↔ <b>Q版小法师</b> ↔ <b>兜帽侠客</b> ↔ <b>3D 奶蛙</b></span>
+              <span class="guide-label"><b>切换人称与角色</b> · 第一人称 ↔ <b>8 位 Q 版小人英雄</b>（小法师/骑士/侠客/骷髅法师等）</span>
               <span class="guide-state" id="guide-view-state">第一人称</span>
             </div>
             <div class="guide-row clickable" data-guide-action="boss_redking">
@@ -229,7 +229,16 @@
       </div>
     </div>
 
-    <button class="guide-trigger" id="btn-toggle-view" title="切换 第一人称 / Q版小法师 / 兜帽侠客 / 3D 奶蛙 (Tab 或 P)">👁 第一人称</button>
+    <div id="char-panel">
+      <button class="guide-trigger" id="btn-toggle-view" title="点击选择 8 位 Q 版小人英雄或切换第一人称 (快捷键 Tab / P)">👁 第一人称 ▾</button>
+      <div class="char-popover">
+        <div class="char-pop-head">
+          <h4>🧙 角色与视角切换（8 位 Q 版英雄）</h4>
+          <span>Tab 顺切 · 按住滚轮 360° 旋转</span>
+        </div>
+        <div class="char-grid" id="char-grid"></div>
+      </div>
+    </div>
     <button class="guide-trigger" id="btn-open-lib-pill" title="打开全部 18 招手势秘籍库 (快捷键 G)">📖 手势库</button>
     <a class="guide-trigger" href="gesture-library.html" target="_blank" rel="noopener" title="在新标签页打开独立手势速查页，方便边玩边看">↗ 独立手势页</a>
   </div>
@@ -253,13 +262,13 @@
       <div class="intro-sigil">☸</div>
       <h1>双手开天地</h1>
       <p class="subtitle">
-        7 大 3A 真实 HDRI 光影世界 · 开源精美 Q 版小法师/侠客/3D 奶蛙 · 18 招零冲突手势
+        7 大 3A 真实 HDRI 光影世界 · 8 位开源 Q 版小人英雄（76 套动捕） · 18 招零冲突手势
       </p>
       <div class="intro-btns">
         <button class="arcane-btn primary" id="btn-start-cam">📷 摄像头手势开始</button>
         <button class="arcane-btn" id="btn-start-mouse">🖱 鼠标直接进入</button>
       </div>
-      <div id="load-note">按 Tab / P 切换 Q 版小法师 / 兜帽侠客 / 3D 奶蛙 · 按住滚轮围绕人物 360° 旋转 · 按 N 直达雷德王 Boss 战</div>
+      <div id="load-note">左下角一键切换 8 位 Q 版小人英雄 · 按住滚轮围绕人物 360° 旋转 · 按 N 直达雷德王 Boss 战</div>
     </div>
   </div>
 
@@ -269,7 +278,7 @@
       <div class="lib-header">
         <div>
           <h2>📖 全部手势秘籍库 · 18 招精选无冲突指南</h2>
-          <p>已精简剔除易混淆手势，每一招 100% 互斥精准触发 · 点击卡片可立即 3D 演示（第一/第三人称奶蛙皆同步演出！）</p>
+          <p>已精简剔除易混淆手势，每一招 100% 互斥精准触发 · 点击卡片可立即 3D 演示（8 位 Q 版英雄同步演出！）</p>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <a class="arcane-btn primary" href="gesture-library.html" target="_blank" rel="noopener">↗ 独立手势速查页</a>
@@ -299,7 +308,7 @@
         'https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js',
         'https://unpkg.com/three@0.147.0/build/three.min.js',
       ];
-      const VER = '?v=20261202d';
+      const VER = '?v=20261202e';
       const APP_SCRIPTS = [
         'assets/GLTFLoader.js',
         'assets/DRACOLoader.js',
@@ -311,7 +320,6 @@
         'portal.js' + VER,
         'ultimate.js' + VER,
         'hero-avatar.js' + VER,
-        'milkfrog-rig.js' + VER,
         'skills.js' + VER,
         'boss-redking.js' + VER,
         'hands3d.js' + VER,
