@@ -149,6 +149,23 @@
       this._noise(1.2, 'bandpass', 420, 2400, 0.22, 0);
     }
 
+    playTimeDialOpen() {
+      this.init();
+      [523.2, 659.2, 784, 1046.5].forEach((f, i) => {
+        this._tone('sine', f, f * 1.02, 0.55, 0.13, i * 0.04);
+      });
+      this._noise(0.45, 'bandpass', 700, 2200, 0.14, 0);
+    }
+
+    playTimeScrubTick(progress = 0.5, clockwise = true) {
+      this.init();
+      const base = 360 + Math.max(0, Math.min(1, progress)) * 880;
+      const f0 = clockwise ? base : base * 1.08;
+      const f1 = clockwise ? base * 1.12 : base * 0.92;
+      this._tone('triangle', f0, f1, 0.09, 0.11, 0);
+      this._tone('sine', f0 * 2.0, f1 * 2.0, 0.07, 0.05, 0);
+    }
+
     playTelekinesisGrab() {
       this.init();
       this._tone('sine', 180, 420, 0.35, 0.26, 0);

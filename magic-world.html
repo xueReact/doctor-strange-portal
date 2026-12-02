@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>神明指尖 · 魔法秘境 3A 动漫开放世界</title>
-  <link rel="stylesheet" href="magic-world.css?v=20261202k" />
+  <link rel="stylesheet" href="magic-world.css?v=20261202l" />
 </head>
 <body>
   <canvas id="magic-canvas"></canvas>
@@ -39,6 +39,28 @@
     <div class="sb-sub" id="sb-sub"></div>
   </div>
   <div id="toast-msg"></div>
+
+  <!-- Exquisite Doctor Strange Fist-Rotation Time-Scrubbing Dial HUD -->
+  <div id="time-scrub-hud">
+    <div class="ts-ring-wrap">
+      <svg viewBox="0 0 64 64">
+        <defs>
+          <linearGradient id="tsGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#3effa8" />
+            <stop offset="100%" stop-color="#ffea78" />
+          </linearGradient>
+        </defs>
+        <circle class="ts-ring-bg" cx="32" cy="32" r="26" />
+        <circle class="ts-ring-fg" id="ts-arc" cx="32" cy="32" r="26" stroke-dasharray="163.36" stroke-dashoffset="163.36" />
+      </svg>
+      <div id="ts-pct">0%</div>
+    </div>
+    <div class="ts-info">
+      <div class="ts-title">⏳ 阿戈摩托时光轮盘 · 拳转倒流</div>
+      <div class="ts-dir" id="ts-dir">⏸ 时空悬停 · 顺时针转拳复原 / 逆时针退回</div>
+      <div class="ts-count" id="ts-count">松拳（或再按 F）即可锁定当前复原进度</div>
+    </div>
+  </div>
 
   <!-- Bottom Center: Right-Hand 3-Gesture Release Bar (Live-updates with Left-Hand Element!) -->
   <div id="right-action-dock"></div>
@@ -91,7 +113,7 @@
 
   <script>
     (function () {
-      const VER = '?v=20261202k';
+      const VER = '?v=20261202l';
       const SCRIPTS = [
         'assets/three.min.js',
         'assets/GLTFLoader.js',

@@ -74,7 +74,7 @@
       glowCss: 'rgba(62, 255, 180, 0.75)',
       pointSpell:  { name: '苍穹龙卷 · 风神裂空', sub: 'TEMPEST VORTEX · 30米风刃飓风' },
       palmSpell:   { name: '天象神权 · 呼风唤雨', sub: 'SKY SOVEREIGN · 瞬切五大3A天象' },
-      fistSpell:   { name: '时间倒流 · 万物复苏', sub: 'TIME REWIND · 废墟瞬时完美重构' },
+      fistSpell:   { name: '时间轮盘 · 拳转倒流', sub: 'TIME DIAL · 握拳顺时针复原 / 逆时针退回' },
     },
   ];
 
@@ -322,6 +322,13 @@
       this.timeFrozen = false;
       this.rewinding = false;
       this.rewindTimer = 0;
+      this.timeScrubbing = false;
+      this.timeScrubProgress = 0;
+      this.timeScrubAngle = 0;
+      this.timeScrubDir = 0;
+      this.scrubSnapshots = [];
+      this.scrubShards = [];
+      this.scrubLastTickP = 0;
       this.shakeIntensity = 0;
       this.fovPunch = 0;
       this.ambientLightningTimer = 3.2;
@@ -683,6 +690,164 @@
       this.timeMandala = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 6.8), this.timeMandalaMat);
       this.timeMandala.visible = false;
       this.scene.add(this.timeMandala);
+
+      // Build Ultra-Exquisite 3-Layer 3D Doctor Strange Time Clockwork Dial (attached to right fist in magic-world.js!)
+      this.timeDial = this._createExquisiteTimeDial();
+    }
+
+    _createExquisiteTimeDial() {
+      const group = new THREE.Group();
+      group.visible = false;
+
+      // Layer 1: 512x512 HD Emerald-Gold Roman Numeral Clockwork Gear Ring
+      const cOuter = document.createElement('canvas');
+      cOuter.width = cOuter.height = 512;
+      const ctxO = cOuter.getContext('2d');
+      const m = 256;
+      ctxO.strokeStyle = '#52ffba';
+      ctxO.shadowColor = '#00e68a';
+      ctxO.shadowBlur = 16;
+      [240, 224, 184, 174].forEach((r, i) => {
+        ctxO.lineWidth = i % 2 === 0 ? 4 : 2;
+        ctxO.beginPath();
+        ctxO.arc(m, m, r, 0, Math.PI * 2);
+        ctxO.stroke();
+      });
+      // 60 fine chronometer ticks + 12 golden Roman numerals!
+      const romans = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+      for (let i = 0; i < 60; i++) {
+        const a = (i / 60) * Math.PI * 2 - Math.PI / 2;
+        const isMajor = i % 5 === 0;
+        const r0 = isMajor ? 224 : 231;
+        const r1 = 240;
+        ctxO.strokeStyle = isMajor ? '#ffe98a' : '#4dffb2';
+        ctxO.lineWidth = isMajor ? 4 : 1.5;
+        ctxO.beginPath();
+        ctxO.moveTo(m + Math.cos(a) * r0, m + Math.sin(a) * r0);
+        ctxO.lineTo(m + Math.cos(a) * r1, m + Math.sin(a) * r1);
+        ctxO.stroke();
+      }
+      ctxO.font = 'bold 24px Georgia, serif';
+      ctxO.fillStyle = '#fff3b8';
+      ctxO.textAlign = 'center';
+      ctxO.textBaseline = 'middle';
+      romans.forEach((rn, i) => {
+        const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+        ctxO.save();
+        ctxO.translate(m + Math.cos(a) * 204, m + Math.sin(a) * 204);
+        ctxO.rotate(a + Math.PI / 2);
+        ctxO.fillText(rn, 0, 0);
+        ctxO.restore();
+      });
+      const outerTex = new THREE.CanvasTexture(cOuter);
+      outerTex.encoding = THREE.sRGBEncoding;
+
+      const outerRing = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.68, 0.68),
+        new THREE.MeshBasicMaterial({ map: outerTex, transparent: true, opacity: 0.94, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      group.add(outerRing);
+
+      // Layer 2: Counter-Rotating Arcane Hexagram & Runic Astrolabe
+      const innerRing = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.46, 0.46),
+        new THREE.MeshBasicMaterial({ map: this.mandalaTimeTex, transparent: true, opacity: 0.88, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      innerRing.position.z = 0.025;
+      group.add(innerRing);
+
+      // Layer 3: Custom GLSL Luminous Radial Progress Arc (0% -> 100% clockwise emerald-gold fill!)
+      const arcMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uProgress: { value: 0.0 },
+          uTime: { value: 0.0 },
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          varying vec2 vUv;
+          uniform float uProgress;
+          uniform float uTime;
+          void main() {
+            vec2 p = vUv * 2.0 - 1.0;
+            float r = length(p);
+            float ringMask = smoothstep(0.60, 0.65, r) * smoothstep(0.76, 0.71, r);
+            if (ringMask < 0.01) discard;
+            // Clockwise angle starting from 12 o'clock (0 -> 1 clockwise!)
+            float ang = atan(p.x, p.y); // -PI..PI, 0 at top, increases clockwise!
+            float norm = fract(ang / 6.2831853);
+            float filled = step(norm, max(0.004, uProgress));
+            float shimmer = 0.78 + 0.22 * sin(norm * 24.0 - uTime * 8.0);
+            vec3 fillCol = mix(vec3(0.22, 1.0, 0.68), vec3(1.0, 0.92, 0.46), norm);
+            vec3 trackCol = vec3(0.10, 0.35, 0.26);
+            vec3 col = mix(trackCol, fillCol * shimmer * 1.4, filled);
+            float a = ringMask * mix(0.26, 0.96, filled);
+            gl_FragColor = vec4(col, a);
+          }
+        `,
+        transparent: true,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const progressArc = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.64), arcMat);
+      progressArc.position.z = 0.04;
+      group.add(progressArc);
+
+      // Layer 4: Sweeping Golden Chronometer Hands + Pulsing Emerald Time-Stone Core!
+      const handLong = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.016, 0.22),
+        new THREE.MeshBasicMaterial({ color: 0xfff09a, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      handLong.geometry.translate(0, 0.09, 0);
+      handLong.position.z = 0.055;
+      group.add(handLong);
+
+      const handShort = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.022, 0.14),
+        new THREE.MeshBasicMaterial({ color: 0x56ffba, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      handShort.geometry.translate(0, 0.055, 0);
+      handShort.position.z = 0.052;
+      group.add(handShort);
+
+      const gemCore = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.045, 0),
+        new THREE.MeshStandardMaterial({
+          color: 0x4effaa,
+          emissive: new THREE.Color(0x18ff88),
+          emissiveIntensity: 1.8,
+          roughness: 0.1,
+          metalness: 0.2,
+        })
+      );
+      gemCore.position.z = 0.065;
+      group.add(gemCore);
+
+      // Orbiting Emerald Time-Dust Particles around the Dial!
+      const pCount = 36;
+      const pPos = new Float32Array(pCount * 3);
+      for (let i = 0; i < pCount; i++) {
+        const a = (i / pCount) * Math.PI * 2;
+        const rad = 0.24 + (i % 4) * 0.045;
+        pPos[i * 3] = Math.cos(a) * rad;
+        pPos[i * 3 + 1] = Math.sin(a) * rad;
+        pPos[i * 3 + 2] = ((i % 3) - 1) * 0.03;
+      }
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      const sparkCloud = new THREE.Points(
+        pGeo,
+        new THREE.PointsMaterial({ color: 0x7affcb, size: 0.022, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      group.add(sparkCloud);
+
+      return { group, outerRing, innerRing, arcMat, handLong, handShort, gemCore, sparkCloud };
     }
 
     _buildDebrisPool() {
@@ -1545,8 +1710,316 @@
       this.activeTornadoes.push({ group, mat, blades, life: 0, maxLife: 11.5, wanderAng: Math.random() * Math.PI * 2 });
     }
 
-    // 🌪 Fist: 「时间倒流 · 万物复苏」
+    // 🌪 Fist: 「时间轮盘 · 握拳顺/逆时针精准控制时间倒流！」
+    beginTimeScrub(playerPos) {
+      if (this.timeScrubbing) return;
+      this.timeFrozen = false;
+      this.antiGravity = false;
+      this.rewinding = false;
+      this.timeScrubbing = true;
+      this.timeScrubProgress = 0;
+      this.timeScrubAngle = 0;
+      this.timeScrubDir = 0;
+      this.scrubLastTickP = 0;
+
+      // Clean any previous scrub shards
+      this._clearScrubShards();
+
+      // Snapshot every damaged / shattered / displaced / burned / frozen entity!
+      const damaged = this.entities.filter((e) => e.state !== 'intact' || e.burning || e.frozen);
+      // Sort by distance from player so restoration ripples outward cinematically!
+      damaged.sort((a, b) => a.homePos.distanceTo(playerPos) - b.homePos.distanceTo(playerPos));
+
+      const count = damaged.length;
+      const shardGeo = new THREE.OctahedronGeometry(0.42, 0);
+      this.scrubSnapshots = damaged.map((ent, idx) => {
+        const orderFrac = count > 1 ? (idx / (count - 1)) * 0.62 : 0;
+        const startT = orderFrac;
+        const endT = Math.min(1.0, orderFrac + 0.38);
+
+        // Remember exact ruined pose & flags so turning counter-clockwise restores the EXACT ruin!
+        const snap = {
+          ent,
+          wasShattered: ent.state === 'shattered',
+          wasBurning: ent.burning,
+          wasFrozen: ent.frozen,
+          startPos: ent.state === 'shattered'
+            ? ent.homePos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 4, 2.5 + Math.random() * 4, (Math.random() - 0.5) * 4))
+            : ent.group.position.clone(),
+          startRot: ent.group.rotation.clone(),
+          startT,
+          endT,
+          snappedDone: false,
+          shards: [],
+        };
+
+        // Create 5 floating emerald-veined reconstruction shards per shattered building!
+        if (snap.wasShattered && this.scrubShards.length < 96) {
+          for (let k = 0; k < 5; k++) {
+            const smat = new THREE.MeshStandardMaterial({
+              color: ent.debrisColor,
+              emissive: new THREE.Color(0x28ff9c),
+              emissiveIntensity: 0.95,
+              roughness: 0.35,
+              flatShading: true,
+            });
+            const sm = new THREE.Mesh(shardGeo, smat);
+            const ang = (k / 5) * Math.PI * 2 + idx * 0.7;
+            const rad = 2.6 + (k % 3) * 1.4;
+            const hOff = 0.6 + (k % 4) * 1.6;
+            sm.position.set(ent.homePos.x + Math.cos(ang) * rad, hOff, ent.homePos.z + Math.sin(ang) * rad);
+            sm.scale.setScalar(0.65 + (k % 3) * 0.35);
+            this.scene.add(sm);
+            const shardObj = { mesh: sm, mat: smat, baseAng: ang, baseRad: rad, baseH: hOff };
+            snap.shards.push(shardObj);
+            this.scrubShards.push(shardObj);
+          }
+        }
+
+        // Pause physics velocity while scrubbing
+        ent.vel.set(0, 0, 0);
+        ent.angVel.set(0, 0, 0);
+        return snap;
+      });
+
+      this.timeDial.group.visible = true;
+      this.timeDial.group.scale.setScalar(0.08);
+      this.timeDial.arcMat.uniforms.uProgress.value = 0;
+      this.audio?.playTimeDialOpen?.();
+      this._spawnShockwave(playerPos, 0x3effa6, 22, 0.7);
+      this.cb.onTimeScrubUpdate?.({
+        active: true,
+        progress: 0,
+        dir: 0,
+        restored: 0,
+        total: this.scrubSnapshots.length,
+      });
+    }
+
+    scrubTimeByDelta(deltaRad) {
+      if (!this.timeScrubbing) return;
+      if (Math.abs(deltaRad) < 0.002) {
+        this.timeScrubDir = 0;
+        return;
+      }
+      // Positive deltaRad = Clockwise (顺时针 -> 复原越来越多!)
+      // Negative deltaRad = Counter-Clockwise (逆时针 -> 复原越来越少!)
+      // ~1.4 full clockwise turns (or gentle wrist sweeps) fills 0% -> 100%!
+      const sensitivity = 1 / (Math.PI * 2.1);
+      const prevP = this.timeScrubProgress;
+      this.timeScrubProgress = THREE.MathUtils.clamp(prevP + deltaRad * sensitivity, 0, 1);
+      this.timeScrubAngle += deltaRad;
+      this.timeScrubDir = deltaRad > 0 ? 1 : -1;
+
+      // Musical rising/falling chronometer crystal chime every 6% step!
+      if (Math.abs(this.timeScrubProgress - this.scrubLastTickP) >= 0.06) {
+        this.scrubLastTickP = this.timeScrubProgress;
+        this.audio?.playTimeScrubTick?.(this.timeScrubProgress, deltaRad > 0);
+      }
+
+      this._applyScrubProgress(this.timeScrubProgress);
+    }
+
+    _applyScrubProgress(p) {
+      this.timeDial.arcMat.uniforms.uProgress.value = p;
+      let restoredCount = 0;
+
+      for (let i = 0; i < this.scrubSnapshots.length; i++) {
+        const s = this.scrubSnapshots[i];
+        const ent = s.ent;
+        const rawT = (p - s.startT) / Math.max(0.001, s.endT - s.startT);
+        const t = THREE.MathUtils.clamp(rawT, 0, 1);
+        // Smooth cubic ease
+        const ease = t * t * (3 - 2 * t);
+
+        if (s.wasShattered) {
+          if (t <= 0.02) {
+            ent.group.visible = false;
+            ent.group.scale.setScalar(0.05);
+          } else {
+            ent.group.visible = true;
+            // Helical spiral ascent & scale-in back to exact home foundation!
+            const spiralAng = (1 - ease) * Math.PI * 1.65;
+            const spiralRad = (1 - ease) * 2.4;
+            ent.group.position.set(
+              ent.homePos.x + Math.cos(spiralAng) * spiralRad,
+              ent.homePos.y + (1 - ease) * 3.2,
+              ent.homePos.z + Math.sin(spiralAng) * spiralRad
+            );
+            ent.group.rotation.set(
+              (1 - ease) * 0.45,
+              ent.homeRot.y + (1 - ease) * Math.PI * 1.2,
+              (1 - ease) * 0.3
+            );
+            // Crisp overshoot spring right near completion
+            const sc = ease < 0.85 ? 0.06 + (ease / 0.85) * 0.96 : 1.02 - ((ease - 0.85) / 0.15) * 0.02;
+            ent.group.scale.setScalar(Math.max(0.04, sc));
+          }
+        } else {
+          // Non-shattered flung/tilted/burned/frozen building: glides smoothly along curved emerald trajectory!
+          ent.group.visible = true;
+          ent.group.position.lerpVectors(s.startPos, ent.homePos, ease);
+          ent.group.position.y += Math.sin(ease * Math.PI) * 1.4;
+          ent.group.rotation.set(
+            THREE.MathUtils.lerp(s.startRot.x, ent.homeRot.x, ease),
+            THREE.MathUtils.lerp(s.startRot.y, ent.homeRot.y, ease),
+            THREE.MathUtils.lerp(s.startRot.z, ent.homeRot.z, ease)
+          );
+          ent.group.scale.setScalar(1);
+        }
+
+        // Converge / scatter the 5 glowing emerald reconstruction shards in sync!
+        s.shards.forEach((sh) => {
+          const inv = 1 - ease;
+          const a = sh.baseAng + ease * Math.PI * 3.0;
+          const r = sh.baseRad * inv;
+          sh.mesh.position.set(
+            ent.homePos.x + Math.cos(a) * r,
+            ent.homePos.y + sh.baseH * inv + Math.sin(ease * Math.PI) * 1.8,
+            ent.homePos.z + Math.sin(a) * r
+          );
+          sh.mesh.rotation.x = ease * 6.0;
+          sh.mesh.rotation.y = ease * 8.0;
+          sh.mesh.scale.setScalar(Math.max(0.01, inv * 0.95));
+          sh.mesh.visible = inv > 0.04;
+        });
+
+        // Emerald temporal energy glow peaks during mid-assembly (t ~ 0.5) & clears crisply at t = 1!
+        const midGlow = Math.sin(ease * Math.PI);
+        ent.mats.forEach((m, idx) => {
+          if (m.color && ent.origColors[idx]) {
+            if (s.wasFrozen) {
+              m.color.copy(ent.origColors[idx]).lerp(new THREE.Color(0xaef6ff), 0.72 * (1 - ease));
+            } else {
+              m.color.copy(ent.origColors[idx]);
+            }
+          }
+          if (m.emissive) {
+            if (midGlow > 0.06) {
+              m.emissive.setHex(0x24ff98);
+              m.emissiveIntensity = midGlow * 0.95;
+            } else if (t >= 0.98) {
+              m.emissiveIntensity = 0;
+            } else if (s.wasBurning) {
+              m.emissive.setHex(0xff420a);
+              m.emissiveIntensity = 0.65 * (1 - ease);
+            } else if (s.wasFrozen) {
+              m.emissive.setHex(0x28a8f0);
+              m.emissiveIntensity = 0.75 * (1 - ease);
+            } else {
+              m.emissiveIntensity = 0;
+            }
+          }
+        });
+
+        // Trigger a delicate emerald foundation ring right as each structure snaps into place!
+        if (t >= 0.97) {
+          restoredCount++;
+          if (!s.snappedDone) {
+            s.snappedDone = true;
+            this._spawnShockwave(ent.homePos, 0x3effa6, Math.max(3.2, ent.radius * 1.4), 0.42);
+          }
+        } else {
+          s.snappedDone = false;
+        }
+      }
+
+      this.cb.onTimeScrubUpdate?.({
+        active: true,
+        progress: p,
+        dir: this.timeScrubDir,
+        restored: restoredCount,
+        total: this.scrubSnapshots.length,
+      });
+    }
+
+    endTimeScrub(playerPos) {
+      if (!this.timeScrubbing) return;
+      const finalP = this.timeScrubProgress;
+      this.timeScrubbing = false;
+      this.timeDial.group.visible = false;
+      this._clearScrubShards();
+
+      // If user wound clockwise >= 88%, snap cleanly to 100% glorious full restoration!
+      const snapAll = finalP >= 0.88;
+      if (snapAll) {
+        this.audio?.playTimeRewind?.();
+        this.cb.onImpactFrame?.('#52ffba', 75);
+        this._spawnBlastDome(playerPos, 0x3effa6, 0xd4ffea, 52, 1.1);
+        this._spawnShockwave(playerPos, 0x3effa6, 54, 1.2);
+      }
+
+      let restoredNow = 0;
+      this.scrubSnapshots.forEach((s) => {
+        const ent = s.ent;
+        const rawT = (finalP - s.startT) / Math.max(0.001, s.endT - s.startT);
+        const restored = snapAll || rawT >= 0.78;
+        if (restored) {
+          restoredNow++;
+          ent.state = 'intact';
+          ent.hp = ent.maxHp;
+          ent.burning = false;
+          ent.frozen = false;
+          ent.group.visible = true;
+          ent.group.position.copy(ent.homePos);
+          ent.group.rotation.copy(ent.homeRot);
+          ent.group.scale.setScalar(1);
+          ent.vel.set(0, 0, 0);
+          ent.angVel.set(0, 0, 0);
+          ent.mats.forEach((m, idx) => {
+            if (m.color && ent.origColors[idx]) m.color.copy(ent.origColors[idx]);
+            if (m.emissive) m.emissiveIntensity = 0;
+            if (m.roughness !== undefined) m.roughness = 0.72;
+          });
+          // Remove any active fire attached to restored building
+          for (let i = this.activeFires.length - 1; i >= 0; i--) {
+            if (this.activeFires[i].ent === ent) {
+              ent.group.remove(this.activeFires[i].group);
+              this.activeFires.splice(i, 1);
+            }
+          }
+        } else {
+          // Leave un-restored structures cleanly in their ruined/shattered state!
+          if (s.wasShattered) {
+            ent.state = 'shattered';
+            ent.group.visible = false;
+          } else {
+            ent.state = 'dynamic';
+            ent.group.position.copy(s.startPos);
+            ent.group.rotation.copy(s.startRot);
+            ent.group.scale.setScalar(1);
+            ent.mats.forEach((m) => { if (m.emissive && !s.wasBurning && !s.wasFrozen) m.emissiveIntensity = 0; });
+          }
+        }
+      });
+
+      this.scrubSnapshots = [];
+      this._notifyDestructionCount();
+      this.cb.onTimeScrubUpdate?.({
+        active: false,
+        progress: snapAll ? 1 : finalP,
+        dir: 0,
+        restored: restoredNow,
+        total: 0,
+      });
+      return { finalP: snapAll ? 1 : finalP, restoredNow };
+    }
+
+    _clearScrubShards() {
+      this.scrubShards.forEach((sh) => {
+        this.scene.remove(sh.mesh);
+        sh.mat.dispose();
+      });
+      this.scrubShards = [];
+    }
+
+    // One-shot full rewind (still available via R hotkey / top "复原世界" button!)
     castTimeRewind(playerPos) {
+      if (this.timeScrubbing) {
+        this.timeScrubProgress = 1;
+        this.endTimeScrub(playerPos);
+        return;
+      }
       this.timeFrozen = false;
       this.antiGravity = false;
       this.rewinding = true;
@@ -1659,6 +2132,22 @@
         if (this.timeMandalaMat.opacity <= 0.01) this.timeMandala.visible = false;
       }
 
+      // Animate Exquisite 3D Doctor Strange Time Clockwork Dial while fist-scrubbing!
+      if (this.timeScrubbing && this.timeDial.group.visible) {
+        const d = this.timeDial;
+        const sc = d.group.scale.x + (1.0 - d.group.scale.x) * Math.min(1, cdt * 11);
+        d.group.scale.setScalar(sc);
+        // Outer gear & clock hands follow user's fist rotation 1:1 (clockwise = negative Z in right-handed camera space!)
+        d.outerRing.rotation.z += (-this.timeScrubAngle - d.outerRing.rotation.z) * Math.min(1, cdt * 16);
+        d.innerRing.rotation.z = -d.outerRing.rotation.z * 0.65 + elapsed * 0.45;
+        d.handLong.rotation.z = -this.timeScrubProgress * Math.PI * 4.0;
+        d.handShort.rotation.z = -this.timeScrubProgress * Math.PI * 1.0;
+        d.gemCore.rotation.y = elapsed * 2.8;
+        d.gemCore.rotation.x = Math.sin(elapsed * 2.0) * 0.35;
+        d.sparkCloud.rotation.z = -this.timeScrubAngle * 1.35 + elapsed * 0.8;
+        d.arcMat.uniforms.uTime.value = elapsed;
+      }
+
       // Smooth Weather Interpolation (exact PBRKit uniform names!)
       const w = this.targetWeather;
       const wk = 1 - Math.exp(-cdt * 2.2);
@@ -1695,7 +2184,7 @@
       this.emberField.material.opacity += (w.embers * 0.92 - this.emberField.material.opacity) * wk;
       this.pollenField.material.opacity += (w.pollen * 0.7 - this.pollenField.material.opacity) * wk;
 
-      if (this.timeFrozen) return;
+      if (this.timeFrozen || this.timeScrubbing) return;
 
       u.uTime.value = elapsed;
       this.auroraMat.uniforms.uTime.value = elapsed;

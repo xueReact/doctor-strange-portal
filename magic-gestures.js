@@ -155,6 +155,9 @@
       this.pendingRightSince = 0;
       this.lastRightCastAt = 0;
       this.rightFistHolding = false;
+      this.prevFistRoll = null;
+      this.fistAnchor = null;
+      this.prevFistOrbit = null;
     }
 
     async start() {
@@ -358,21 +361,68 @@
         statusParts.push(rightRes.label);
 
         if (rightRes.action === 'fist') {
+          const rollAngle = Math.atan2(rightLm[17].y - rightLm[5].y, rightLm[17].x - rightLm[5].x);
+          const fistCenter = { x: rightLm[9].x, y: rightLm[9].y };
+
           if (!this.rightFistHolding) {
             if (this.pendingRight !== 'fist') {
               this.pendingRight = 'fist';
               this.pendingRightSince = now;
-            } else if (now - this.pendingRightSince > 220 && now - this.lastRightCastAt > 750) {
+            } else if (now - this.pendingRightSince > 200 && now - this.lastRightCastAt > 650) {
               this.rightFistHolding = true;
               this.lastRightCastAt = now;
+              this.prevFistRoll = rollAngle;
+              this.fistAnchor = { x: fistCenter.x, y: fistCenter.y };
+              this.prevFistOrbit = null;
               this.cb.onRightFistStart?.(aimNdc);
             }
           } else {
+            // Measure BOTH wrist-twist rotation AND circular fist orbit!
+            // In mirrored screen coords (+X right, +Y down), positive angle delta = CLOCKWISE (顺时针)!
+            let deltaRad = 0;
+
+            if (this.prevFistRoll !== null) {
+              let dRoll = rollAngle - this.prevFistRoll;
+              while (dRoll > Math.PI) dRoll -= Math.PI * 2;
+              while (dRoll < -Math.PI) dRoll += Math.PI * 2;
+              if (Math.abs(dRoll) > 0.014 && Math.abs(dRoll) < 0.85) {
+                deltaRad += dRoll * 1.45;
+              }
+            }
+            this.prevFistRoll = rollAngle;
+
+            if (this.fistAnchor) {
+              const ox = fistCenter.x - this.fistAnchor.x;
+              const oy = fistCenter.y - this.fistAnchor.y;
+              const oDist = Math.hypot(ox, oy);
+              if (oDist > 0.032) {
+                const orbAng = Math.atan2(oy, ox);
+                if (this.prevFistOrbit !== null) {
+                  let dOrb = orbAng - this.prevFistOrbit;
+                  while (dOrb > Math.PI) dOrb -= Math.PI * 2;
+                  while (dOrb < -Math.PI) dOrb += Math.PI * 2;
+                  if (Math.abs(dOrb) > 0.012 && Math.abs(dOrb) < 0.75) {
+                    deltaRad += dOrb * 0.95;
+                  }
+                }
+                this.prevFistOrbit = orbAng;
+              }
+              // Slowly drift anchor toward fist center so user can recenter naturally
+              this.fistAnchor.x += (fistCenter.x - this.fistAnchor.x) * 0.04;
+              this.fistAnchor.y += (fistCenter.y - this.fistAnchor.y) * 0.04;
+            }
+
+            if (Math.abs(deltaRad) > 0.008) {
+              this.cb.onRightFistRotate?.(deltaRad);
+            }
             this.cb.onRightFistHold?.(aimNdc);
           }
         } else {
           if (this.rightFistHolding) {
             this.rightFistHolding = false;
+            this.prevFistRoll = null;
+            this.fistAnchor = null;
+            this.prevFistOrbit = null;
             this.cb.onRightFistRelease?.();
             this.lastRightCastAt = now;
           }

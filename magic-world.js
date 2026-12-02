@@ -37,6 +37,7 @@
           if (el) el.textContent = `💥 魔法影响 ${affected}/${total}`;
         },
         onImpactFrame: (cssColor, durMs) => this._triggerAnimeImpact(cssColor, durMs),
+        onTimeScrubUpdate: (info) => this._updateTimeScrubHUD(info),
       });
 
       // Use native ACESFilmicToneMapping + sRGBEncoding directly (crisp 3A contrast, ZERO Bloom white-wash!)
@@ -60,6 +61,12 @@
       this.leftSigilMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.32), this.leftSigilMat);
       this.leftSigilMesh.position.set(-0.46, -0.22, -0.82);
       this.camera.add(this.leftSigilMesh);
+
+      // Attach Exquisite 3-Layer 3D Doctor Strange Time Clockwork Dial right in front of the Right Fist!
+      if (this.world.timeDial?.group) {
+        this.world.timeDial.group.position.set(0.28, -0.05, -0.92);
+        this.camera.add(this.world.timeDial.group);
+      }
 
       // Right-Hand Glowing HDR Fingertip Beacon
       this.fingerBeacon = new THREE.Sprite(
@@ -254,10 +261,17 @@
           this.handsRig.triggerSkillPose('ok', 1.0);
           this.showBanner(frozen ? '⏳ 阿戈摩托之眼 · 时间静止' : '▶ 时间恢复流动', frozen ? 'TIME FROZEN' : 'TIME RESUMED', '#42ffaa');
         } else if (el.id === 'nature') {
-          this.world.castTimeRewind(this.playerPos);
-          document.getElementById('timefreeze-overlay')?.classList.remove('active');
-          this.handsRig.triggerSkillPose('ok', 1.2);
-          this.showBanner('🔄 时间倒流 · 万物复苏', 'TIME REWIND · FULL RESTORE', '#42ffaa');
+          // 🌪 Wind + Fist -> Toggle / Begin Interactive Doctor Strange Fist-Rotation Time Dial!
+          if (this.world.timeScrubbing) {
+            const res = this.world.endTimeScrub(this.playerPos);
+            document.getElementById('timefreeze-overlay')?.classList.remove('active');
+            this.showToast(`⏳ 时间轮盘已锁定 · 最终复原 ${Math.round((res?.finalP || 0) * 100)}%（已重构 ${res?.restoredNow || 0} 处建筑）`);
+          } else {
+            this.world.beginTimeScrub(this.playerPos);
+            document.getElementById('timefreeze-overlay')?.classList.add('active');
+            this.handsRig.triggerFistClose();
+            this.showBanner('⏳ 阿戈摩托时光轮盘', '顺时针转拳复原更多 · 逆时针退回废墟 · 松拳锁定', '#42ffaa');
+          }
         } else {
           // Elemental Telekinesis Grab! (Or if already holding via F key, release & hurl!)
           if (this.world.grabbedEntity) {
@@ -304,12 +318,21 @@
         onRightFistStart: (ndc) => {
           this.triggerRightAction('fist', ndc);
         },
+        onRightFistRotate: (deltaRad) => {
+          if (this.world.timeScrubbing) {
+            this.world.scrubTimeByDelta(deltaRad);
+          }
+        },
         onRightFistHold: (ndc) => {
           this.rightAimNdc.x = THREE.MathUtils.clamp(ndc.x, -0.85, 0.85);
           this.rightAimNdc.y = THREE.MathUtils.clamp(ndc.y, -0.75, 0.75);
         },
         onRightFistRelease: () => {
-          if (this.world.grabbedEntity) {
+          if (this.world.timeScrubbing) {
+            const res = this.world.endTimeScrub(this.playerPos);
+            document.getElementById('timefreeze-overlay')?.classList.remove('active');
+            this.showToast(`⏳ 时光锁定 · 复原进度 ${Math.round((res?.finalP || 0) * 100)}%（重构 ${res?.restoredNow || 0} 处）`);
+          } else if (this.world.grabbedEntity) {
             const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
             this.world.releaseTelekinesis(fwd);
           }
@@ -334,6 +357,43 @@
     _updateWeatherUI(w) {
       const chip = document.getElementById('weather-chip');
       if (chip) chip.textContent = `${w.icon} ${w.name}（点此 / T 切换）`;
+    }
+
+    _updateTimeScrubHUD(info) {
+      const hud = document.getElementById('time-scrub-hud');
+      if (!hud) return;
+      hud.classList.toggle('active', Boolean(info.active));
+      if (!info.active) return;
+
+      const pct = Math.round((info.progress || 0) * 100);
+      const pctEl = document.getElementById('ts-pct');
+      const dirEl = document.getElementById('ts-dir');
+      const cntEl = document.getElementById('ts-count');
+      const arcEl = document.getElementById('ts-arc');
+      if (pctEl) pctEl.textContent = `${pct}%`;
+      if (dirEl) {
+        if (info.dir > 0) {
+          dirEl.textContent = '↻ 顺时针 · 复原越来越多';
+          dirEl.className = 'ts-dir cw';
+        } else if (info.dir < 0) {
+          dirEl.textContent = '↺ 逆时针 · 复原越来越少';
+          dirEl.className = 'ts-dir ccw';
+        } else {
+          dirEl.textContent = '⏸ 时空悬停 · 转动拳头/滚轮调节';
+          dirEl.className = 'ts-dir';
+        }
+      }
+      if (cntEl) {
+        cntEl.textContent =
+          info.total > 0
+            ? `已重构 ${info.restored} / ${info.total} 处被毁建筑与树木`
+            : '城镇完好无损（先破坏建筑再转拳复原效果更震撼！）';
+      }
+      if (arcEl) {
+        const circ = 2 * Math.PI * 26;
+        arcEl.style.strokeDasharray = `${circ}`;
+        arcEl.style.strokeDashoffset = `${circ * (1 - (info.progress || 0))}`;
+      }
     }
 
     // Authentic Anime Sakuga Impact Frame + Radial Speedlines Flash!
@@ -388,6 +448,17 @@
 
       this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
+      // Mouse Wheel Scrubbing when Wind Time-Dial is active (Scroll Up = Clockwise ↻, Scroll Down = Counter-Clockwise ↺!)
+      this.canvas.addEventListener(
+        'wheel',
+        (e) => {
+          if (!this.world.timeScrubbing) return;
+          e.preventDefault();
+          this.world.scrubTimeByDelta(-Math.sign(e.deltaY) * 0.42);
+        },
+        { passive: false }
+      );
+
       this.canvas.addEventListener('pointerdown', (e) => {
         this.audio.init();
         this.lastMouse = { x: e.clientX, y: e.clientY };
@@ -412,6 +483,10 @@
         this.lastMouse = { x: e.clientX, y: e.clientY };
         this.mouseNorm.x = e.clientX / window.innerWidth;
         this.mouseNorm.y = e.clientY / window.innerHeight;
+        if (this.world.timeScrubbing && !this.isMouseLooking && Math.abs(dx) > 0) {
+          // Horizontal mouse sweep also smoothly rotates the 3D Time Dial (right = clockwise ↻, left = counter-clockwise ↺!)
+          this.world.scrubTimeByDelta(dx * 0.015);
+        }
         if (this.isMouseLooking) {
           this.yaw -= dx * 0.0045;
           this.pitch = THREE.MathUtils.clamp(this.pitch - dy * 0.0038, -0.85, 0.85);
@@ -421,6 +496,7 @@
       window.addEventListener('pointerup', () => { this.isMouseLooking = false; });
 
       window.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
         const c = e.code;
         this.keys[c] = true;
         if (c === 'Digit1') this._selectElement('fire', false);
@@ -430,6 +506,10 @@
         else if (c === 'Digit5') this._selectElement('nature', false);
         else if (c === 'KeyE') this.triggerRightAction('palm', { x: 0, y: 0 });
         else if (c === 'KeyF') this.triggerRightAction('fist', { x: 0, y: 0 });
+        else if (c === 'Escape' && this.world.timeScrubbing) {
+          this.world.endTimeScrub(this.playerPos);
+          document.getElementById('timefreeze-overlay')?.classList.remove('active');
+        }
         else if (c === 'KeyT') this.world.cycleWeather(1);
         else if (c === 'KeyR') {
           this.world.castTimeRewind(this.playerPos);
