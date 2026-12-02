@@ -3,8 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>神明指尖 · 魔法秘境 3A 动漫开放世界</title>
-  <link rel="stylesheet" href="magic-world.css?v=20261202m" />
+  <title>神明指尖 · 魔法秘境</title>
+  <link rel="stylesheet" href="magic-world.css?v=20261202n" />
+  <script defer src="assets/three.min.js"></script>
+  <script defer src="assets/GLTFLoader.js"></script>
+  <script defer src="assets/DRACOLoader.js"></script>
+  <script defer src="assets/RGBELoader.js"></script>
+  <script defer src="pbr-kit.js?v=20261202n"></script>
+  <script defer src="hands3d.js?v=20261202n"></script>
+  <script defer src="magic-audio.js?v=20261202n"></script>
+  <script defer src="magic-vfx.js?v=20261202n"></script>
+  <script defer src="magic-gestures.js?v=20261202n"></script>
+  <script defer src="magic-world.js?v=20261202n"></script>
 </head>
 <body>
   <canvas id="magic-canvas"></canvas>
@@ -13,34 +23,13 @@
   <div id="timefreeze-overlay"></div>
   <div id="reticle"></div>
 
-  <!-- Top-Left 3A World & Weather Status -->
-  <div id="top-hud">
-    <div class="hud-pill">
-      <div class="world-title">✨ 神明指尖 · 魔法秘境 <span style="font-size:11px;color:#78f4ff;">HDR BLOOM</span></div>
-      <div class="world-meta">
-        <span class="badge-chip weather" id="weather-chip" title="点击或按 T 切换 5 大 3A 天象">☀️ 晴空破晓（点此 / T 切换）</span>
-        <span class="badge-chip" id="world-count">🏰 加载城镇中...</span>
-        <span class="badge-chip" id="destruct-count">💥 魔法影响 0</span>
-      </div>
-    </div>
-    <div class="top-actions">
-      <a class="mini-btn" href="./index.html">← 返回任意门主世界</a>
-      <button class="mini-btn" id="btn-cam-toggle" title="开启 / 关闭双手魔法追踪 (快捷键 V)">📷 双手魔法追踪 (V)</button>
-      <button class="mini-btn" id="btn-rewind-top" title="时间倒流 · 一键复原全部被毁房屋与森林 (快捷键 R)">🔄 复原世界 (R)</button>
-    </div>
-  </div>
-
-  <!-- Left Side: Left-Hand 5-Finger Element Wheel HUD (Always shows active selected power!) -->
   <div id="left-hand-wheel"></div>
 
-  <!-- Dramatic Anime Spell Callout -->
   <div id="spell-banner">
     <div class="sb-title" id="sb-title"></div>
-    <div class="sb-sub" id="sb-sub"></div>
   </div>
   <div id="toast-msg"></div>
 
-  <!-- Exquisite Doctor Strange Fist-Rotation Time-Scrubbing Dial HUD -->
   <div id="time-scrub-hud">
     <div class="ts-ring-wrap">
       <svg viewBox="0 0 64 64">
@@ -56,98 +45,44 @@
       <div id="ts-pct">0%</div>
     </div>
     <div class="ts-info">
-      <div class="ts-title">⏳ 阿戈摩托时光轮盘 · 拳转倒流</div>
-      <div class="ts-dir" id="ts-dir">⏸ 时空悬停 · 顺时针转拳复原 / 逆时针退回</div>
-      <div class="ts-count" id="ts-count">松拳（或再按 F）即可锁定当前复原进度</div>
+      <div class="ts-dir" id="ts-dir">↻ 顺时针复原 · ↺ 逆时针退回</div>
+      <div class="ts-count" id="ts-count">0 / 0</div>
     </div>
   </div>
 
-  <!-- Bottom Center: Right-Hand 3-Gesture Release Bar (Live-updates with Left-Hand Element!) -->
-  <div id="right-action-dock"></div>
+  <div id="bottom-bar">
+    <div id="right-action-dock"></div>
+    <div class="dock-sep"></div>
+    <div class="dock-tools">
+      <button class="tool-ico" id="btn-cam-toggle" title="摄像头手势 (V)">📷</button>
+      <button class="tool-ico" id="weather-chip" title="切换天象 (T)">🌅</button>
+      <button class="tool-ico" id="btn-rewind-top" title="一键复原 (R)">🔄</button>
+      <a class="tool-ico" href="./index.html" title="返回任意门主世界">↩</a>
+    </div>
+  </div>
 
-  <!-- Bottom-Right Dual-Hand Webcam PiP -->
   <div id="webcam-panel" class="cam-off">
     <div class="cam-head">
       <span><i class="cam-dot" id="cam-dot"></i><span id="cam-title">摄像头</span></span>
-      <span style="font-size:10px;opacity:0.7;">按 V 开关</span>
+      <span class="cam-hint">V</span>
     </div>
     <div class="cam-stage">
       <video id="webcam-video" playsinline muted></video>
       <canvas id="hand-overlay"></canvas>
-      <div id="gesture-tag">等待双手入镜...</div>
+      <div id="gesture-tag">等待双手入镜</div>
     </div>
   </div>
 
-  <!-- Welcome Modal -->
   <div id="start-overlay">
     <div class="intro-card">
       <div class="intro-rune">⚡</div>
-      <h1>神明指尖 · 魔法秘境</h1>
-      <p class="intro-sub">
-        3A 真实 HDRI 光影 + UnrealBloom 顶级动漫泛光渲染 · <b>左手五指选神权，右手三手势放 15 招毁天灭地大招！</b>
-      </p>
-      <div class="dual-hand-box">
-        <div class="dh-col">
-          <h3>🖐 左手平掌 · 五指选五大神权</h3>
-          • <b>弯曲大拇指</b> → 🔥 炎帝（炎龙斩 / 陨石雨）<br/>
-          • <b>拇指+食指捏合</b> → ⚡ 雷神（麒麟落雷 / 万雷天牢）<br/>
-          • <b>拇指+中指捏合</b> → ❄️ 冰皇（钻石星辰 / 暴雪冰城）<br/>
-          • <b>拇指+无名指捏合</b> → 🌌 星界（虚式黑洞 / 反重力 / 时停）<br/>
-          • <b>拇指+小指捏合</b> → 🌪 天象（风神龙卷 / 变天 / 复原）
-        </div>
-        <div class="dh-col">
-          <h3>🤚 右手简单三手势 · 动漫级爆发</h3>
-          • <b>👆 单指指物</b>（或左键）→ 释放指尖神技<br/>
-          • <b>🖐 张掌前推</b>（或按 E）→ 展开天地领域 / 改变天象<br/>
-          • <b>✊ 握拳抓握</b>（或按 F）→ 念力举屋砸城 / 时停 / 复原<br/>
-          <span style="color:#9cf4ff;">✦ 选中元素时，左手掌心与左侧五指轮盘实时点亮提示！</span>
-        </div>
-      </div>
+      <h1>神明指尖</h1>
+      <p class="intro-sub">左手五指切神权 · 右手单指 / 张掌 / 握拳释法</p>
       <div class="intro-btns">
-        <button class="arcane-btn primary" id="btn-start-cam">📷 开启双手体感施法</button>
-        <button class="arcane-btn" id="btn-start-mouse">🖱 鼠标键盘直接进入</button>
+        <button class="arcane-btn primary" id="btn-start-cam">📷 手势进入</button>
+        <button class="arcane-btn" id="btn-start-mouse">🖱 键鼠进入</button>
       </div>
-      <div class="intro-foot">数字键 1~5 切换五指元素 · 左键 / E / F 释放三招 · T 键换天气 · R 键复原 · WASD 移动 · Space/Shift 升空飞行</div>
     </div>
   </div>
-
-  <script>
-    (function () {
-      const VER = '?v=20261202m';
-      const SCRIPTS = [
-        'assets/three.min.js',
-        'assets/GLTFLoader.js',
-        'assets/DRACOLoader.js',
-        'assets/RGBELoader.js',
-        'assets/post/CopyShader.js',
-        'assets/post/LuminosityHighPassShader.js',
-        'assets/post/EffectComposer.js',
-        'assets/post/RenderPass.js',
-        'assets/post/ShaderPass.js',
-        'assets/post/UnrealBloomPass.js',
-        'pbr-kit.js' + VER,
-        'hands3d.js' + VER,
-        'magic-audio.js' + VER,
-        'magic-vfx.js' + VER,
-        'magic-gestures.js' + VER,
-        'magic-world.js' + VER,
-      ];
-      function loadScript(src) {
-        return new Promise((resolve, reject) => {
-          const s = document.createElement('script');
-          s.src = src;
-          s.crossOrigin = 'anonymous';
-          s.onload = () => resolve(src);
-          s.onerror = () => reject(new Error(src));
-          document.body.appendChild(s);
-        });
-      }
-      (async function () {
-        for (const f of SCRIPTS) {
-          await loadScript(f);
-        }
-      })();
-    })();
-  </script>
 </body>
 </html>

@@ -377,7 +377,7 @@
       this._buildMagicFxHelpers();
       this._buildDebrisPool();
       this._loadAllOpenSourceWorldModels();
-      this._applyWeatherHDRI(WEATHERS[0].hdr);
+      setTimeout(() => this._applyWeatherHDRI(WEATHERS[0].hdr), 2200);
     }
 
     _applyWeatherHDRI(hdrPath) {
@@ -875,51 +875,26 @@
       const loader = window.PBRKit.getGLTFLoader();
       if (!loader) return;
 
-      // Floating Golden Guardian Dragon hovering high above the Sanctuary Halo!
-      setTimeout(() => {
-        loader.load(
-          'assets/models/DragonSculpt.glb',
-          (gltf) => {
-            const drg = gltf.scene;
-            const jadeGoldMat = new THREE.MeshStandardMaterial({
-              color: 0xffd268,
-              emissive: new THREE.Color(0x9a4808),
-              emissiveIntensity: 0.65,
-              roughness: 0.22,
-              metalness: 0.82,
-              envMapIntensity: 1.6,
-            });
-            drg.traverse((o) => {
-              if (o.isMesh) { o.material = jadeGoldMat; o.frustumCulled = false; }
-            });
-            drg.scale.setScalar(3.4);
-            drg.position.set(0, 20.5, -32);
-            this.scene.add(drg);
-            this.skyDragon = drg;
-          },
-          undefined,
-          () => {}
-        );
-      }, 900);
-
       const catalog = [
-        { key: 'bell_tower', file: 'assets/world/Bell_Tower.glb', h: 14.5, label: '古老钟楼', mass: 10, hp: 2, color: 0xb8a894 },
-        { key: 'inn',        file: 'assets/world/Inn.glb',        h: 8.6,  label: '奇幻酒馆', mass: 8,  hp: 2, color: 0xb87e52 },
-        { key: 'blacksmith', file: 'assets/world/Blacksmith.glb', h: 7.4,  label: '铁匠工坊', mass: 8,  hp: 2, color: 0x8e7c6c },
-        { key: 'mill',       file: 'assets/world/Mill.glb',       h: 11.8, label: '风车磨坊', mass: 9,  hp: 2, color: 0xc29e6e },
-        { key: 'house1',     file: 'assets/world/House_1.glb',    h: 6.6,  label: '尖顶木屋', mass: 6,  hp: 1, color: 0xc28a58 },
-        { key: 'house2',     file: 'assets/world/House_2.glb',    h: 7.2,  label: '石砌农舍', mass: 6,  hp: 1, color: 0xb69c7e },
-        { key: 'house3',     file: 'assets/world/House_3.glb',    h: 6.4,  label: '尖檐小屋', mass: 6,  hp: 1, color: 0xb8764c },
-        { key: 'gazebo',     file: 'assets/world/Gazebo.glb',     h: 5.5,  label: '秘法凉亭', mass: 5,  hp: 1, color: 0xd6c4a4 },
-        { key: 'market',     file: 'assets/world/MarketStand_1.glb', h: 3.4, label: '集市摊位', mass: 2.5, hp: 1, color: 0xc95a42 },
-        { key: 'cart',       file: 'assets/world/Cart.glb',       h: 1.9,  label: '商队马车', mass: 2.0, hp: 1, color: 0x9b6b3e },
-        { key: 'barrel',     file: 'assets/world/Barrel.glb',     h: 1.25, label: '橡木酒桶', mass: 1.0, hp: 1, color: 0x8c5b32 },
-        { key: 'crate',      file: 'assets/world/Crate.glb',      h: 1.15, label: '物资木箱', mass: 1.0, hp: 1, color: 0xa67c46 },
-        { key: 'bonfire',    file: 'assets/world/Bonfire_Lit.glb',h: 1.4,  label: '魔力篝火', mass: 1.5, hp: 1, color: 0xff7b28 },
-        { key: 'rock',       file: 'assets/world/Rock_1.glb',     h: 2.2,  label: '山谷巨石', mass: 3.2, hp: 1, color: 0x7b7e84 },
-        { key: 'tree_green', file: 'assets/world/BirchTree_1.glb',h: 9.2,  label: '翡翠白桦树', mass: 3.0, hp: 1, color: 0x4f8a42 },
-        { key: 'tree_gold',  file: 'assets/world/BirchTree_Autumn_1.glb', h: 9.8, label: '金秋古树', mass: 3.0, hp: 1, color: 0xd98a2b },
-        { key: 'bush',       file: 'assets/world/BushBerries_1.glb', h: 1.45, label: '浆果灌木', mass: 0.9, hp: 1, color: 0x427a38 },
+        // Wave 1 (priority: core town square + trees -> loads fast in ~1.8 MB!)
+        { key: 'bell_tower', file: 'assets/world/Bell_Tower.glb', h: 14.5, label: '古老钟楼', mass: 10, hp: 2, color: 0xb8a894, wave: 1 },
+        { key: 'house1',     file: 'assets/world/House_1.glb',    h: 6.6,  label: '尖顶木屋', mass: 6,  hp: 1, color: 0xc28a58, wave: 1 },
+        { key: 'gazebo',     file: 'assets/world/Gazebo.glb',     h: 5.5,  label: '秘法凉亭', mass: 5,  hp: 1, color: 0xd6c4a4, wave: 1 },
+        { key: 'market',     file: 'assets/world/MarketStand_1.glb', h: 3.4, label: '集市摊位', mass: 2.5, hp: 1, color: 0xc95a42, wave: 1 },
+        { key: 'cart',       file: 'assets/world/Cart.glb',       h: 1.9,  label: '商队马车', mass: 2.0, hp: 1, color: 0x9b6b3e, wave: 1 },
+        { key: 'barrel',     file: 'assets/world/Barrel.glb',     h: 1.25, label: '橡木酒桶', mass: 1.0, hp: 1, color: 0x8c5b32, wave: 1 },
+        { key: 'crate',      file: 'assets/world/Crate.glb',      h: 1.15, label: '物资木箱', mass: 1.0, hp: 1, color: 0xa67c46, wave: 1 },
+        { key: 'bonfire',    file: 'assets/world/Bonfire_Lit.glb',h: 1.4,  label: '魔力篝火', mass: 1.5, hp: 1, color: 0xff7b28, wave: 1 },
+        { key: 'rock',       file: 'assets/world/Rock_1.glb',     h: 2.2,  label: '山谷巨石', mass: 3.2, hp: 1, color: 0x7b7e84, wave: 1 },
+        { key: 'tree_green', file: 'assets/world/BirchTree_1.glb',h: 9.2,  label: '翡翠白桦树', mass: 3.0, hp: 1, color: 0x4f8a42, wave: 1 },
+        { key: 'tree_gold',  file: 'assets/world/BirchTree_Autumn_1.glb', h: 9.8, label: '金秋古树', mass: 3.0, hp: 1, color: 0xd98a2b, wave: 1 },
+        { key: 'bush',       file: 'assets/world/BushBerries_1.glb', h: 1.45, label: '浆果灌木', mass: 0.9, hp: 1, color: 0x427a38, wave: 1 },
+        // Wave 2 (background streaming +1.1s later so player enters instantaneously!)
+        { key: 'inn',        file: 'assets/world/Inn.glb',        h: 8.6,  label: '奇幻酒馆', mass: 8,  hp: 2, color: 0xb87e52, wave: 2 },
+        { key: 'blacksmith', file: 'assets/world/Blacksmith.glb', h: 7.4,  label: '铁匠工坊', mass: 8,  hp: 2, color: 0x8e7c6c, wave: 2 },
+        { key: 'mill',       file: 'assets/world/Mill.glb',       h: 11.8, label: '风车磨坊', mass: 9,  hp: 2, color: 0xc29e6e, wave: 2 },
+        { key: 'house2',     file: 'assets/world/House_2.glb',    h: 7.2,  label: '石砌农舍', mass: 6,  hp: 1, color: 0xb69c7e, wave: 2 },
+        { key: 'house3',     file: 'assets/world/House_3.glb',    h: 6.4,  label: '尖檐小屋', mass: 6,  hp: 1, color: 0xb8764c, wave: 2 },
       ];
 
       const placements = [
@@ -987,7 +962,7 @@
       placements.forEach((p) => { (byKey[p.key] = byKey[p.key] || []).push(p); });
 
       let loadedTemplates = 0;
-      catalog.forEach((spec) => {
+      const loadSpec = (spec) => {
         const list = byKey[spec.key];
         if (!list) return;
         loader.load(
@@ -1071,9 +1046,14 @@
           undefined,
           () => { loadedTemplates++; }
         );
-      });
+      };
 
-      this._loadAnimatedWildlife(loader);
+      // Wave 1: Core town square loads immediately (~1.8 MB) for fast first paint
+      catalog.filter((s) => s.wave === 1).forEach(loadSpec);
+      // Wave 2: Perimeter structures stream in quietly in the background
+      setTimeout(() => catalog.filter((s) => s.wave === 2).forEach(loadSpec), 1100);
+      // Wave 3: Animated wildlife streams in after scene stabilizes
+      setTimeout(() => this._loadAnimatedWildlife(loader), 1800);
     }
 
     _loadAnimatedWildlife(loader) {
