@@ -363,31 +363,58 @@
       if (!loader) return;
       const skinTex = createRedKingSkinTexture();
       loader.load(
-        'assets/models/MechBoss.glb',
+        'assets/models/Trex.glb',
         (gltf) => {
           const bossModel = gltf.scene;
-          bossModel.scale.setScalar(2.35); // Towering ~9.5m tall Kaiju-Titan Boss!
+          bossModel.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(bossModel);
+          const size = new THREE.Vector3();
+          const center = new THREE.Vector3();
+          box.getSize(size);
+          box.getCenter(center);
+
+          // Scale studio T-Rex Kaiju to towering ~9.4m height, seated cleanly on y = 0 facing +Z toward player!
+          const scale = size.y > 0.01 ? 9.4 / size.y : 2.1;
+          bossModel.scale.setScalar(scale);
+          bossModel.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+
           bossModel.traverse((obj) => {
             if (obj.isMesh && obj.material) {
               obj.frustumCulled = false;
-              const mat = obj.material.clone();
-              // Re-skin into authentic Red King sandy-gold armored hide + blazing crimson eyes/core!
-              if (mat.color) {
-                const lum = mat.color.r * 0.3 + mat.color.g * 0.59 + mat.color.b * 0.11;
-                if (lum > 0.35) {
-                  mat.color.setHex(0xe5c578);
+              const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+              const nextMats = mats.map((m) => {
+                const mat = m.clone();
+                const nm = (mat.name || '').toLowerCase();
+                // Reskin Quaternius T-Rex into iconic Red King (雷德王) golden-ochre armored kaiju hide!
+                if (nm.includes('lightyellow')) {
+                  mat.color.setHex(0xf4d06b);
                   mat.map = skinTex;
-                  mat.roughness = 0.52;
-                  mat.metalness = 0.28;
-                } else {
-                  mat.color.setHex(0x402116);
-                  mat.roughness = 0.42;
-                  mat.metalness = 0.55;
+                  mat.roughness = 0.56;
+                  mat.metalness = 0.16;
+                } else if (nm.includes('lightgreen')) {
+                  mat.color.setHex(0xdca03a);
+                  mat.map = skinTex;
+                  mat.roughness = 0.58;
+                  mat.metalness = 0.18;
+                } else if (nm.includes('green')) {
+                  mat.color.setHex(0x9b5a1e);
+                  mat.roughness = 0.62;
+                  mat.metalness = 0.14;
+                } else if (nm.includes('red')) {
+                  mat.color.setHex(0xff3818);
+                  mat.emissive = new THREE.Color(0xd82008);
+                  mat.emissiveIntensity = 0.85;
+                  mat.roughness = 0.35;
+                } else if (nm.includes('black')) {
+                  mat.color.setHex(0x181316);
+                  mat.roughness = 0.25;
+                  mat.metalness = 0.25;
                 }
-              }
-              mat.envMapIntensity = 1.4;
-              obj.material = mat;
-              this.glbHitMats.push(mat);
+                if (mat.envMapIntensity !== undefined) mat.envMapIntensity = 1.3;
+                this.glbHitMats.push(mat);
+                return mat;
+              });
+              obj.material = Array.isArray(obj.material) ? nextMats : nextMats[0];
             }
           });
 
@@ -400,7 +427,14 @@
           (gltf.animations || []).forEach((clip) => {
             const act = this.glbMixer.clipAction(clip);
             this.glbActions[clip.name] = act;
+            const shortName = clip.name.includes('|') ? clip.name.split('|').pop() : clip.name;
+            this.glbActions[shortName] = act;
           });
+          // Map standard Boss animation aliases cleanly to TRex clips
+          if (this.glbActions['TRex_Idle']) this.glbActions['Idle'] = this.glbActions['TRex_Idle'];
+          if (this.glbActions['TRex_Jump']) this.glbActions['Jump'] = this.glbActions['TRex_Jump'];
+          if (this.glbActions['TRex_Attack']) this.glbActions['Punch'] = this.glbActions['TRex_Attack'];
+          if (this.glbActions['TRex_Death']) this.glbActions['Death'] = this.glbActions['TRex_Death'];
           this._playBossAnim('Idle', true);
         },
         undefined,

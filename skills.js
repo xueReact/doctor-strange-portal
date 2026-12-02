@@ -1409,11 +1409,46 @@
       this.elbowGroup = new THREE.Group();
       this.elbowGroup.visible = false;
 
-      // 1) Sculpted 3D Milk-Frog (奶蛙) standing prominently in the center of the cyclone + subtle speed ghost aura!
+      // 1) Studio-Sculpted 3D Frog.glb (Milk-Frog Butter-Yellow palette) spinning prominently in the cyclone!
       this.elbowAvatar = new THREE.Group();
       this.milkFrog = createMilkFrog3D();
       this.milkFrog.scale.setScalar(1.08);
       this.elbowAvatar.add(this.milkFrog);
+
+      const gltfLoader = window.PBRKit?.getGLTFLoader?.() || (THREE.GLTFLoader ? new THREE.GLTFLoader() : null);
+      if (gltfLoader) {
+        gltfLoader.load(
+          'assets/models/Frog.glb',
+          (gltf) => {
+            const studioFrog = gltf.scene;
+            if (window.applyMilkFrogPalette) {
+              window.applyMilkFrogPalette(studioFrog);
+            } else {
+              studioFrog.traverse((o) => {
+                if (o.isMesh && o.material) {
+                  const m = o.material.clone();
+                  if ((m.name || '').toLowerCase().includes('green')) m.color.setHex(0xf8cb3e);
+                  if ((m.name || '').toLowerCase().includes('yellow')) m.color.setHex(0xfaecd0);
+                  o.material = m;
+                }
+              });
+            }
+            studioFrog.updateMatrixWorld(true);
+            const box = new THREE.Box3().setFromObject(studioFrog);
+            const size = new THREE.Vector3();
+            const center = new THREE.Vector3();
+            box.getSize(size);
+            box.getCenter(center);
+            const sc = size.y > 0.001 ? 1.48 / size.y : 0.88;
+            studioFrog.scale.setScalar(sc);
+            studioFrog.position.set(-center.x * sc, -box.min.y * sc + 0.05, -center.z * sc);
+            this.milkFrog.visible = false;
+            this.elbowAvatar.add(studioFrog);
+          },
+          undefined,
+          () => {}
+        );
+      }
 
       // Dedicated bright warm studio key light pinned inside elbowGroup so the 3D Milk-Frog looks lush & sculpted!
       this.frogKeyLight = new THREE.PointLight(0xfff6e0, 0, 9.0);
