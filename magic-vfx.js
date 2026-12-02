@@ -1786,7 +1786,7 @@
       this.timeDial.group.scale.setScalar(0.08);
       this.timeDial.arcMat.uniforms.uProgress.value = 0;
       this.audio?.playTimeDialOpen?.();
-      this._spawnShockwave(playerPos, 0x3effa6, 22, 0.7);
+      this._spawnShockwave(new THREE.Vector3(playerPos.x, 0.05, playerPos.z), 0x3effa6, 22, 0.75);
       this.cb.onTimeScrubUpdate?.({
         active: true,
         progress: 0,
@@ -2183,6 +2183,18 @@
       this.snowField.material.opacity += (w.snow * 0.86 - this.snowField.material.opacity) * wk;
       this.emberField.material.opacity += (w.embers * 0.92 - this.emberField.material.opacity) * wk;
       this.pollenField.material.opacity += (w.pollen * 0.7 - this.pollenField.material.opacity) * wk;
+
+      // Always keep ground shockwaves expanding smoothly (even during Time Dial scrubbing!)
+      if (this.timeScrubbing) {
+        for (let i = this.activeShockwaves.length - 1; i >= 0; i--) {
+          const sw = this.activeShockwaves[i];
+          sw.life += cdt;
+          const p = Math.min(1, sw.life / sw.maxLife);
+          sw.mesh.scale.setScalar(1 + p * sw.maxRadius);
+          sw.mat.opacity = (1 - p) * (1 - p) * 0.72;
+          if (p >= 1) { this.scene.remove(sw.mesh); sw.mesh.geometry.dispose(); sw.mat.dispose(); this.activeShockwaves.splice(i, 1); }
+        }
+      }
 
       if (this.timeFrozen || this.timeScrubbing) return;
 
