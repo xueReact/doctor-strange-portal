@@ -80,17 +80,32 @@
 
   const WEATHERS = [
     {
+      id: 'teyvat',
+      name: '风起苍穹',
+      icon: '☀️',
+      sub: 'TEYVAT HIGHLANDS · 提瓦特晴空',
+      hdr: 'assets/env/blouberg_sunrise_2_1k.hdr',
+      zenith: 0x1654b0, horizon: 0x9cdaf5, ground: 0x3b6e3a,
+      sunColor: 0xfff3d0, cloudColor: 0xfffbf0, cloudOpacity: 0.36, starsOpacity: 0.0,
+      fogColor: 0x9ed4f0, fogDensity: 0.0040,
+      hemiSky: 0x8fd0ff, hemiGround: 0x2c4b2c, hemiInt: 0.88,
+      dirColor: 0xfff1d4, dirInt: 1.55,
+      grassBase: 0x1f5c34, grassMid: 0x4ea83a, grassTip: 0xbce654,
+      aurora: 0.0, rain: 0.0, snow: 0.0, embers: 0.0, pollen: 0.9,
+    },
+    {
       id: 'dawn',
       name: '暮光圣域',
       icon: '🌅',
-      sub: 'GOLDEN TWILIGHT · 3A 暮色圣谷',
-      hdr: 'assets/env/blouberg_sunrise_2_1k.hdr',
-      zenith: 0x101c3d, horizon: 0xc96438, ground: 0x221c18,
-      sunColor: 0xffc878, cloudColor: 0xd48e66, cloudOpacity: 0.34, starsOpacity: 0.16,
-      fogColor: 0x3a3244, fogDensity: 0.0046,
-      hemiSky: 0xd8a888, hemiGround: 0x1e2820, hemiInt: 0.56,
-      dirColor: 0xffc88c, dirInt: 1.25,
-      aurora: 0.0, rain: 0.0, snow: 0.0, embers: 0.0, pollen: 0.85,
+      sub: 'GOLDEN TWILIGHT · 暮色圣谷',
+      hdr: 'assets/env/venice_sunset_1k.hdr',
+      zenith: 0x14224a, horizon: 0xd97442, ground: 0x26201c,
+      sunColor: 0xffc878, cloudColor: 0xf4a67c, cloudOpacity: 0.38, starsOpacity: 0.14,
+      fogColor: 0x5c4452, fogDensity: 0.0044,
+      hemiSky: 0xe6a888, hemiGround: 0x222a20, hemiInt: 0.68,
+      dirColor: 0xffc482, dirInt: 1.38,
+      grassBase: 0x244226, grassMid: 0x567a2e, grassTip: 0xe0b248,
+      aurora: 0.0, rain: 0.0, snow: 0.0, embers: 0.0, pollen: 0.8,
     },
     {
       id: 'storm',
@@ -98,11 +113,12 @@
       icon: '⛈',
       sub: 'THOR STORM · 乌云裂空',
       hdr: 'assets/env/pedestrian_overpass_1k.hdr',
-      zenith: 0x070c1a, horizon: 0x1f3048, ground: 0x0c1118,
-      sunColor: 0x74b8ff, cloudColor: 0x1e2c40, cloudOpacity: 0.78, starsOpacity: 0.02,
-      fogColor: 0x162232, fogDensity: 0.0078,
-      hemiSky: 0x5c7ca4, hemiGround: 0x141b24, hemiInt: 0.58,
+      zenith: 0x070c1a, horizon: 0x233852, ground: 0x0e141c,
+      sunColor: 0x74b8ff, cloudColor: 0x2a3c54, cloudOpacity: 0.72, starsOpacity: 0.02,
+      fogColor: 0x1c2b3d, fogDensity: 0.0068,
+      hemiSky: 0x6286b0, hemiGround: 0x162228, hemiInt: 0.62,
       dirColor: 0x90beff, dirInt: 1.15,
+      grassBase: 0x122c24, grassMid: 0x245642, grassTip: 0x528e72,
       aurora: 0.0, rain: 1.0, snow: 0.0, embers: 0.0, pollen: 0.0,
     },
     {
@@ -111,25 +127,13 @@
       icon: '❄️',
       sub: 'FROZEN BLIZZARD · 极寒霜界',
       hdr: 'assets/env/moonless_golf_1k.hdr',
-      zenith: 0x091b36, horizon: 0x78c8ea, ground: 0x223b54,
-      sunColor: 0xd4f4ff, cloudColor: 0xbce6ff, cloudOpacity: 0.56, starsOpacity: 0.28,
-      fogColor: 0x70aecf, fogDensity: 0.0076,
-      hemiSky: 0xb4ebff, hemiGround: 0x2e4c64, hemiInt: 0.88,
-      dirColor: 0xd4f6ff, dirInt: 1.65,
+      zenith: 0x0d2444, horizon: 0x86d0ee, ground: 0x284660,
+      sunColor: 0xdcf6ff, cloudColor: 0xd0ecff, cloudOpacity: 0.56, starsOpacity: 0.24,
+      fogColor: 0x7cb8d8, fogDensity: 0.0068,
+      hemiSky: 0xbceeff, hemiGround: 0x3a5a74, hemiInt: 0.92,
+      dirColor: 0xdcf6ff, dirInt: 1.55,
+      grassBase: 0x3b6878, grassMid: 0x78b2c4, grassTip: 0xe6f8ff,
       aurora: 0.65, rain: 0.0, snow: 1.0, embers: 0.0, pollen: 0.0,
-    },
-    {
-      id: 'bloodmoon',
-      name: '赤月陨星',
-      icon: '☄️',
-      sub: 'BLOOD MOON · 末日降临',
-      hdr: 'assets/env/venice_sunset_1k.hdr',
-      zenith: 0x160308, horizon: 0xc92612, ground: 0x220806,
-      sunColor: 0xff4224, cloudColor: 0x981f14, cloudOpacity: 0.62, starsOpacity: 0.42,
-      fogColor: 0x380f0e, fogDensity: 0.0068,
-      hemiSky: 0xff7248, hemiGround: 0x240b0a, hemiInt: 0.72,
-      dirColor: 0xff5a30, dirInt: 2.05,
-      aurora: 0.0, rain: 0.0, snow: 0.0, embers: 1.0, pollen: 0.0,
     },
     {
       id: 'aurora',
@@ -137,12 +141,13 @@
       icon: '🌌',
       sub: 'ASTRAL AURORA · 秘境极夜',
       hdr: 'assets/env/royal_esplanade_1k.hdr',
-      zenith: 0x040614, horizon: 0x163858, ground: 0x08101c,
-      sunColor: 0x6cffdb, cloudColor: 0x254068, cloudOpacity: 0.24, starsOpacity: 0.96,
-      fogColor: 0x0e2036, fogDensity: 0.0048,
-      hemiSky: 0x72d4ff, hemiGround: 0x142032, hemiInt: 0.72,
-      dirColor: 0x96f0ff, dirInt: 1.4,
-      aurora: 1.0, rain: 0.0, snow: 0.0, embers: 0.0, pollen: 0.8,
+      zenith: 0x050a1e, horizon: 0x194266, ground: 0x0a1624,
+      sunColor: 0x6cffdb, cloudColor: 0x2e4e7a, cloudOpacity: 0.24, starsOpacity: 0.96,
+      fogColor: 0x10263e, fogDensity: 0.0046,
+      hemiSky: 0x72d4ff, hemiGround: 0x142636, hemiInt: 0.72,
+      dirColor: 0x96f0ff, dirInt: 1.32,
+      grassBase: 0x0d3632, grassMid: 0x1c6a58, grassTip: 0x4effc2,
+      aurora: 1.0, rain: 0.0, snow: 0.0, embers: 0.0, pollen: 0.85,
     },
   ];
 
@@ -316,7 +321,13 @@
         hemiSky: new THREE.Color(WEATHERS[0].hemiSky),
         hemiGround: new THREE.Color(WEATHERS[0].hemiGround),
         dirColor: new THREE.Color(WEATHERS[0].dirColor),
+        grassBase: new THREE.Color(WEATHERS[0].grassBase),
+        grassMid: new THREE.Color(WEATHERS[0].grassMid),
+        grassTip: new THREE.Color(WEATHERS[0].grassTip),
       };
+      this.ghibliTimeUniform = { value: 0 };
+      this.ghibliMats = [];
+      this.zonaiAura = null;
 
       this.antiGravity = false;
       this.timeFrozen = false;
@@ -470,148 +481,42 @@
 
     _buildTerrainAndSanctum() {
       const kit = window.PBRKit;
-      const rand = kit.seededRandom(2026);
+      const land = window.MagicLandscape;
 
-      const terrainGeo = new THREE.PlaneGeometry(240, 240, 72, 72);
-      terrainGeo.rotateX(-Math.PI / 2);
-      const pos = terrainGeo.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        const x = pos.getX(i);
-        const z = pos.getZ(i);
-        const r = Math.hypot(x, z);
-        let y = 0;
-        if (r > 42) {
-          const t = Math.min(1, (r - 42) / 56);
-          const ridge = Math.sin(x * 0.08) * Math.cos(z * 0.08) * 6.5 + Math.sin((x + z) * 0.045) * 8.5;
-          y = t * t * (18 + Math.abs(ridge));
-        } else if (x > 16 && z > -24 && z < 24) {
-          const dLake = Math.hypot((x - 30) * 0.9, z * 0.65);
-          if (dLake < 14) y = -1.1 * (1 - dLake / 14);
-        }
-        pos.setY(i, y);
-      }
-      terrainGeo.computeVertexNormals();
+      // 1. Sculpted Highland Terrain with Real Poly Haven 1K PBR Grass / Cliff / Cobblestone Splatting
+      this.landscapeTerrain = land.buildTerrain(this.scene, this.sunDir);
+      this.terrainMesh = this.landscapeTerrain.mesh;
 
-      const grassPBR = createValleyPBRTextures();
-      this.terrainMat = new THREE.MeshStandardMaterial({
-        map: grassPBR.map,
-        bumpMap: grassPBR.bumpMap,
-        bumpScale: 0.16,
-        roughness: 0.88,
-        metalness: 0.04,
-      });
-      this.terrainMesh = new THREE.Mesh(terrainGeo, this.terrainMat);
-      this.scene.add(this.terrainMesh);
+      // 2. 18,000 GPU-Instanced Wind-Swaying Genshin/BotW Grass Blades + 850 Blooming Wildflowers
+      this.grassField = land.buildStylizedGrassField(this.scene, this.sunDir);
 
-      // Ornate 3A Arcane Stone Flagstone Plaza + Glowing Celestial Conduit!
-      const stoneMaps = kit.createFlagstoneTextures(6, 6);
-      const plaza = new THREE.Mesh(
-        new THREE.CircleGeometry(15.8, 48),
-        new THREE.MeshStandardMaterial({
-          color: 0x8a828e,
-          map: stoneMaps.map,
-          bumpMap: stoneMaps.bumpMap,
-          bumpScale: 0.1,
-          roughnessMap: stoneMaps.roughnessMap,
-          roughness: 0.82,
-          metalness: 0.1,
-        })
-      );
-      plaza.rotation.x = -Math.PI / 2;
-      plaza.position.y = 0.03;
-      this.scene.add(plaza);
+      // 3. Voronoi Turquoise Highland Lake + 17.5m Cascading Cliff Waterfall
+      this.lake = land.buildAnimeWaterAndWaterfall(this.scene, this.sunDir);
 
-      // 8 Glowing Arcane Crystal Obelisks ringing the central plaza (radiate lush HDR Bloom!)
-      const obeliskStone = new THREE.MeshStandardMaterial({ color: 0x2c2838, roughness: 0.65, metalness: 0.35 });
-      const crystalCols = [0xff6a22, 0x52dcff, 0x8ef4ff, 0xc872ff, 0x3effb4];
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-        const r = 15.2;
-        const g = new THREE.Group();
-        g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+      // 4. Painterly Genshin Cumulus Clouds + Floating Celestia Sky Island + Smooth Alpine Silhouette Ring
+      this.skyAtmo = land.buildSkyAtmosphereAndIslands(this.scene);
 
-        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.9, 2.2, 6), obeliskStone);
-        base.position.y = 1.1;
-        g.add(base);
-
-        const col = crystalCols[i % crystalCols.length];
-        const crys = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.58, 0),
-          new THREE.MeshStandardMaterial({
-            color: col,
-            emissive: new THREE.Color(col),
-            emissiveIntensity: 2.2, // triggers lush UnrealBloom glow!
-            roughness: 0.12,
-            metalness: 0.2,
-          })
-        );
-        crys.position.y = 3.1;
-        crys.scale.set(0.85, 1.55, 0.85);
-        g.add(crys);
-        this.crystals.push({ mesh: crys, baseY: 3.1, phase: i * 0.9 });
-        this.scene.add(g);
-      }
-
-      // Cobblestone road rays
-      for (let i = 0; i < 4; i++) {
-        const road = new THREE.Mesh(
-          new THREE.PlaneGeometry(4.4, 24),
-          new THREE.MeshStandardMaterial({ map: stoneMaps.map, roughness: 0.82 })
-        );
-        road.rotation.x = -Math.PI / 2;
-        const a = (i * Math.PI) / 2;
-        road.rotation.z = a;
-        road.position.set(Math.sin(a) * 24, 0.02, Math.cos(a) * 24);
-        this.scene.add(road);
-      }
-
+      // Subtle Ancient Ley-Line Floor Seal in the Sanctuary Plaza
       this.plazaRuneMat = new THREE.MeshBasicMaterial({
         map: this.mandalaGoldTex,
         transparent: true,
-        opacity: 0.28,
+        opacity: 0.22,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
-      this.plazaRune = new THREE.Mesh(new THREE.PlaneGeometry(14.0, 14.0), this.plazaRuneMat);
+      this.plazaRune = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 11.5), this.plazaRuneMat);
       this.plazaRune.rotation.x = -Math.PI / 2;
-      this.plazaRune.position.y = 0.06;
+      this.plazaRune.position.set(0, land.getTerrainHeight(0, 2) + 0.06, 2);
       this.scene.add(this.plazaRune);
 
-      // Sleek subtle Sky Sanctuary Halo & gentle sunbeams (clean atmospheric framing without white glare!)
-      this.skyHalo = kit.createCelestialRingMesh(11, 13.5, '#ffbe55', '#d9580c');
-      this.skyHalo.material.opacity = 0.42;
-      this.skyHalo.position.set(0, 23, -34);
+      // Distant subtle Celestia Astrolabe Halo high behind the Sacred Gate
+      this.skyHalo = kit.createCelestialRingMesh(10, 12.2, '#ffe28a', '#52b8ff');
+      this.skyHalo.material.opacity = 0.28;
+      this.skyHalo.position.set(0, 28, -46);
       this.scene.add(this.skyHalo);
 
-      this.godRays = [];
-      for (let i = 0; i < 3; i++) {
-        const ray = kit.createGodRayShaft(0xffcf88, 1.5, 6.2, 42, 0.045);
-        ray.position.set(-14 + i * 14, 20, -28 - (i % 2) * 8);
-        ray.rotation.z = -0.22;
-        this.scene.add(ray);
-        this.godRays.push(ray);
-      }
-
-      // Reflective Crystal Lake with glowing water
-      this.lake = kit.createWaterSurface(26, 36, 0x125a78, 0x86eeff, this.sunDir);
-      this.lake.mesh.position.set(30, -0.22, 0);
-      this.scene.add(this.lake.mesh);
-
-      this.mist = kit.createGroundMistLayer(0x6c88aa, 124, 0.06);
+      this.mist = kit.createGroundMistLayer(0xa6daf2, 130, 0.045);
       this.scene.add(this.mist.mesh);
-
-      // Distant jagged alpine mountains
-      const mtnMat = new THREE.MeshStandardMaterial({ color: 0x2e384c, roughness: 0.94, flatShading: true });
-      for (let i = 0; i < 18; i++) {
-        const a = (i / 18) * Math.PI * 2;
-        const dist = 94 + rand() * 18;
-        const h = 28 + rand() * 38;
-        const r = 15 + rand() * 16;
-        const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), mtnMat);
-        m.position.set(Math.cos(a) * dist, h * 0.44, Math.sin(a) * dist);
-        m.rotation.y = rand() * 3;
-        this.scene.add(m);
-      }
     }
 
     _buildWeatherParticles() {
@@ -873,89 +778,108 @@
 
     _loadAllOpenSourceWorldModels() {
       const loader = window.PBRKit.getGLTFLoader();
+      const land = window.MagicLandscape;
       if (!loader) return;
 
+      // Pre-create shared Ghibli/BotW/Genshin 4-band painterly foliage shaders
+      const ghibliEmerald = land.createGhibliFoliageMaterial('emerald', this.sunDir, this.ghibliTimeUniform);
+      const ghibliGolden  = land.createGhibliFoliageMaterial('golden',  this.sunDir, this.ghibliTimeUniform);
+      const ghibliSakura  = land.createGhibliFoliageMaterial('sakura',  this.sunDir, this.ghibliTimeUniform);
+      this.ghibliMats = [ghibliEmerald, ghibliGolden, ghibliSakura];
+
       const catalog = [
-        // Wave 1 (priority: core town square + trees -> loads fast in ~1.8 MB!)
-        { key: 'bell_tower', file: 'assets/world/Bell_Tower.glb', h: 14.5, label: '古老钟楼', mass: 10, hp: 2, color: 0xb8a894, wave: 1 },
-        { key: 'house1',     file: 'assets/world/House_1.glb',    h: 6.6,  label: '尖顶木屋', mass: 6,  hp: 1, color: 0xc28a58, wave: 1 },
-        { key: 'gazebo',     file: 'assets/world/Gazebo.glb',     h: 5.5,  label: '秘法凉亭', mass: 5,  hp: 1, color: 0xd6c4a4, wave: 1 },
-        { key: 'market',     file: 'assets/world/MarketStand_1.glb', h: 3.4, label: '集市摊位', mass: 2.5, hp: 1, color: 0xc95a42, wave: 1 },
-        { key: 'cart',       file: 'assets/world/Cart.glb',       h: 1.9,  label: '商队马车', mass: 2.0, hp: 1, color: 0x9b6b3e, wave: 1 },
-        { key: 'barrel',     file: 'assets/world/Barrel.glb',     h: 1.25, label: '橡木酒桶', mass: 1.0, hp: 1, color: 0x8c5b32, wave: 1 },
-        { key: 'crate',      file: 'assets/world/Crate.glb',      h: 1.15, label: '物资木箱', mass: 1.0, hp: 1, color: 0xa67c46, wave: 1 },
-        { key: 'bonfire',    file: 'assets/world/Bonfire_Lit.glb',h: 1.4,  label: '魔力篝火', mass: 1.5, hp: 1, color: 0xff7b28, wave: 1 },
-        { key: 'rock',       file: 'assets/world/Rock_1.glb',     h: 2.2,  label: '山谷巨石', mass: 3.2, hp: 1, color: 0x7b7e84, wave: 1 },
-        { key: 'tree_green', file: 'assets/world/BirchTree_1.glb',h: 9.2,  label: '翡翠白桦树', mass: 3.0, hp: 1, color: 0x4f8a42, wave: 1 },
-        { key: 'tree_gold',  file: 'assets/world/BirchTree_Autumn_1.glb', h: 9.8, label: '金秋古树', mass: 3.0, hp: 1, color: 0xd98a2b, wave: 1 },
-        { key: 'bush',       file: 'assets/world/BushBerries_1.glb', h: 1.45, label: '浆果灌木', mass: 0.9, hp: 1, color: 0x427a38, wave: 1 },
-        // Wave 2 (background streaming +1.1s later so player enters instantaneously!)
-        { key: 'inn',        file: 'assets/world/Inn.glb',        h: 8.6,  label: '奇幻酒馆', mass: 8,  hp: 2, color: 0xb87e52, wave: 2 },
-        { key: 'blacksmith', file: 'assets/world/Blacksmith.glb', h: 7.4,  label: '铁匠工坊', mass: 8,  hp: 2, color: 0x8e7c6c, wave: 2 },
-        { key: 'mill',       file: 'assets/world/Mill.glb',       h: 11.8, label: '风车磨坊', mass: 9,  hp: 2, color: 0xc29e6e, wave: 2 },
-        { key: 'house2',     file: 'assets/world/House_2.glb',    h: 7.2,  label: '石砌农舍', mass: 6,  hp: 1, color: 0xb69c7e, wave: 2 },
-        { key: 'house3',     file: 'assets/world/House_3.glb',    h: 6.4,  label: '尖檐小屋', mass: 6,  hp: 1, color: 0xb8764c, wave: 2 },
+        // Wave 1 (~3.0 MB total): Sculpted Genshin Celestia Sanctuary + Zelda TotK Shrine + Ghibli Stylized Trees!
+        { key: 'genshin_door',     file: 'assets/genshin/DOOR.glb',        h: 19.5, label: '天空圣殿巨门', mass: 16, hp: 3, color: 0xe6dfd0, wave: 1 },
+        { key: 'genshin_pillar1',  file: 'assets/genshin/SM_ZhuZi01.glb',  h: 12.8, label: '浮雕神殿石柱', mass: 10, hp: 2, color: 0xdcd4c4, wave: 1 },
+        { key: 'genshin_pillar2',  file: 'assets/genshin/SM_ZhuZi02.glb',  h: 10.6, label: '古文明遗迹柱', mass: 9,  hp: 2, color: 0xd2c9b8, wave: 1 },
+        { key: 'genshin_pillar3',  file: 'assets/genshin/SM_ZhuZi03.glb',  h: 7.4,  label: '断壁大理石柱', mass: 7,  hp: 1, color: 0xc8bfb0, wave: 1 },
+        { key: 'genshin_arch',     file: 'assets/genshin/SM_ZhuZi04.glb',  h: 14.2, label: '天空岛残拱',   mass: 12, hp: 2, color: 0xe2dac8, wave: 1 },
+        { key: 'genshin_bridge',   file: 'assets/genshin/SM_Qiao01.glb',   h: 2.8,  label: '古石拱桥',     mass: 11, hp: 2, color: 0xd0c8b8, wave: 1 },
+        { key: 'genshin_road',     file: 'assets/genshin/SM_Road.glb',     h: 1.5,  label: '圣殿石阶',     mass: 14, hp: 3, color: 0xdad2c4, wave: 1 },
+        { key: 'zelda_shrine',     file: 'assets/genshin/shrine.glb',      h: 9.2,  label: '左纳乌古代神庙', mass: 12, hp: 3, color: 0x3effbe, wave: 1, isShrine: true },
+        { key: 'ghibli_tree',      file: 'assets/genshin/ghibli_tree.glb', h: 6.4,  label: '提瓦特古树',   mass: 4,  hp: 1, color: 0x4ea83a, wave: 1, isGhibliTree: true },
+        // Wave 2 (+900ms): Poly Haven CC0 1K Photo-Scanned PBR Cliffs, Mossy Boulders, Ferns, Lanterns & Guardian Statues!
+        { key: 'pbr_cliff',        file: 'assets/pbr/models/rock_face_01/rock_face_01_1k.gltf',         h: 14.5, label: '实景扫描崖壁', mass: 18, hp: 3, color: 0x7a766e, wave: 2 },
+        { key: 'pbr_moss_rock',    file: 'assets/pbr/models/rock_moss_set_01/rock_moss_set_01_1k.gltf', h: 2.9,  label: '苔藓巨岩',     mass: 5,  hp: 1, color: 0x5c724c, wave: 2 },
+        { key: 'pbr_fern',         file: 'assets/pbr/models/fern_02/fern_02_1k.gltf',                   h: 1.35, label: '幽谷蕨丛',     mass: 0.8,hp: 1, color: 0x3b8434, wave: 2 },
+        { key: 'pbr_lantern',      file: 'assets/pbr/models/Lantern_01/Lantern_01_1k.gltf',             h: 2.1,  label: '圣殿提灯',     mass: 1.5,hp: 1, color: 0xffc864, wave: 2, isLantern: true },
+        { key: 'pbr_statue',       file: 'assets/pbr/models/horse_statue_01/horse_statue_01_1k.gltf',   h: 4.5,  label: '圣域守护雕像', mass: 7,  hp: 2, color: 0x8e7c5a, wave: 2 },
       ];
 
       const placements = [
-        { key: 'bell_tower', x: 0,    z: -24, rot: 0, s: 1.05 },
-        { key: 'inn',        x: -18,  z: -14, rot: 0.55, s: 1.0 },
-        { key: 'blacksmith', x: 18,   z: -16, rot: -0.62, s: 1.0 },
-        { key: 'mill',       x: -26,  z: 4,   rot: 1.1, s: 1.08 },
-        { key: 'house1',     x: -19,  z: 14,  rot: 1.45, s: 1.0 },
-        { key: 'house2',     x: 16,   z: 12,  rot: -1.35, s: 1.0 },
-        { key: 'house3',     x: -11,  z: -24, rot: 0.25, s: 0.96 },
-        { key: 'house1',     x: 12,   z: -25, rot: -0.35, s: 0.98 },
-        { key: 'house2',     x: -28,  z: -22, rot: 0.85, s: 1.04 },
-        { key: 'house3',     x: 26,   z: -26, rot: -0.95, s: 1.02 },
-        { key: 'gazebo',     x: 0,    z: -6,  rot: 0, s: 1.0 },
-        { key: 'market',     x: -9.5, z: -2,  rot: 0.6, s: 1.0 },
-        { key: 'market',     x: 9.5,  z: -3,  rot: -0.55, s: 1.0 },
-        { key: 'market',     x: -8.5, z: 7,   rot: 1.1, s: 0.95 },
-        { key: 'cart',       x: 7.5,  z: 5.5, rot: -0.8, s: 1.05 },
-        { key: 'cart',       x: -13,  z: -8,  rot: 0.4, s: 1.0 },
-        { key: 'cart',       x: 12,   z: -11, rot: 2.2, s: 1.0 },
-        { key: 'bonfire',    x: -5.2, z: 3.5, rot: 0, s: 1.05 },
-        { key: 'bonfire',    x: 5.2,  z: 3.5, rot: 1.2, s: 1.05 },
-        { key: 'bonfire',    x: 0,    z: -15, rot: 0.5, s: 1.15 },
-        { key: 'barrel', x: -6.2, z: 0.8,  rot: 0.2, s: 1.1 },
-        { key: 'barrel', x: -5.4, z: 1.5,  rot: 1.1, s: 1.05 },
-        { key: 'barrel', x: 6.4,  z: -0.4, rot: 0.8, s: 1.1 },
-        { key: 'barrel', x: 7.1,  z: 0.5,  rot: 2.0, s: 1.0 },
-        { key: 'barrel', x: -11,  z: 10,   rot: 0.5, s: 1.1 },
-        { key: 'barrel', x: 10.5, z: 9.5,  rot: 1.5, s: 1.05 },
-        { key: 'crate',  x: -4.2, z: 7.2,  rot: 0.3, s: 1.15 },
-        { key: 'crate',  x: -3.1, z: 7.6,  rot: 0.9, s: 1.0 },
-        { key: 'crate',  x: 4.5,  z: 7.4,  rot: -0.4, s: 1.15 },
-        { key: 'crate',  x: 11.2, z: -6.5, rot: 0.6, s: 1.1 },
-        { key: 'crate',  x: -11.5,z: -13,  rot: 1.2, s: 1.1 },
-        { key: 'crate',  x: 3.2,  z: -13.5,rot: 0.4, s: 1.15 },
-        { key: 'rock', x: -16, z: 22,  rot: 0.4, s: 1.4 },
-        { key: 'rock', x: 18,  z: 20,  rot: 1.8, s: 1.55 },
-        { key: 'rock', x: 22,  z: 2,   rot: 0.9, s: 1.25 },
-        { key: 'rock', x: -24, z: -6,  rot: 2.3, s: 1.5 },
-        { key: 'rock', x: 5,   z: -32, rot: 1.1, s: 1.8 },
-        { key: 'rock', x: -7,  z: -33, rot: 2.7, s: 1.6 },
-        { key: 'rock', x: 24,  z: -10, rot: 0.2, s: 1.3 },
+        // Monumental Genshin Celestia Sacred Gate & Marble Causeway
+        { key: 'genshin_door',    x: 0,     z: -31,  rot: 0,     s: 1.05 },
+        { key: 'genshin_road',    x: 0,     z: -16,  rot: 0,     s: 1.0 },
+        { key: 'genshin_road',    x: 0,     z: -4,   rot: 0,     s: 1.0 },
+        { key: 'genshin_bridge',  x: 15.5,  z: -2,   rot: Math.PI / 2, s: 1.15 },
+
+        // Grand Classical Marble Temple Colonnade flanking the Sacred Avenue
+        { key: 'genshin_pillar1', x: -8.5,  z: -21,  rot: 0.15,  s: 1.05 },
+        { key: 'genshin_pillar1', x: 8.5,   z: -21,  rot: -0.15, s: 1.05 },
+        { key: 'genshin_pillar2', x: -9.2,  z: -10,  rot: 0.35,  s: 1.0 },
+        { key: 'genshin_pillar2', x: 9.2,   z: -10,  rot: -0.35, s: 1.0 },
+        { key: 'genshin_pillar3', x: -10.5, z: 3,    rot: 0.5,   s: 1.05 },
+        { key: 'genshin_pillar3', x: 10.5,  z: 3,    rot: -0.5,  s: 1.05 },
+        { key: 'genshin_arch',    x: -17,   z: -25,  rot: 0.42,  s: 1.08 },
+        { key: 'genshin_arch',    x: 17,    z: -26,  rot: -0.46, s: 1.02 },
+        { key: 'genshin_pillar2', x: -16,   z: 14,   rot: 0.9,   s: 0.92 },
+        { key: 'genshin_pillar3', x: 15,    z: 15,   rot: -0.8,  s: 0.95 },
+
+        // Zelda: Tears of the Kingdom Zonai Ancient Shrine perched on the Western Hilltop Plateau!
+        { key: 'zelda_shrine',    x: -24,   z: -10,  rot: 0.58,  s: 1.05 },
+
+        // Sculpted Bronze Guardian Statues & Glowing Sanctuary Lanterns along the Plaza
+        { key: 'pbr_statue',      x: -5.6,  z: -23,  rot: 0.42,  s: 1.0 },
+        { key: 'pbr_statue',      x: 5.6,   z: -23,  rot: -0.42, s: 1.0 },
+        { key: 'pbr_lantern',     x: -5.8,  z: -12,  rot: 0.2,   s: 1.0 },
+        { key: 'pbr_lantern',     x: 5.8,   z: -12,  rot: -0.2,  s: 1.0 },
+        { key: 'pbr_lantern',     x: -6.2,  z: 1.5,  rot: 0.4,   s: 1.0 },
+        { key: 'pbr_lantern',     x: 6.2,   z: 1.5,  rot: -0.4,  s: 1.0 },
+        { key: 'pbr_lantern',     x: -19.5, z: -6.5, rot: 0.5,   s: 1.0 },
+
+        // Photo-Scanned Poly Haven Jagged Cliffs anchoring the Waterfall & Valley Rim
+        { key: 'pbr_cliff',       x: 37,    z: -29,  rot: -0.45, s: 1.25 },
+        { key: 'pbr_cliff',       x: 27,    z: -34,  rot: 0.2,   s: 1.1 },
+        { key: 'pbr_cliff',       x: -36,   z: -24,  rot: 0.72,  s: 1.22 },
+        { key: 'pbr_cliff',       x: -38,   z: 8,    rot: 1.35,  s: 1.15 },
+        { key: 'pbr_cliff',       x: 42,    z: 18,   rot: -1.1,  s: 1.12 },
+
+        // Photo-Scanned Mossy Highland Boulders around the Shrine, Lake & Ruins
+        { key: 'pbr_moss_rock',   x: -17,   z: -5,   rot: 0.4,   s: 1.15 },
+        { key: 'pbr_moss_rock',   x: -29,   z: -15,  rot: 1.6,   s: 1.35 },
+        { key: 'pbr_moss_rock',   x: 19,    z: -13,  rot: 0.9,   s: 1.25 },
+        { key: 'pbr_moss_rock',   x: 20,    z: 10,   rot: 2.1,   s: 1.3 },
+        { key: 'pbr_moss_rock',   x: 11,    z: -26,  rot: 0.5,   s: 1.1 },
+        { key: 'pbr_moss_rock',   x: -12,   z: -28,  rot: 2.6,   s: 1.2 },
+        { key: 'pbr_moss_rock',   x: -15,   z: 18,   rot: 1.2,   s: 1.15 },
+        { key: 'pbr_moss_rock',   x: 14,    z: 19,   rot: 0.3,   s: 1.25 },
       ];
 
+      // 22 Lush Ghibli / BotW / Genshin Giant Stylized Trees (Emerald, Golden Ginkgo & Sakura Blossoms!)
       const rand = window.PBRKit.seededRandom(4096);
-      for (let i = 0; i < 32; i++) {
-        const ang = (i / 32) * Math.PI * 2 + (rand() - 0.5) * 0.14;
-        const rad = 25 + rand() * 20;
-        const x = Math.cos(ang) * rad;
-        const z = Math.sin(ang) * rad - 4;
-        if (x > 20 && Math.abs(z) < 15) continue;
-        if (Math.abs(x) < 6 && z > 10) continue;
-        placements.push({ key: i % 3 === 0 ? 'tree_gold' : 'tree_green', x, z, rot: rand() * Math.PI * 2, s: 0.85 + rand() * 0.42 });
-      }
-      for (let i = 0; i < 12; i++) {
-        const ang = (i / 12) * Math.PI * 2 + 0.2;
-        const rad = 17 + rand() * 14;
-        const x = Math.cos(ang) * rad;
-        const z = Math.sin(ang) * rad - 2;
-        if (x > 20 && Math.abs(z) < 14) continue;
-        placements.push({ key: 'bush', x, z, rot: rand() * Math.PI * 2, s: 0.9 + rand() * 0.4 });
+      const treeCoords = [
+        [-14, -17, 1.15, 'emerald'], [-21, -22, 1.28, 'golden'],  [-31, -4,  1.22, 'sakura'],
+        [-28, 6,   1.10, 'emerald'], [-20, 17,  1.18, 'golden'],  [-13, 24,  1.05, 'emerald'],
+        [14,  -19, 1.20, 'sakura'],  [22,  -22, 1.15, 'emerald'], [19,  16,  1.22, 'golden'],
+        [13,  25,  1.08, 'emerald'], [26,  23,  1.26, 'emerald'], [-9,  -37, 1.32, 'golden'],
+        [10,  -38, 1.28, 'sakura'],  [-26, -30, 1.25, 'emerald'], [-34, -14, 1.18, 'golden'],
+        [-33, 18,  1.24, 'emerald'], [35,  24,  1.16, 'emerald'], [44,  -8,  1.22, 'golden'],
+        [45,  6,   1.18, 'emerald'], [-18, 28,  1.26, 'sakura'],  [24,  -30, 1.14, 'emerald'],
+        [-5,  -42, 1.35, 'emerald'],
+      ];
+      treeCoords.forEach(([tx, tz, ts, pal]) => {
+        placements.push({ key: 'ghibli_tree', x: tx, z: tz, rot: rand() * Math.PI * 2, s: ts, palette: pal });
+      });
+
+      // 14 Lush Photo-Scanned Botanical Ferns clustered near boulders & tree roots
+      for (let i = 0; i < 14; i++) {
+        const ang = (i / 14) * Math.PI * 2 + 0.3;
+        const rad = 14.5 + (i % 3) * 6.5;
+        const fx = Math.cos(ang) * rad;
+        const fz = Math.sin(ang) * rad - 4;
+        if (Math.abs(fx) < 6 && fz > -26 && fz < 18) continue;
+        if (land.getTerrainHeight(fx, fz) < 0.1) continue;
+        placements.push({ key: 'pbr_fern', x: fx, z: fz, rot: rand() * Math.PI * 2, s: 0.9 + rand() * 0.5 });
       }
 
       const byKey = {};
@@ -978,32 +902,70 @@
             const baseScale = size.y > 0.001 ? spec.h / size.y : 1.0;
 
             list.forEach((p) => {
-              const clone = template.clone(true);
-              const sc = baseScale * p.s;
-              clone.scale.setScalar(sc);
-              clone.position.set(-center.x * sc, -box.min.y * sc, -center.z * sc);
-
+              const groundY = land.getTerrainHeight(p.x, p.z);
               const wrapper = new THREE.Group();
-              wrapper.position.set(p.x, 0, p.z);
+              wrapper.position.set(p.x, groundY - 0.12, p.z);
               wrapper.rotation.y = p.rot;
-              wrapper.add(clone);
 
               const entityMats = [];
               const origColors = [];
-              clone.traverse((o) => {
-                if (o.isMesh && o.material) {
-                  o.frustumCulled = false;
-                  const mats = Array.isArray(o.material) ? o.material : [o.material];
-                  const clonedMats = mats.map((m) => {
-                    const cm = m.clone();
-                    if (cm.envMapIntensity !== undefined) cm.envMapIntensity = 1.25;
-                    entityMats.push(cm);
-                    origColors.push(cm.color ? cm.color.clone() : new THREE.Color(0xffffff));
-                    return cm;
-                  });
-                  o.material = Array.isArray(o.material) ? clonedMats : clonedMats[0];
+              const sc = baseScale * p.s;
+
+              if (spec.isGhibliTree) {
+                const trunkH = 5.4 * p.s;
+                const trunk = land.buildOrganicTreeTrunk(trunkH);
+                wrapper.add(trunk);
+
+                const canopy = template.clone(true);
+                canopy.scale.setScalar(sc);
+                canopy.position.set(-center.x * sc, trunkH * 0.72 - box.min.y * sc, -center.z * sc);
+                const matRef = p.palette === 'golden' ? ghibliGolden : p.palette === 'sakura' ? ghibliSakura : ghibliEmerald;
+                canopy.traverse((o) => {
+                  if (o.isMesh) {
+                    o.frustumCulled = false;
+                    o.material = matRef;
+                  }
+                });
+                wrapper.add(canopy);
+              } else {
+                const clone = template.clone(true);
+                clone.scale.setScalar(sc);
+                clone.position.set(-center.x * sc, -box.min.y * sc, -center.z * sc);
+                clone.traverse((o) => {
+                  if (o.isMesh && o.material) {
+                    o.frustumCulled = false;
+                    const mats = Array.isArray(o.material) ? o.material : [o.material];
+                    const clonedMats = mats.map((m) => {
+                      const cm = m.clone();
+                      if (cm.envMapIntensity !== undefined) cm.envMapIntensity = 1.15;
+                      entityMats.push(cm);
+                      origColors.push(cm.color ? cm.color.clone() : new THREE.Color(0xffffff));
+                      return cm;
+                    });
+                    o.material = Array.isArray(o.material) ? clonedMats : clonedMats[0];
+                  }
+                });
+                wrapper.add(clone);
+
+                if (spec.isShrine) {
+                  this.zonaiAura = land.attachZonaiShrineAura(wrapper);
                 }
-              });
+                if (spec.isLantern) {
+                  const glow = new THREE.Sprite(
+                    new THREE.SpriteMaterial({
+                      map: this.glowTexGold,
+                      color: 0xffd072,
+                      transparent: true,
+                      opacity: 0.78,
+                      blending: THREE.AdditiveBlending,
+                      depthWrite: false,
+                    })
+                  );
+                  glow.position.y = spec.h * p.s * 0.62;
+                  glow.scale.set(1.6, 1.6, 1);
+                  wrapper.add(glow);
+                }
+              }
 
               const entity = {
                 id: this.entities.length,
@@ -1013,12 +975,12 @@
                 mats: entityMats,
                 origColors,
                 debrisColor: spec.color,
-                radius: Math.max(0.85, Math.max(size.x, size.z) * sc * 0.48),
-                height: size.y * sc,
+                radius: Math.max(1.1, Math.max(size.x, size.z) * sc * 0.45),
+                height: spec.isGhibliTree ? 10.5 * p.s : size.y * sc,
                 mass: spec.mass * p.s,
                 maxHp: spec.hp,
                 hp: spec.hp,
-                homePos: new THREE.Vector3(p.x, 0, p.z),
+                homePos: new THREE.Vector3(p.x, groundY - 0.12, p.z),
                 homeRot: new THREE.Euler(0, p.rot, 0),
                 vel: new THREE.Vector3(),
                 angVel: new THREE.Vector3(),
@@ -1029,7 +991,7 @@
                 floatSeed: Math.random() * Math.PI * 2,
               };
 
-              clone.traverse((o) => {
+              wrapper.traverse((o) => {
                 if (o.isMesh) {
                   o.userData.magicEntity = entity;
                   this.entityMeshes.push(o);
@@ -1048,12 +1010,12 @@
         );
       };
 
-      // Wave 1: Core town square loads immediately (~1.8 MB) for fast first paint
+      // Wave 1: Genshin Sanctuary + Zelda Shrine + Ghibli Trees load immediately (~3.0 MB)
       catalog.filter((s) => s.wave === 1).forEach(loadSpec);
-      // Wave 2: Perimeter structures stream in quietly in the background
-      setTimeout(() => catalog.filter((s) => s.wave === 2).forEach(loadSpec), 1100);
-      // Wave 3: Animated wildlife streams in after scene stabilizes
-      setTimeout(() => this._loadAnimatedWildlife(loader), 1800);
+      // Wave 2: Photo-scanned Poly Haven PBR Cliffs, Boulders, Ferns, Lanterns & Statues stream in quietly
+      setTimeout(() => catalog.filter((s) => s.wave === 2).forEach(loadSpec), 900);
+      // Wave 3: Animated highland wildlife (Stags, Foxes, Flamingos)
+      setTimeout(() => this._loadAnimatedWildlife(loader), 1700);
     }
 
     _loadAnimatedWildlife(loader) {
@@ -2140,6 +2102,9 @@
       this.curWeatherColors.hemiSky.lerp(new THREE.Color(w.hemiSky), wk);
       this.curWeatherColors.hemiGround.lerp(new THREE.Color(w.hemiGround), wk);
       this.curWeatherColors.dirColor.lerp(new THREE.Color(w.dirColor), wk);
+      this.curWeatherColors.grassBase.lerp(new THREE.Color(w.grassBase), wk);
+      this.curWeatherColors.grassMid.lerp(new THREE.Color(w.grassMid), wk);
+      this.curWeatherColors.grassTip.lerp(new THREE.Color(w.grassTip), wk);
 
       const u = this.sky.uniforms;
       u.uZenith.value.copy(this.curWeatherColors.zenith);
@@ -2158,6 +2123,38 @@
       this.dirLight.color.copy(this.curWeatherColors.dirColor);
       this.dirLight.intensity += (w.dirInt - this.dirLight.intensity) * wk;
       this.auroraMat.uniforms.uOpacity.value += (w.aurora - this.auroraMat.uniforms.uOpacity.value) * wk;
+
+      // Sync custom Genshin/Zelda landscape shaders to live weather!
+      if (this.landscapeTerrain) {
+        const tu = this.landscapeTerrain.uniforms;
+        tu.uSunCol.value.copy(this.curWeatherColors.dirColor);
+        tu.uSkyCol.value.copy(this.curWeatherColors.hemiSky);
+        tu.uFogCol.value.copy(this.curWeatherColors.fogColor);
+        tu.uFogDensity.value = this.scene.fog.density;
+        tu.uGrassTint.value.copy(this.curWeatherColors.grassMid);
+      }
+      if (this.grassField) {
+        const gu = this.grassField.grassUniforms;
+        gu.uBaseCol.value.copy(this.curWeatherColors.grassBase);
+        gu.uMidCol.value.copy(this.curWeatherColors.grassMid);
+        gu.uTipCol.value.copy(this.curWeatherColors.grassTip);
+        gu.uFogCol.value.copy(this.curWeatherColors.fogColor);
+        gu.uFogDensity.value = this.scene.fog.density;
+        gu.uWindStrength.value += ((w.id === 'storm' ? 2.1 : 1.0) - gu.uWindStrength.value) * wk;
+      }
+      if (this.lake?.uniforms?.uFogCol) {
+        this.lake.uniforms.uFogCol.value.copy(this.curWeatherColors.fogColor);
+        this.lake.uniforms.uFogDensity.value = this.scene.fog.density;
+      }
+      if (this.skyAtmo) {
+        this.skyAtmo.mountainRingMat.uniforms.uBotCol.value.copy(this.curWeatherColors.fogColor);
+        this.skyAtmo.mountainRingMat.uniforms.uTopCol.value.copy(this.curWeatherColors.zenith).lerp(this.curWeatherColors.horizon, 0.45);
+        this.skyAtmo.clouds.forEach((c) => { c.sp.material.color.copy(this.curWeatherColors.cloudColor); });
+      }
+      this.ghibliMats.forEach((gm) => {
+        gm.uniforms.uFogCol.value.copy(this.curWeatherColors.fogColor);
+        gm.uniforms.uFogDensity.value = this.scene.fog.density;
+      });
 
       this.rainField.material.opacity += (w.rain * 0.72 - this.rainField.material.opacity) * wk;
       this.snowField.material.opacity += (w.snow * 0.86 - this.snowField.material.opacity) * wk;
@@ -2181,13 +2178,24 @@
       u.uTime.value = elapsed;
       this.auroraMat.uniforms.uTime.value = elapsed;
       this.lake.uniforms.uTime.value = elapsed;
+      if (this.lake.wfUniforms) this.lake.wfUniforms.uTime.value = elapsed;
+      if (this.grassField) this.grassField.grassUniforms.uTime.value = elapsed;
+      this.ghibliTimeUniform.value = elapsed;
+      if (this.zonaiAura) {
+        this.zonaiAura.helixMat.uniforms.uTime.value = elapsed;
+        this.zonaiAura.sealRing.rotation.z = elapsed * 0.55;
+      }
+      if (this.skyAtmo) {
+        this.skyAtmo.clouds.forEach((c) => {
+          c.ang += c.speed * cdt;
+          c.sp.position.x = Math.cos(c.ang) * c.dist;
+          c.sp.position.z = Math.sin(c.ang) * c.dist;
+        });
+        this.skyAtmo.celestia.position.y = 46 + Math.sin(elapsed * 0.45) * 1.4;
+      }
       this.mist.uniforms.uTime.value = elapsed;
       this.plazaRune.rotation.z = elapsed * 0.18;
       if (this.skyHalo) this.skyHalo.rotation.z = elapsed * 0.12;
-      if (this.skyDragon) {
-        this.skyDragon.rotation.y = elapsed * 0.24;
-        this.skyDragon.position.y = 20.5 + Math.sin(elapsed * 1.2) * 0.8;
-      }
       this.crystals.forEach((c) => {
         c.mesh.position.y = c.baseY + Math.sin(elapsed * 2.2 + c.phase) * 0.25;
         c.mesh.rotation.y = elapsed * 0.9 + c.phase;
@@ -2216,6 +2224,7 @@
       this._stepField(this.emberField, cdt, 1.6, 5.2, 0.8);
       this._stepField(this.pollenField, cdt, 0.4, 0.6, Math.cos(elapsed * 0.8) * 0.4);
 
+      const getGroundY = window.MagicLandscape ? window.MagicLandscape.getTerrainHeight : () => 0;
       this.wildlife.forEach((a) => {
         a.mixer.update(cdt);
         const t = elapsed * a.speed + a.phase;
@@ -2223,7 +2232,8 @@
         const nz = a.cz + Math.sin(t) * a.rad;
         const dx = nx - a.wrap.position.x;
         const dz = nz - a.wrap.position.z;
-        a.wrap.position.set(nx, a.isBird ? a.y + Math.sin(elapsed * 1.8 + a.phase) * 1.4 : 0, nz);
+        const gy = Math.max(-0.2, getGroundY(nx, nz));
+        a.wrap.position.set(nx, a.isBird ? a.y + Math.sin(elapsed * 1.8 + a.phase) * 1.4 : gy, nz);
         if (dx * dx + dz * dz > 1e-6) a.wrap.rotation.y = Math.atan2(dx, dz);
       });
 
@@ -2264,8 +2274,9 @@
           ent.group.rotation.y += ent.angVel.y * cdt;
           ent.group.rotation.z += ent.angVel.z * cdt;
 
-          if (!this.antiGravity && ent.group.position.y <= 0) {
-            ent.group.position.y = 0;
+          const entGroundY = getGroundY(ent.group.position.x, ent.group.position.z);
+          if (!this.antiGravity && ent.group.position.y <= entGroundY) {
+            ent.group.position.y = entGroundY;
             const imp = Math.abs(ent.vel.y) + Math.hypot(ent.vel.x, ent.vel.z) * 0.5;
             if (imp > 18) {
               this.shatterEntity(ent, Math.min(22, imp * 0.85));

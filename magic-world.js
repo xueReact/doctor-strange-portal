@@ -63,10 +63,10 @@
       this.fingerBeacon.scale.set(0.36, 0.36, 1);
       this.world.scene.add(this.fingerBeacon);
 
-      // Player First-Person State
-      this.playerPos = new THREE.Vector3(0, 2.3, 18.0);
+      this.playerPos = new THREE.Vector3(0, 2.35, 19.5);
+      this.flyOffset = 0;
       this.yaw = 0;
-      this.pitch = -0.03;
+      this.pitch = 0.03;
       this.keys = {};
       this.isMouseLooking = false;
       this.isMouseGrabbing = false;
@@ -524,11 +524,14 @@
       if (this.keys['KeyS'] || this.keys['ArrowDown']) { this.playerPos.addScaledVector(fwd, -speed); isMoving = true; }
       if (this.keys['KeyA']) { this.playerPos.addScaledVector(rgt, -speed); isMoving = true; }
       if (this.keys['KeyD']) { this.playerPos.addScaledVector(rgt, speed); isMoving = true; }
-      if (this.keys['Space']) this.playerPos.y = Math.min(26, this.playerPos.y + 8.0 * dt);
-      if (this.keys['ShiftLeft'] || this.keys['ShiftRight']) this.playerPos.y = Math.max(1.8, this.playerPos.y - 8.0 * dt);
+      if (this.keys['Space']) this.flyOffset = Math.min(34, this.flyOffset + 8.5 * dt);
+      if (this.keys['ShiftLeft'] || this.keys['ShiftRight']) this.flyOffset = Math.max(0, this.flyOffset - 8.5 * dt);
 
-      this.playerPos.x = THREE.MathUtils.clamp(this.playerPos.x, -46, 46);
-      this.playerPos.z = THREE.MathUtils.clamp(this.playerPos.z, -46, 46);
+      this.playerPos.x = THREE.MathUtils.clamp(this.playerPos.x, -56, 56);
+      this.playerPos.z = THREE.MathUtils.clamp(this.playerPos.z, -56, 56);
+      const groundY = window.MagicLandscape ? Math.max(-0.1, window.MagicLandscape.getTerrainHeight(this.playerPos.x, this.playerPos.z)) : 0;
+      const targetEyeY = groundY + 2.25 + this.flyOffset;
+      this.playerPos.y += (targetEyeY - this.playerPos.y) * Math.min(1, dt * 10);
 
       // Anime FOV Zoom Punch + Trauma Shake
       const desiredFov = THREE.MathUtils.clamp(65 + this.world.fovPunch, 50, 82);
@@ -580,7 +583,10 @@
         const ret = document.getElementById('reticle');
         if (hover.entity) {
           this.world.aimRing.visible = true;
-          this.world.aimRing.position.set(hover.entity.group.position.x, 0.14, hover.entity.group.position.z);
+          const hx = hover.entity.group.position.x;
+          const hz = hover.entity.group.position.z;
+          const hy = window.MagicLandscape ? window.MagicLandscape.getTerrainHeight(hx, hz) : 0;
+          this.world.aimRing.position.set(hx, hy + 0.16, hz);
           this.world.aimRing.scale.setScalar(Math.max(1.1, hover.entity.radius * 0.95));
           this.world.aimRing.rotation.z = elapsed * 1.8;
           if (ret) ret.classList.add('locked');
