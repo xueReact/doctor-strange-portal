@@ -81,15 +81,15 @@
   const WEATHERS = [
     {
       id: 'dawn',
-      name: '晴空破晓',
-      icon: '☀️',
-      sub: 'GOLDEN DAWN · 3A 晨曦圣谷',
+      name: '暮光圣域',
+      icon: '🌅',
+      sub: 'GOLDEN TWILIGHT · 3A 暮色圣谷',
       hdr: 'assets/env/blouberg_sunrise_2_1k.hdr',
-      zenith: 0x1c4a9c, horizon: 0xffb36c, ground: 0x383228,
-      sunColor: 0xfff0cc, cloudColor: 0xffe4c4, cloudOpacity: 0.32, starsOpacity: 0.04,
-      fogColor: 0x9aa8bc, fogDensity: 0.0038,
-      hemiSky: 0xffe8c6, hemiGround: 0x344a2e, hemiInt: 1.0,
-      dirColor: 0xffe4b0, dirInt: 2.25,
+      zenith: 0x101c3d, horizon: 0xc96438, ground: 0x221c18,
+      sunColor: 0xffc878, cloudColor: 0xd48e66, cloudOpacity: 0.34, starsOpacity: 0.16,
+      fogColor: 0x3a3244, fogDensity: 0.0046,
+      hemiSky: 0xd8a888, hemiGround: 0x1e2820, hemiInt: 0.56,
+      dirColor: 0xffc88c, dirInt: 1.25,
       aurora: 0.0, rain: 0.0, snow: 0.0, embers: 0.0, pollen: 0.85,
     },
     {
@@ -501,12 +501,13 @@
       const plaza = new THREE.Mesh(
         new THREE.CircleGeometry(15.8, 48),
         new THREE.MeshStandardMaterial({
+          color: 0x8a828e,
           map: stoneMaps.map,
           bumpMap: stoneMaps.bumpMap,
           bumpScale: 0.1,
           roughnessMap: stoneMaps.roughnessMap,
-          roughness: 0.72,
-          metalness: 0.12,
+          roughness: 0.82,
+          metalness: 0.1,
         })
       );
       plaza.rotation.x = -Math.PI / 2;
@@ -560,7 +561,7 @@
       this.plazaRuneMat = new THREE.MeshBasicMaterial({
         map: this.mandalaGoldTex,
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.38,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });

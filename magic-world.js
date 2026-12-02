@@ -17,7 +17,7 @@
       this.renderer.setSize(window.innerWidth, window.innerHeight);
       this.renderer.outputEncoding = THREE.sRGBEncoding;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.12;
+      this.renderer.toneMappingExposure = 0.86;
       this.renderer.shadowMap.enabled = false;
 
       this.camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.08, 280);
@@ -48,9 +48,9 @@
           this.composer.addPass(new THREE.RenderPass(this.world.scene, this.camera));
           this.bloomPass = new THREE.UnrealBloomPass(
             new THREE.Vector2(Math.floor(window.innerWidth * 0.75), Math.floor(window.innerHeight * 0.75)),
-            0.72, // lush anime HDR glow strength
-            0.52, // smooth bloom radius
-            0.78  // threshold: bright spells, lightning, crystals & flames bloom vividly!
+            0.42, // crisp cinema bloom strength (never washes out terrain!)
+            0.38, // tight anime glow radius
+            0.94  // high HDR threshold: ONLY bright magic spells, crystals & runes bloom!
           );
           this.composer.addPass(this.bloomPass);
         } catch (_) {
