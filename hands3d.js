@@ -727,6 +727,7 @@
 
       const bumpTex = createSkinBumpTexture();
       const skinMat = createRealisticSkinMaterial(bumpTex);
+      this.skinMat = skinMat;
       const mandalaTex = createPalmMandalaTexture();
       const tipGlowTex = createTipGlowTexture();
 

@@ -1,5 +1,6 @@
-// Genshin Impact / Zelda BotW Stylized Open-World Landscape Engine
-// Sculpted FBM Highland Terrain (Poly Haven 1K PBR Splatting) + 18,000 GPU Wind-Swaying Grass + Voronoi Lake/Waterfall + Ghibli Trees + Zelda Zonai Shrine Aura
+// Cohesive AAA Coastal Island Sanctuary Engine (60 FPS Architecture!)
+// Powered by Official Three.js Sky.js (Physical Atmospheric Scattering) + Water.js (Real-Time Mirror-Reflective Ocean)
+// + Real Poly Haven 512px PBR Splatting + 2,800 Lush Near-Field GPU Grass + Unified Painterly Foliage
 (function () {
   function hash2(x, z) {
     const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
@@ -21,10 +22,8 @@
   }
 
   function fbm(x, z) {
-    let v = 0;
-    let amp = 0.52;
-    let freq = 1.0;
-    for (let i = 0; i < 4; i++) {
+    let v = 0, amp = 0.52, freq = 1.0;
+    for (let i = 0; i < 3; i++) {
       v += (valueNoise(x * freq, z * freq) * 2 - 1) * amp;
       freq *= 2.04;
       amp *= 0.48;
@@ -37,50 +36,36 @@
     return t * t * (3 - 2 * t);
   }
 
-  // Deterministic open-world highland terrain heightmap shared by terrain, grass, models & player
+  // Sculpted Coastal Island Sanctuary Heightmap (rises smoothly out of the reflective Three.js Ocean!)
   function getTerrainHeight(x, z) {
-    // 1. Sacred Sanctuary Plaza & Central Causeway (flat elevated marble terrace)
-    const inRoad = smoothstep(10.5, 5.2, Math.abs(x)) * smoothstep(-34, -26, z) * smoothstep(26, 18, z);
-    const inPlaza = 1 - smoothstep(11.5, 19.5, Math.hypot(x, z - 2));
+    // 1. Flat Sacred Marble Sanctuary Courtyard & Causeway (z: -32..22, |x| < 11)
+    const inRoad = smoothstep(10.5, 5.2, Math.abs(x)) * smoothstep(-34, -26, z) * smoothstep(25, 18, z);
+    const inPlaza = 1 - smoothstep(11.5, 19.0, Math.hypot(x, z - 2));
     const flatMask = Math.min(1, Math.max(inRoad, inPlaza));
 
-    // 2. Rolling Mondstadt / Hyrule alpine hills surrounding the valley
-    const r = Math.hypot(x, z + 4);
-    const hillFactor = smoothstep(15, 62, r);
-    const broadHills = (fbm(x * 0.022 + 3.1, z * 0.022 - 1.7) * 0.5 + 0.5) * 15.5 * hillFactor;
-    const midRoll = fbm(x * 0.055 - 2.3, z * 0.055 + 4.2) * 2.4 * smoothstep(14, 34, r);
-    const outerRim = Math.pow(smoothstep(52, 118, r), 1.65) * (24 + (fbm(x * 0.032, z * 0.032) * 0.5 + 0.5) * 22);
+    // 2. Island radial envelope: scenic coastal cliffs on West/North, open sparkling sea bay on East/South!
+    const r = Math.hypot(x * 0.95, (z + 6) * 0.88);
+    const hillArc = smoothstep(16, 46, r) * (1 - smoothstep(54, 78, r));
+    const northWestRidge = smoothstep(12, -16, x) * 0.45 + smoothstep(14, -26, z) * 0.55;
+    const rolling = (fbm(x * 0.032 + 2.1, z * 0.032 - 1.4) * 0.5 + 0.5) * 11.5 * hillArc * (0.45 + northWestRidge);
 
-    let y = broadHills + midRoll + outerRim;
+    let y = 0.35 + rolling;
 
-    // 3. Scenic Western Zelda Shrine Plateau (elevated overlook at x=-24, z=-10)
-    const dShrine = Math.hypot((x + 24) * 0.88, (z + 10) * 0.92);
-    const shrinePlateau = 1 - smoothstep(6.2, 14.5, dShrine);
-    y = y * (1 - shrinePlateau) + 3.8 * shrinePlateau;
+    // 3. Flatten central sanctuary plaza smoothly to y = 0.25 (elevated cleanly above sea level y = -0.75)
+    y = y * (1 - flatMask * 0.96) + 0.22 * (flatMask * 0.96);
 
-    // 4. North-East Waterfall Cliff Massif (x=36, z=-30)
-    const dWfCliff = Math.hypot((x - 36) * 0.72, (z + 32) * 0.85);
-    const wfCliff = 1 - smoothstep(6, 19, dWfCliff);
-    y += wfCliff * 16.5;
-
-    // 5. Flatten central sanctuary avenue & plaza smoothly
-    y *= 1 - flatMask * 0.96;
-
-    // 6. Sculpt Eastern Turquoise Highland Lake basin (x=30, z=-2)
-    const dLake = Math.hypot((x - 31) * 0.86, (z + 2) * 0.62);
-    if (dLake < 19.5) {
-      const lakeDip = 1 - smoothstep(9.5, 19.5, dLake);
-      y = y * (1 - lakeDip) - 2.85 * lakeDip;
+    // 4. Eastern Sparkling Sea Bay (opens gracefully to the real-time reflective Three.js Water.js ocean!)
+    const dBay = Math.hypot((x - 32) * 0.82, (z + 2) * 0.64);
+    if (dBay < 22) {
+      const bayDip = 1 - smoothstep(9.5, 22, dBay);
+      y = y * (1 - bayDip) - 3.2 * bayDip;
     }
 
-    return y;
-  }
+    // 5. Outer island coastline dips cleanly below sea level (r > 56 -> ocean floor y = -4.2)
+    const coastFall = smoothstep(50, 74, r);
+    y = y * (1 - coastFall) - 4.2 * coastFall;
 
-  function getTerrainSlope(x, z) {
-    const e = 0.75;
-    const hx = (getTerrainHeight(x + e, z) - getTerrainHeight(x - e, z)) / (2 * e);
-    const hz = (getTerrainHeight(x, z + e) - getTerrainHeight(x, z - e)) / (2 * e);
-    return Math.min(1, Math.hypot(hx, hz));
+    return y;
   }
 
   function loadRepeatTex(url, rx, ry, isColor = true) {
@@ -92,9 +77,47 @@
     return tex;
   }
 
-  // 1. Sculpted Highland Terrain with Real 512px Poly Haven PBR Grass / Cliff / Cobblestone Splatting Shader
+  // 1. Official Three.js Preetham Physical Atmospheric Sky (`Sky.js`)!
+  function buildOfficialPhysicalSky(scene, sunDir) {
+    if (typeof THREE.Sky !== 'function') return null;
+    const sky = new THREE.Sky();
+    sky.scale.setScalar(4500);
+    const u = sky.material.uniforms;
+    u.turbidity.value = 6.5;
+    u.rayleigh.value = 1.8;
+    u.mieCoefficient.value = 0.0045;
+    u.mieDirectionalG.value = 0.82;
+    u.sunPosition.value.copy(sunDir).multiplyScalar(400);
+    scene.add(sky);
+    return { mesh: sky, uniforms: u };
+  }
+
+  // 2. Official Three.js Real-Time Mirror-Reflective Ocean (`Water.js` + `waternormals.jpg`, 256px RT for locked 60 FPS!)
+  function buildOfficialReflectiveWater(scene, sunDir) {
+    if (typeof THREE.Water !== 'function') return null;
+    const waterGeo = new THREE.PlaneGeometry(520, 520);
+    const waterNormals = new THREE.TextureLoader().load('assets/env/waternormals.jpg', (t) => {
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    });
+    const water = new THREE.Water(waterGeo, {
+      textureWidth: 256,
+      textureHeight: 256,
+      waterNormals,
+      sunDirection: sunDir.clone().normalize(),
+      sunColor: 0xfff0cc,
+      waterColor: 0x0b4b6b,
+      distortionScale: 2.6,
+      fog: scene.fog !== undefined,
+    });
+    water.rotation.x = -Math.PI / 2;
+    water.position.y = -0.75;
+    scene.add(water);
+    return { mesh: water, uniforms: water.material.uniforms };
+  }
+
+  // 3. Sculpted Coastal Island Terrain (76x76 vertices + 512px Poly Haven PBR Splatting + Safe Fallback!)
   function buildTerrain(scene, sunDir) {
-    const geo = new THREE.PlaneGeometry(250, 250, 96, 96);
+    const geo = new THREE.PlaneGeometry(176, 176, 76, 76);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
@@ -104,12 +127,12 @@
     }
     geo.computeVertexNormals();
 
-    const grassDiff = loadRepeatTex('assets/pbr/textures/grass_diff.jpg', 28, 28, true);
-    const grassNor  = loadRepeatTex('assets/pbr/textures/grass_nor.jpg', 28, 28, false);
-    const cliffDiff = loadRepeatTex('assets/pbr/textures/cliff_diff.jpg', 22, 22, true);
-    const cliffNor  = loadRepeatTex('assets/pbr/textures/cliff_nor.jpg', 22, 22, false);
-    const cobbleDiff = loadRepeatTex('assets/pbr/textures/cobble_diff.jpg', 36, 36, true);
-    const cobbleNor  = loadRepeatTex('assets/pbr/textures/cobble_nor.jpg', 36, 36, false);
+    const grassDiff = loadRepeatTex('assets/pbr/textures/grass_diff.jpg', 20, 20, true);
+    const grassNor  = loadRepeatTex('assets/pbr/textures/grass_nor.jpg', 20, 20, false);
+    const cliffDiff = loadRepeatTex('assets/pbr/textures/cliff_diff.jpg', 16, 16, true);
+    const cliffNor  = loadRepeatTex('assets/pbr/textures/cliff_nor.jpg', 16, 16, false);
+    const cobbleDiff = loadRepeatTex('assets/pbr/textures/cobble_diff.jpg', 26, 26, true);
+    const cobbleNor  = loadRepeatTex('assets/pbr/textures/cobble_nor.jpg', 26, 26, false);
 
     const uniforms = {
       uGrassDiff: { value: grassDiff },
@@ -120,10 +143,10 @@
       uCobbleNor:  { value: cobbleNor },
       uSunDir:    { value: sunDir.clone().normalize() },
       uSunCol:    { value: new THREE.Color(0xfff1d2) },
-      uSkyCol:    { value: new THREE.Color(0x7cc8ff) },
-      uFogCol:    { value: new THREE.Color(0x9ed4f0) },
-      uFogDensity: { value: 0.0042 },
-      uGrassTint: { value: new THREE.Color(0x7ac852) },
+      uSkyCol:    { value: new THREE.Color(0x88c8f5) },
+      uFogCol:    { value: new THREE.Color(0xbadcf2) },
+      uFogDensity: { value: 0.0036 },
+      uGrassTint: { value: new THREE.Color(0x629e44) },
     };
 
     const mat = new THREE.ShaderMaterial({
@@ -131,9 +154,7 @@
       vertexShader: `
         varying vec3 vWorldPos;
         varying vec3 vWorldNormal;
-        varying vec2 vUv;
         void main() {
-          vUv = uv;
           vec4 wp = modelMatrix * vec4(position, 1.0);
           vWorldPos = wp.xyz;
           vWorldNormal = normalize(mat3(modelMatrix) * normal);
@@ -156,11 +177,8 @@
 
         varying vec3 vWorldPos;
         varying vec3 vWorldNormal;
-        varying vec2 vUv;
 
-        float hash21(vec2 p) {
-          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-        }
+        float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float vnoise(vec2 p) {
           vec2 i = floor(p); vec2 f = fract(p);
           f = f * f * (3.0 - 2.0 * f);
@@ -171,91 +189,70 @@
         void main() {
           vec3 N = normalize(vWorldNormal);
           float slope = 1.0 - clamp(N.y, 0.0, 1.0);
-          vec2 uvGrass = vWorldPos.xz * 0.095;
-          vec2 uvCliff = vWorldPos.xz * 0.07 + vec2(0.0, vWorldPos.y * 0.09);
+          vec2 uvGrass = vWorldPos.xz * 0.09;
+          vec2 uvCliff = vWorldPos.xz * 0.075 + vec2(0.0, vWorldPos.y * 0.09);
           vec2 uvCobble = vWorldPos.xz * 0.16;
 
-          // Sample real 512px Poly Haven PBR diffuse + detail normal with safe procedural fallback (NEVER black!)
           vec3 gRaw = texture2D(uGrassDiff, uvGrass).rgb;
           vec3 cRaw = texture2D(uCliffDiff, uvCliff).rgb;
           vec3 pRaw = texture2D(uCobbleDiff, uvCobble).rgb;
 
-          float gLoaded = step(0.01, dot(gRaw, vec3(1.0)));
-          float cLoaded = step(0.01, dot(cRaw, vec3(1.0)));
-          float pLoaded = step(0.01, dot(pRaw, vec3(1.0)));
-
-          float stonePattern = 0.78 + 0.22 * vnoise(vWorldPos.xz * 1.45);
-          vec3 gTex = mix(vec3(0.32, 0.56, 0.24) * (0.88 + 0.22 * vnoise(vWorldPos.xz * 0.8)), gRaw, gLoaded);
-          vec3 cTex = mix(vec3(0.46, 0.44, 0.40) * (0.85 + 0.25 * vnoise(vWorldPos.xz * 0.6)), cRaw, cLoaded);
-          vec3 pTex = mix(vec3(0.44, 0.41, 0.37) * stonePattern, pRaw, pLoaded);
+          vec3 gTex = mix(vec3(0.32, 0.50, 0.24), gRaw, step(0.01, dot(gRaw, vec3(1.0))));
+          vec3 cTex = mix(vec3(0.48, 0.45, 0.40), cRaw, step(0.01, dot(cRaw, vec3(1.0))));
+          vec3 pTex = mix(vec3(0.44, 0.41, 0.36), pRaw, step(0.01, dot(pRaw, vec3(1.0))));
 
           vec3 gNor = texture2D(uGrassNor, uvGrass).rgb * 2.0 - 1.0;
           vec3 cNor = texture2D(uCliffNor, uvCliff).rgb * 2.0 - 1.0;
           vec3 pNor = texture2D(uCobbleNor, uvCobble).rgb * 2.0 - 1.0;
 
-          // Genshin/BotW painterly sunlit emerald meadow variation
-          float macroVar = vnoise(vWorldPos.xz * 0.045);
-          vec3 lushGrass = mix(gTex * uGrassTint * 1.62, vec3(0.36, 0.70, 0.28) * (0.88 + 0.30 * gTex.g), 0.42);
-          lushGrass *= mix(0.90, 1.16, macroVar);
+          float macroVar = vnoise(vWorldPos.xz * 0.05);
+          vec3 lushGrass = gTex * uGrassTint * 1.48 * mix(0.88, 1.14, macroVar);
+          float cliffMask = smoothstep(0.14, 0.34, slope);
+          vec3 cliffCol = cTex * vec3(1.16, 1.12, 1.04) + vec3(0.08, 0.08, 0.07);
 
-          // Sunlit Hyrule/Liyue weathered limestone cliffs on steep slopes & high elevation
-          float cliffMask = smoothstep(0.14, 0.36, slope + smoothstep(18.0, 34.0, vWorldPos.y) * 0.18);
-          vec3 cliffCol = cTex * vec3(1.24, 1.20, 1.12) + vec3(0.14, 0.15, 0.14);
-
-          // Ancient Sanctuary Plaza & Causeway Cobblestone Splatting + Golden Ley-Line Inlay!
+          // Sanctuary Flagstone Plaza & Golden Ley-Line Inlay
           float plazaR = length(vWorldPos.xz - vec2(0.0, 2.0));
           float plazaMask = 1.0 - smoothstep(10.8, 13.6, plazaR);
           float roadMask = (1.0 - smoothstep(3.8, 5.4, abs(vWorldPos.x)))
                          * smoothstep(-34.0, -28.0, vWorldPos.z)
                          * smoothstep(24.0, 19.0, vWorldPos.z);
           float stoneMask = clamp(max(plazaMask, roadMask) * (1.0 - cliffMask), 0.0, 1.0);
-          vec3 stoneCol = pTex * vec3(1.22, 1.17, 1.08);
+          vec3 stoneCol = pTex * vec3(1.18, 1.13, 1.05);
           float leyRing = smoothstep(0.22, 0.0, abs(plazaR - 10.2)) + smoothstep(0.18, 0.0, abs(abs(vWorldPos.x) - 3.9)) * roadMask;
-          stoneCol += vec3(0.45, 0.34, 0.12) * leyRing * 0.65;
+          stoneCol += vec3(0.42, 0.32, 0.11) * leyRing * 0.65;
 
-          // Sandy-pebble wet lakebed & shoreline around eastern lake
-          float shoreMask = 1.0 - smoothstep(-0.3, 0.85, vWorldPos.y);
-          vec3 sandCol = mix(vec3(0.54, 0.50, 0.38), vec3(0.20, 0.42, 0.48), smoothstep(0.2, -1.8, vWorldPos.y));
+          // Warm golden coastal beach sand transitioning into the sea
+          float beachMask = 1.0 - smoothstep(-0.6, 0.65, vWorldPos.y);
+          vec3 sandCol = mix(vec3(0.66, 0.60, 0.46), vec3(0.22, 0.36, 0.42), smoothstep(-0.5, -2.4, vWorldPos.y));
 
           vec3 albedo = mix(lushGrass, cliffCol, cliffMask);
-          albedo = mix(albedo, sandCol, shoreMask * 0.86);
+          albedo = mix(albedo, sandCol, beachMask * 0.9);
           albedo = mix(albedo, stoneCol, stoneMask);
 
-          // Blend surface detail normal for crisp PBR micro-relief
-          vec3 detailN = mix(gNor, cNor, cliffMask);
-          detailN = mix(detailN, pNor, stoneMask);
-          vec3 perturbedN = normalize(N + vec3(detailN.x, 0.0, detailN.y) * 0.32);
+          vec3 detailN = mix(mix(gNor, cNor, cliffMask), pNor, stoneMask);
+          vec3 pN = normalize(N + vec3(detailN.x, 0.0, detailN.y) * 0.34);
 
-          // Genshin/Zelda Stylized Sun + Luminous Sky Hemisphere Lighting
-          float ndl = dot(perturbedN, normalize(uSunDir));
-          float wrappedDiff = smoothstep(-0.28, 0.75, ndl);
-          float toonLift = mix(wrappedDiff, smoothstep(0.08, 0.40, ndl), 0.25);
+          float ndl = max(0.0, dot(pN, normalize(uSunDir)));
+          vec3 hemiAmb = mix(vec3(0.24, 0.30, 0.36), uSkyCol * 0.64, clamp(N.y * 0.5 + 0.5, 0.0, 1.0));
+          vec3 lit = albedo * (hemiAmb + uSunCol * ndl * 1.18);
 
-          vec3 hemiAmb = mix(vec3(0.28, 0.38, 0.46), uSkyCol * 0.72, clamp(N.y * 0.5 + 0.5, 0.0, 1.0));
-          vec3 lit = albedo * (hemiAmb + uSunCol * toonLift * 1.15);
-
-          // Aerial blue-azure atmospheric perspective on distant hills
           float dist = length(cameraPosition - vWorldPos);
           float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 1.75));
-          vec3 finalCol = mix(lit, uFogCol, clamp(fogFactor, 0.0, 0.92));
-
-          gl_FragColor = vec4(finalCol, 1.0);
+          gl_FragColor = vec4(mix(lit, uFogCol, clamp(fogFactor, 0.0, 0.92)), 1.0);
         }
       `,
     });
 
     const mesh = new THREE.Mesh(geo, mat);
-    mesh.receiveShadow = true;
     scene.add(mesh);
     return { mesh, uniforms };
   }
 
-  // 2. 6,500 Lush Wide GPU-Instanced Wind-Swaying Genshin/Zelda Grass Blades + 550 Blooming Wildflowers (Ultra-Fast 60 FPS!)
+  // 4. 2,800 Lush Near-Field GPU Wind-Swaying Grass Blades (1 Draw Call, Ultra-Fast 60 FPS!)
   function buildStylizedGrassField(scene, sunDir) {
-    // 3-segment fuller curved tapered blade geometry (lush visual coverage at 3x lower GPU cost!)
     const bladeGeo = new THREE.BufferGeometry();
-    const w0 = 0.125, w1 = 0.088, w2 = 0.042;
-    const h1 = 0.30, h2 = 0.62, h3 = 0.96;
+    const w0 = 0.14, w1 = 0.095, w2 = 0.04;
+    const h1 = 0.32, h2 = 0.66, h3 = 1.02;
     const verts = new Float32Array([
       -w0, 0, 0,    w0, 0, 0,    -w1, h1, 0.02,
        w0, 0, 0,    w1, h1, 0.02, -w1, h1, 0.02,
@@ -272,38 +269,31 @@
     ]);
     bladeGeo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
     bladeGeo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-    bladeGeo.computeVertexNormals();
 
-    const COUNT = 6500;
+    const COUNT = 2800;
     const offsets = new Float32Array(COUNT * 3);
     const scales = new Float32Array(COUNT);
     const angles = new Float32Array(COUNT);
     const tints = new Float32Array(COUNT);
 
-    let placed = 0;
-    let seed = 1337;
-    const rand = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
+    let placed = 0, seed = 1337, guard = 0;
+    const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 
-    let guard = 0;
     while (placed < COUNT && guard < COUNT * 3) {
       guard++;
       const ang = rand() * Math.PI * 2;
-      const rad = 11.5 + Math.pow(rand(), 0.72) * 54;
+      const rad = 12.2 + Math.pow(rand(), 0.78) * 34;
       const x = Math.cos(ang) * rad;
-      const z = Math.sin(ang) * rad - 2;
-
-      if (Math.hypot(x, z - 2) < 12.6) continue;
-      if (Math.abs(x) < 5.0 && z > -31 && z < 23) continue;
+      const z = Math.sin(ang) * rad - 4;
+      if (Math.hypot(x, z - 2) < 12.8) continue;
+      if (Math.abs(x) < 5.2 && z > -32 && z < 22) continue;
       const y = getTerrainHeight(x, z);
-      if (y < 0.12 || y > 15.0) continue;
+      if (y < 0.25 || y > 11.5) continue;
 
       offsets[placed * 3] = x;
       offsets[placed * 3 + 1] = y - 0.04;
       offsets[placed * 3 + 2] = z;
-      scales[placed] = 0.72 + rand() * 0.78;
+      scales[placed] = 0.78 + rand() * 0.72;
       angles[placed] = rand() * Math.PI * 2;
       tints[placed] = rand();
       placed++;
@@ -321,11 +311,11 @@
     const grassUniforms = {
       uTime: { value: 0 },
       uSunDir: { value: sunDir.clone().normalize() },
-      uBaseCol: { value: new THREE.Color(0x1f5c34) },
-      uMidCol:  { value: new THREE.Color(0x4ea83a) },
-      uTipCol:  { value: new THREE.Color(0xbce654) },
-      uFogCol:  { value: new THREE.Color(0x9ed4f0) },
-      uFogDensity: { value: 0.0042 },
+      uBaseCol: { value: new THREE.Color(0x224a2c) },
+      uMidCol:  { value: new THREE.Color(0x4c883c) },
+      uTipCol:  { value: new THREE.Color(0xa6cc54) },
+      uFogCol:  { value: new THREE.Color(0xbadcf2) },
+      uFogDensity: { value: 0.0036 },
       uWindStrength: { value: 1.0 },
     };
 
@@ -337,33 +327,25 @@
         attribute float aScale;
         attribute float aAngle;
         attribute float aTint;
-
         uniform float uTime;
         uniform float uWindStrength;
-
         varying float vH;
         varying float vTint;
         varying float vWave;
         varying vec3 vWorldPos;
-
         void main() {
           vH = uv.y;
           vTint = aTint;
-
-          float c = cos(aAngle);
-          float s = sin(aAngle);
+          float c = cos(aAngle), s = sin(aAngle);
           vec3 p = position * aScale;
           vec3 rotP = vec3(p.x * c - p.z * s, p.y, p.x * s + p.z * c);
-
-          // Rolling Genshin / BotW meadow wind wave sweeping diagonally across the valley!
-          float wave = sin(aOffset.x * 0.14 + aOffset.z * 0.11 - uTime * 2.25)
-                     + 0.45 * sin(aOffset.x * 0.31 - aOffset.z * 0.22 - uTime * 3.8 + aTint * 6.28);
+          float wave = sin(aOffset.x * 0.14 + aOffset.z * 0.11 - uTime * 2.1)
+                     + 0.4 * sin(aOffset.x * 0.28 - aOffset.z * 0.22 - uTime * 3.5 + aTint * 6.28);
           vWave = wave * 0.5 + 0.5;
-          float bend = (vH * vH) * (0.28 + 0.22 * wave) * uWindStrength * aScale;
+          float bend = (vH * vH) * (0.26 + 0.20 * wave) * uWindStrength * aScale;
           rotP.x += bend * 0.85;
           rotP.z += bend * 0.52;
-          rotP.y -= abs(bend) * 0.22;
-
+          rotP.y -= abs(bend) * 0.20;
           vec3 wp = aOffset + rotP;
           vWorldPos = wp;
           gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
@@ -376,26 +358,20 @@
         uniform vec3 uSunDir;
         uniform vec3 uFogCol;
         uniform float uFogDensity;
-
         varying float vH;
         varying float vTint;
         varying float vWave;
         varying vec3 vWorldPos;
-
         void main() {
           vec3 col = mix(uBaseCol, uMidCol, smoothstep(0.0, 0.55, vH));
           col = mix(col, uTipCol, smoothstep(0.52, 1.0, vH));
-
-          // Golden-green translucent sunlight shimmer on wind-swept waves
-          vec3 viewDir = normalize(cameraPosition - vWorldPos);
-          float backlit = pow(max(0.0, dot(-viewDir, normalize(uSunDir))), 2.5);
-          col += vec3(0.32, 0.36, 0.08) * (backlit * 0.55 + vWave * 0.24) * vH;
-          col *= 0.88 + 0.26 * vTint;
-
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          float backlit = pow(max(0.0, dot(-V, normalize(uSunDir))), 2.5);
+          col += vec3(0.28, 0.30, 0.08) * (backlit * 0.5 + vWave * 0.2) * vH;
+          col *= 0.88 + 0.24 * vTint;
           float dist = length(cameraPosition - vWorldPos);
-          float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 1.85));
-          col = mix(col, uFogCol, clamp(fogFactor, 0.0, 0.94));
-          gl_FragColor = vec4(col, 1.0);
+          float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 1.75));
+          gl_FragColor = vec4(mix(col, uFogCol, clamp(fogFactor, 0.0, 0.92)), 1.0);
         }
       `,
     });
@@ -403,309 +379,25 @@
     const grassMesh = new THREE.Mesh(instGeo, grassMat);
     grassMesh.frustumCulled = false;
     scene.add(grassMesh);
-
-    // Scatter 550 colorful Mondstadt Wildflowers (Sweet Flowers, Windwheel Asters, Cecilias)
-    const flowerGeo = new THREE.CircleGeometry(0.16, 5);
-    const flowerMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
-    const FLOWER_COUNT = 550;
-    const flowerInst = new THREE.InstancedMesh(flowerGeo, flowerMat, FLOWER_COUNT);
-    const dummy = new THREE.Object3D();
-    const palette = [new THREE.Color(0xffe45e), new THREE.Color(0xffffff), new THREE.Color(0x7cd4ff), new THREE.Color(0xff94b8)];
-    let fIdx = 0;
-    for (let i = 0; i < FLOWER_COUNT * 2 && fIdx < FLOWER_COUNT; i++) {
-      const ang = rand() * Math.PI * 2;
-      const rad = 13.5 + rand() * 44;
-      const x = Math.cos(ang) * rad;
-      const z = Math.sin(ang) * rad - 2;
-      if (Math.abs(x) < 5.2 && z > -30 && z < 22) continue;
-      const y = getTerrainHeight(x, z);
-      if (y < 0.2 || y > 13.5 || getTerrainSlope(x, z) > 0.34) continue;
-      dummy.position.set(x, y + 0.22 + rand() * 0.16, z);
-      dummy.rotation.set(-Math.PI * 0.35 + (rand() - 0.5) * 0.4, rand() * Math.PI * 2, 0);
-      dummy.scale.setScalar(0.75 + rand() * 0.7);
-      dummy.updateMatrix();
-      flowerInst.setMatrixAt(fIdx, dummy.matrix);
-      flowerInst.setColorAt(fIdx, palette[fIdx % palette.length]);
-      fIdx++;
-    }
-    flowerInst.count = fIdx;
-    flowerInst.instanceMatrix.needsUpdate = true;
-    if (flowerInst.instanceColor) flowerInst.instanceColor.needsUpdate = true;
-    scene.add(flowerInst);
-
-    return { grassMesh, grassUniforms, flowerInst };
+    return { grassMesh, grassUniforms };
   }
 
-  // 3. Zelda BotW / Genshin Voronoi Turquoise Mountain Lake + Cascading Cliff Waterfall
-  function buildAnimeWaterAndWaterfall(scene, sunDir) {
-    const waterUniforms = {
-      uTime: { value: 0 },
-      uSunDir: { value: sunDir.clone().normalize() },
-      uDeepCol: { value: new THREE.Color(0x0b5d8a) },
-      uShallowCol: { value: new THREE.Color(0x28c8d8) },
-      uFoamCol: { value: new THREE.Color(0xeefcff) },
-      uFogCol: { value: new THREE.Color(0x9ed4f0) },
-      uFogDensity: { value: 0.0042 },
-    };
-
-    const waterMat = new THREE.ShaderMaterial({
-      uniforms: waterUniforms,
-      transparent: true,
-      vertexShader: `
-        uniform float uTime;
-        varying vec3 vWorldPos;
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          vec3 p = position;
-          p.z += sin(p.x * 0.65 + uTime * 1.9) * 0.06 + cos(p.y * 0.55 - uTime * 1.4) * 0.05;
-          vec4 wp = modelMatrix * vec4(p, 1.0);
-          vWorldPos = wp.xyz;
-          gl_Position = projectionMatrix * viewMatrix * wp;
-        }
-      `,
-      fragmentShader: `
-        uniform float uTime;
-        uniform vec3 uSunDir;
-        uniform vec3 uDeepCol;
-        uniform vec3 uShallowCol;
-        uniform vec3 uFoamCol;
-        uniform vec3 uFogCol;
-        uniform float uFogDensity;
-
-        varying vec3 vWorldPos;
-        varying vec2 vUv;
-
-        vec2 hash22(vec2 p) {
-          p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
-          return fract(sin(p) * 43758.5453);
-        }
-
-        // Voronoi cell caustics (Zelda Wind Waker / BotW / Genshin signature water!)
-        float voronoi(vec2 x) {
-          vec2 n = floor(x);
-          vec2 f = fract(x);
-          float md = 8.0;
-          for (int j = -1; j <= 1; j++) {
-            for (int i = -1; i <= 1; i++) {
-              vec2 g = vec2(float(i), float(j));
-              vec2 o = hash22(n + g);
-              o = 0.5 + 0.45 * sin(uTime * 1.35 + 6.2831 * o);
-              vec2 r = g + o - f;
-              md = min(md, dot(r, r));
-            }
-          }
-          return sqrt(md);
-        }
-
-        void main() {
-          vec2 uvW = vWorldPos.xz * 0.34;
-          float v1 = voronoi(uvW + vec2(uTime * 0.14, -uTime * 0.09));
-          float v2 = voronoi(uvW * 1.65 - vec2(uTime * 0.11, uTime * 0.13));
-          float caustic = smoothstep(0.42, 0.72, v1) * 0.55 + smoothstep(0.46, 0.76, v2) * 0.45;
-
-          float radial = length((vUv - 0.5) * 2.0);
-          vec3 col = mix(uDeepCol, uShallowCol, smoothstep(0.25, 0.92, radial));
-          col = mix(col, uFoamCol, caustic * 0.42);
-
-          // Crisp anime shoreline foam ripple rings
-          float edgeBand = smoothstep(0.76, 0.96, radial);
-          float ripple = smoothstep(0.55, 0.85, sin(radial * 26.0 - uTime * 3.2) * 0.5 + 0.5);
-          col = mix(col, uFoamCol, edgeBand * ripple * 0.78);
-
-          // Sun specular sparkle on ripples
-          vec3 V = normalize(cameraPosition - vWorldPos);
-          vec3 N = normalize(vec3(sin(uvW.x * 5.0 + uTime * 2.4) * 0.07, 1.0, cos(uvW.y * 5.0 - uTime * 2.1) * 0.07));
-          float spec = pow(max(0.0, dot(reflect(-normalize(uSunDir), N), V)), 64.0);
-          col += vec3(1.0, 0.96, 0.84) * spec * 1.25;
-
-          float dist = length(cameraPosition - vWorldPos);
-          float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 1.85));
-          col = mix(col, uFogCol, clamp(fogFactor, 0.0, 0.94));
-
-          gl_FragColor = vec4(col, 0.88);
-        }
-      `,
-    });
-
-    const lakeMesh = new THREE.Mesh(new THREE.PlaneGeometry(36, 48, 36, 36), waterMat);
-    lakeMesh.rotation.x = -Math.PI / 2;
-    lakeMesh.position.set(31, -0.32, -2);
-    scene.add(lakeMesh);
-
-    // Cascading Anime Cliff Waterfall pouring down the NE massif into the lake!
-    const wfUniforms = { uTime: { value: 0 } };
-    const wfMat = new THREE.ShaderMaterial({
-      uniforms: wfUniforms,
-      transparent: true,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      vertexShader: `
-        varying vec2 vUv;
-        void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
-      `,
-      fragmentShader: `
-        uniform float uTime;
-        varying vec2 vUv;
-        void main() {
-          float streak1 = sin(vUv.x * 24.0 + sin(vUv.y * 10.0 + uTime * 4.5)) * 0.5 + 0.5;
-          float streak2 = sin(vUv.x * 46.0 - uTime * 2.0 + vUv.y * 18.0 + uTime * 7.0) * 0.5 + 0.5;
-          float flow = smoothstep(0.28, 0.88, streak1 * 0.6 + streak2 * 0.4);
-          float edgeFade = smoothstep(0.0, 0.16, vUv.x) * smoothstep(1.0, 0.84, vUv.x);
-          float splashBot = smoothstep(0.22, 0.0, vUv.y);
-          float crestTop  = smoothstep(0.86, 1.0, vUv.y);
-          vec3 col = mix(vec3(0.24, 0.82, 0.96), vec3(0.94, 0.99, 1.0), clamp(flow * 0.72 + splashBot * 0.85 + crestTop * 0.7, 0.0, 1.0));
-          float alpha = edgeFade * (0.58 + 0.36 * flow + splashBot * 0.25);
-          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
-        }
-      `,
-    });
-    const waterfallMesh = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 17.5, 8, 16), wfMat);
-    waterfallMesh.position.set(34.5, 7.6, -22.5);
-    waterfallMesh.rotation.y = -0.32;
-    waterfallMesh.rotation.x = 0.14;
-    scene.add(waterfallMesh);
-
-    return { lakeMesh, uniforms: waterUniforms, wfUniforms };
-  }
-
-  // 4. Painterly Makoto Shinkai / Genshin Cumulus Clouds + Smooth Atmospheric Alpine Silhouette Ring
-  function createPainterlyCloudTexture() {
-    const c = document.createElement('canvas');
-    c.width = 512; c.height = 256;
-    const ctx = c.getContext('2d');
-    const puffs = [
-      [140, 168, 72, 48], [210, 138, 92, 68], [285, 130, 88, 66],
-      [355, 160, 74, 52], [250, 165, 128, 54], [185, 118, 62, 52],
-      [318, 122, 66, 52], [252, 102, 74, 58],
-    ];
-    // Soft sky-blue cloud shadow base
-    puffs.forEach(([x, y, rx, ry]) => {
-      const g = ctx.createRadialGradient(x, y + 10, rx * 0.1, x, y + 10, rx);
-      g.addColorStop(0, 'rgba(186, 214, 240, 0.72)');
-      g.addColorStop(0.65, 'rgba(164, 198, 232, 0.34)');
-      g.addColorStop(1, 'rgba(164, 198, 232, 0)');
-      ctx.fillStyle = g;
-      ctx.save();
-      ctx.translate(x, y + 10);
-      ctx.scale(1, ry / rx);
-      ctx.beginPath();
-      ctx.arc(0, 0, rx, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    });
-    // Creamy sunlit anime cumulus crown puffs
-    puffs.forEach(([x, y, rx, ry]) => {
-      const g = ctx.createRadialGradient(x - rx * 0.12, y - ry * 0.25, rx * 0.08, x, y, rx * 0.92);
-      g.addColorStop(0, 'rgba(255, 253, 246, 0.95)');
-      g.addColorStop(0.55, 'rgba(244, 249, 255, 0.75)');
-      g.addColorStop(1, 'rgba(240, 246, 255, 0)');
-      ctx.fillStyle = g;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(1, ry / rx);
-      ctx.beginPath();
-      ctx.arc(0, 0, rx * 0.92, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    });
-    const tex = new THREE.CanvasTexture(c);
-    tex.encoding = THREE.sRGBEncoding;
-    return tex;
-  }
-
-  function buildSkyAtmosphereAndIslands(scene) {
-    const cloudTex = createPainterlyCloudTexture();
-    const clouds = [];
-    const cloudGroup = new THREE.Group();
-    for (let i = 0; i < 16; i++) {
-      const ang = (i / 16) * Math.PI * 2 + (i % 2) * 0.14;
-      const dist = 108 + (i % 3) * 24;
-      const h = 30 + (i % 4) * 9;
-      const mat = new THREE.SpriteMaterial({
-        map: cloudTex,
-        color: 0xffffff,
-        transparent: true,
-        opacity: 0.88,
-        depthWrite: false,
-      });
-      const sp = new THREE.Sprite(mat);
-      sp.position.set(Math.cos(ang) * dist, h, Math.sin(ang) * dist);
-      const w = 52 + (i % 3) * 20;
-      sp.scale.set(w, w * 0.48, 1);
-      cloudGroup.add(sp);
-      clouds.push({ sp, ang, dist, h, speed: 0.007 + (i % 3) * 0.003 });
-    }
-    scene.add(cloudGroup);
-
-    // Smooth Layered Distant Alpine Mountain Silhouette Ring (NO geometric cones!)
-    const ringGeo = new THREE.CylinderGeometry(138, 146, 56, 96, 6, true);
-    const rPos = ringGeo.attributes.position;
-    for (let i = 0; i < rPos.count; i++) {
-      const vx = rPos.getX(i);
-      const vy = rPos.getY(i);
-      const vz = rPos.getZ(i);
-      if (vy > -20) {
-        const ang = Math.atan2(vz, vx);
-        const ridge =
-          Math.sin(ang * 5.0 + 0.8) * 11 +
-          Math.sin(ang * 11.0 - 1.4) * 6.5 +
-          Math.cos(ang * 19.0 + 2.2) * 3.8 +
-          Math.sin(ang * 31.0) * 1.8;
-        const hNorm = (vy + 28) / 56;
-        rPos.setY(i, vy + ridge * hNorm);
-      }
-    }
-    ringGeo.computeVertexNormals();
-    const mountainRingMat = new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      transparent: true,
-      depthWrite: false,
-      uniforms: {
-        uTopCol: { value: new THREE.Color(0x6d98c4) },
-        uBotCol: { value: new THREE.Color(0xb2dcf2) },
-      },
-      vertexShader: `
-        varying float vH;
-        void main() {
-          vH = clamp((position.y + 18.0) / 54.0, 0.0, 1.0);
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: `
-        uniform vec3 uTopCol;
-        uniform vec3 uBotCol;
-        varying float vH;
-        void main() {
-          vec3 col = mix(uBotCol, uTopCol, smoothstep(0.08, 0.85, vH));
-          float alpha = smoothstep(0.0, 0.14, vH) * 0.84;
-          gl_FragColor = vec4(col, alpha);
-        }
-      `,
-    });
-    const mountainRing = new THREE.Mesh(ringGeo, mountainRingMat);
-    mountainRing.position.y = 14;
-    scene.add(mountainRing);
-
-    return { clouds, celestia: null, mountainRingMat };
-  }
-
-  // 5. Luminous 4-Band Ghibli / BotW / Genshin Stylized Foliage Shader + Organic Gnarled Tree Trunk
-  const GHIBLI_PALETTES = {
-    emerald: [0x9cf05a, 0x56be4c, 0x328a58, 0x24624c],
-    golden:  [0xffe872, 0xf2b03e, 0xc8742c, 0x8a4822],
-    sakura:  [0xffe0ee, 0xffa6ca, 0xdc78a4, 0x9c527a],
+  // 5. Unified Natural Painterly Foliage Shader (cohesive sunlit olive-emerald, golden cypress & muted pale blossom!)
+  const NATURAL_PALETTES = {
+    emerald: [0x8ec458, 0x4f8d44, 0x2d5c3a, 0x1a382c],
+    golden:  [0xf2c864, 0xc98c36, 0x8e5624, 0x4e2d18],
+    sakura:  [0xf4dbd6, 0xd49ea4, 0x9c6876, 0x5c3c4c],
   };
 
   function createGhibliFoliageMaterial(paletteKey, sunDir, sharedTimeUniform) {
-    const pal = GHIBLI_PALETTES[paletteKey] || GHIBLI_PALETTES.emerald;
+    const pal = NATURAL_PALETTES[paletteKey] || NATURAL_PALETTES.emerald;
     return new THREE.ShaderMaterial({
       uniforms: {
         uColorMap: { value: pal.map((h) => new THREE.Color(h)) },
         uSunDir: { value: sunDir.clone().normalize() },
         uTime: sharedTimeUniform,
-        uFogCol: { value: new THREE.Color(0x9ed4f0) },
-        uFogDensity: { value: 0.0042 },
+        uFogCol: { value: new THREE.Color(0xbadcf2) },
+        uFogDensity: { value: 0.0036 },
       },
       vertexShader: `
         uniform float uTime;
@@ -714,7 +406,7 @@
         void main() {
           vec3 p = position;
           vec4 wp0 = modelMatrix * vec4(p, 1.0);
-          float sway = sin(uTime * 1.85 + wp0.x * 0.35 + wp0.z * 0.28) * 0.065;
+          float sway = sin(uTime * 1.7 + wp0.x * 0.35 + wp0.z * 0.28) * 0.055;
           p.x += sway;
           p.z += sway * 0.6;
           vec4 wp = modelMatrix * vec4(p, 1.0);
@@ -730,7 +422,6 @@
         uniform float uFogDensity;
         varying vec3 vWorldNormal;
         varying vec3 vWorldPos;
-
         float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float vnoise(vec2 p) {
           vec2 i = floor(p); vec2 f = fract(p);
@@ -738,29 +429,20 @@
           return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
                      mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
         }
-
         void main() {
           vec3 N = normalize(vWorldNormal);
-          // Painterly sunlit leaf-dapple brushstroke texture (soft Ghibli / Genshin look!)
-          float dapple = vnoise(vWorldPos.xz * 2.1 + vWorldPos.y * 1.4) * 0.34 - 0.14;
+          float dapple = vnoise(vWorldPos.xz * 2.2 + vWorldPos.y * 1.5) * 0.34 - 0.14;
           float b = dot(N, normalize(uSunDir)) + dapple;
-
           vec3 col = uColorMap[3];
-          col = mix(col, uColorMap[2], smoothstep(-0.34, -0.02, b));
-          col = mix(col, uColorMap[1], smoothstep(0.04, 0.36, b));
-          col = mix(col, uColorMap[0], smoothstep(0.42, 0.72, b));
-
-          // Soft luminous sunlight translucency & sky bounce fill
+          col = mix(col, uColorMap[2], smoothstep(-0.35, -0.02, b));
+          col = mix(col, uColorMap[1], smoothstep(0.04, 0.38, b));
+          col = mix(col, uColorMap[0], smoothstep(0.44, 0.74, b));
           vec3 V = normalize(cameraPosition - vWorldPos);
-          float rim = pow(1.0 - max(0.0, dot(N, V)), 2.6) * smoothstep(-0.2, 0.55, b);
-          float backlit = pow(max(0.0, dot(-V, normalize(uSunDir))), 2.2) * 0.22;
-          col += uColorMap[0] * (rim * 0.42 + backlit);
-          col += vec3(0.06, 0.11, 0.16) * (1.0 - smoothstep(-0.2, 0.4, N.y));
-
+          float rim = pow(1.0 - max(0.0, dot(N, V)), 2.8) * smoothstep(-0.2, 0.55, b);
+          col += uColorMap[0] * rim * 0.35;
           float dist = length(cameraPosition - vWorldPos);
           float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 1.75));
-          col = mix(col, uFogCol, clamp(fogFactor, 0.0, 0.92));
-          gl_FragColor = vec4(col, 1.0);
+          gl_FragColor = vec4(mix(col, uFogCol, clamp(fogFactor, 0.0, 0.92)), 1.0);
         }
       `,
     });
@@ -768,55 +450,39 @@
 
   function createOrganicBarkMaterial() {
     const c = document.createElement('canvas');
-    c.width = 256; c.height = 256;
+    c.width = 128; c.height = 128;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#4e3929';
-    ctx.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 90; i++) {
-      const x = (i * 29) % 256;
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(32,20,12,0.45)' : 'rgba(112,86,62,0.32)';
-      ctx.fillRect(x, 0, 3 + (i % 5), 256);
+    ctx.fillStyle = '#4c3828';
+    ctx.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 48; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(28,18,10,0.45)' : 'rgba(104,80,58,0.32)';
+      ctx.fillRect((i * 19) % 128, 0, 2 + (i % 4), 128);
     }
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.encoding = THREE.sRGBEncoding;
     return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, metalness: 0.02 });
   }
-
   const sharedBarkMat = createOrganicBarkMaterial();
 
   function buildOrganicTreeTrunk(trunkHeight) {
     const g = new THREE.Group();
     const curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0, 0, 0),
-      new THREE.Vector3(0.18, trunkHeight * 0.34, 0.1),
-      new THREE.Vector3(-0.12, trunkHeight * 0.72, -0.08),
-      new THREE.Vector3(0.04, trunkHeight, 0.02),
+      new THREE.Vector3(0.16, trunkHeight * 0.35, 0.08),
+      new THREE.Vector3(-0.10, trunkHeight * 0.72, -0.06),
+      new THREE.Vector3(0.03, trunkHeight, 0.02),
     ]);
-    const trunk = new THREE.Mesh(new THREE.TubeGeometry(curve, 10, 0.42, 8, false), sharedBarkMat);
-    // Taper trunk smoothly from flared base to crown
+    const trunk = new THREE.Mesh(new THREE.TubeGeometry(curve, 8, 0.4, 7, false), sharedBarkMat);
     const tp = trunk.geometry.attributes.position;
     for (let i = 0; i < tp.count; i++) {
-      const y = tp.getY(i);
-      const t = Math.max(0, Math.min(1, y / trunkHeight));
-      const scaleXZ = 1.48 - t * 0.88;
-      tp.setX(i, tp.getX(i) * scaleXZ);
-      tp.setZ(i, tp.getZ(i) * scaleXZ);
+      const t = Math.max(0, Math.min(1, tp.getY(i) / trunkHeight));
+      const s = 1.45 - t * 0.85;
+      tp.setX(i, tp.getX(i) * s);
+      tp.setZ(i, tp.getZ(i) * s);
     }
     trunk.geometry.computeVertexNormals();
     g.add(trunk);
-
-    // 3 spreading upper boughs supporting the Ghibli foliage clusters
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * Math.PI * 2 + 0.4;
-      const bCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0, trunkHeight * 0.68, 0),
-        new THREE.Vector3(Math.cos(a) * 1.15, trunkHeight * 0.9, Math.sin(a) * 1.15),
-        new THREE.Vector3(Math.cos(a) * 2.05, trunkHeight * 1.06, Math.sin(a) * 2.05),
-      ]);
-      const bough = new THREE.Mesh(new THREE.TubeGeometry(bCurve, 6, 0.16, 6, false), sharedBarkMat);
-      g.add(bough);
-    }
     return g;
   }
 
@@ -829,53 +495,44 @@
       side: THREE.DoubleSide,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
-      vertexShader: `
-        varying vec2 vUv;
-        void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
-      `,
+      vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `
         uniform float uTime;
         varying vec2 vUv;
         void main() {
-          float spiral1 = sin(vUv.x * 18.85 - vUv.y * 16.0 - uTime * 3.8);
-          float spiral2 = sin(vUv.x * 12.56 + vUv.y * 12.0 - uTime * 2.6);
-          float band = smoothstep(0.55, 0.95, spiral1) + smoothstep(0.68, 0.96, spiral2) * 0.65;
+          float s1 = sin(vUv.x * 18.85 - vUv.y * 16.0 - uTime * 3.5);
+          float s2 = sin(vUv.x * 12.56 + vUv.y * 12.0 - uTime * 2.4);
+          float band = smoothstep(0.58, 0.95, s1) + smoothstep(0.70, 0.96, s2) * 0.6;
           float vFade = smoothstep(0.0, 0.18, vUv.y) * smoothstep(1.0, 0.15, vUv.y);
-          vec3 col = mix(vec3(0.08, 0.96, 0.68), vec3(0.55, 1.0, 0.92), vUv.y);
-          gl_FragColor = vec4(col * 1.5, clamp(band * vFade * 0.85, 0.0, 0.92));
+          vec3 col = mix(vec3(0.10, 0.94, 0.68), vec3(0.55, 1.0, 0.94), vUv.y);
+          gl_FragColor = vec4(col * 1.4, clamp(band * vFade * 0.82, 0.0, 0.90));
         }
       `,
     });
-    const spiralCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 2.1, 14.5, 24, 1, true), helixMat);
-    spiralCyl.position.y = 7.4;
+    const spiralCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 2.0, 14.0, 20, 1, true), helixMat);
+    spiralCyl.position.y = 7.2;
     auraGroup.add(spiralCyl);
 
     const sealRing = new THREE.Mesh(
-      new THREE.RingGeometry(2.6, 3.3, 36),
+      new THREE.RingGeometry(2.6, 3.25, 32),
       new THREE.MeshBasicMaterial({
-        color: 0x3effbe,
-        transparent: true,
-        opacity: 0.62,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
+        color: 0x3effbe, transparent: true, opacity: 0.58,
+        side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false,
       })
     );
     sealRing.rotation.x = -Math.PI / 2;
     sealRing.position.y = 0.15;
     auraGroup.add(sealRing);
-
     shrineGroup.add(auraGroup);
     return { auraGroup, helixMat, sealRing };
   }
 
   window.MagicLandscape = {
     getTerrainHeight,
-    getTerrainSlope,
+    buildOfficialPhysicalSky,
+    buildOfficialReflectiveWater,
     buildTerrain,
     buildStylizedGrassField,
-    buildAnimeWaterAndWaterfall,
-    buildSkyAtmosphereAndIslands,
     createGhibliFoliageMaterial,
     buildOrganicTreeTrunk,
     attachZonaiShrineAura,

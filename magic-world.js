@@ -23,7 +23,7 @@
         antialias: true,
         powerPreference: 'high-performance',
       });
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.2));
       this.renderer.setSize(window.innerWidth, window.innerHeight);
       this.renderer.outputEncoding = THREE.sRGBEncoding;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -46,12 +46,15 @@
       });
 
       this.handsRig = new window.FirstPersonHandsRig();
-      // Refine skin tone & roughness so hands look naturally lit & sculpted under Teyvat daylight!
+      // Refine skin tone & studio lights so sculpted hands look natural & dimensional (never chalky white!)
       if (this.handsRig.skinMat) {
-        this.handsRig.skinMat.color.setHex(0xd6a584);
-        this.handsRig.skinMat.roughness = 0.64;
-        if (this.handsRig.skinMat.envMapIntensity !== undefined) this.handsRig.skinMat.envMapIntensity = 0.55;
+        this.handsRig.skinMat.color.setHex(0xc89474);
+        this.handsRig.skinMat.roughness = 0.66;
+        if (this.handsRig.skinMat.envMapIntensity !== undefined) this.handsRig.skinMat.envMapIntensity = 0.45;
       }
+      if (this.handsRig.keyLight) this.handsRig.keyLight.intensity = 0.28;
+      if (this.handsRig.fillLight) this.handsRig.fillLight.intensity = 0.16;
+      if (this.handsRig.castLight) this.handsRig.castLight.intensity = 0.12;
       this.camera.add(this.handsRig.group);
       this.world.scene.add(this.camera);
 
@@ -697,7 +700,7 @@
         const h = window.innerHeight;
         this.camera.aspect = w / h;
         this.camera.updateProjectionMatrix();
-        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.2));
         this.renderer.setSize(w, h);
       });
 
@@ -1027,7 +1030,7 @@
         }
       }
 
-      this.world.update(dt, elapsed);
+      this.world.update(dt, elapsed, this.camera);
       this.world.combatText?.update(dt, this.camera);
       this.renderer.render(this.world.scene, this.camera);
     }
