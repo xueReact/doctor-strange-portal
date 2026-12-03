@@ -3,21 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>神明指尖 · 万界星穹</title>
-  <link rel="stylesheet" href="magic-world.css?v=20261203k" />
+  <title>神明指尖 · 古神试炼场</title>
+  <link rel="stylesheet" href="magic-world.css?v=20261203m" />
   <script defer src="assets/three.min.js"></script>
   <script defer src="assets/GLTFLoader.js"></script>
   <script defer src="assets/DRACOLoader.js"></script>
-  <script defer src="assets/RGBELoader.js"></script>
-  <script defer src="assets/Water.js"></script>
-  <script defer src="pbr-kit.js?v=20261203k"></script>
-  <script defer src="hands3d.js?v=20261203k"></script>
-  <script defer src="magic-audio.js?v=20261203k"></script>
-  <script defer src="magic-atlas.js?v=20261203k"></script>
-  <script defer src="magic-particles-cinematic.js?v=20261203k"></script>
-  <script defer src="magic-scene.js?v=20261203k"></script>
-  <script defer src="magic-gestures.js?v=20261203k"></script>
-  <script defer src="magic-world.js?v=20261203k"></script>
+  <script defer src="pbr-kit.js?v=20261203m"></script>
+  <script defer src="hands3d.js?v=20261203m"></script>
+  <script defer src="magic-audio.js?v=20261203m"></script>
+  <script defer src="magic-atlas.js?v=20261203m"></script>
+  <script defer src="magic-particles-cinematic.js?v=20261203m"></script>
+  <script defer src="magic-scene.js?v=20261203m"></script>
+  <script defer src="magic-gestures.js?v=20261203m"></script>
+  <script defer src="magic-world.js?v=20261203m"></script>
 </head>
 <body>
   <canvas id="magic-canvas"></canvas>
@@ -27,14 +25,11 @@
   <div id="combat-text-layer"></div>
   <div id="reticle"></div>
 
-  <!-- Sleek Top-Right 5-Realm Dream Switcher (Top-Left stays 100% empty!) -->
-  <div id="realm-bar"></div>
-
   <div id="trial-hud">
     <div class="th-pill">
-      <span id="th-wave">⚔️ 第 1/3 波</span>
+      <span id="th-wave">🏛 古神试炼场</span>
       <span class="th-sep"></span>
-      <span id="th-shrine">🎯 星核 8/8</span>
+      <span id="th-shrine">🧱 完整 28/28</span>
       <span class="th-sep"></span>
       <span id="th-score">✨ 0</span>
       <span id="th-combo"></span>
@@ -51,11 +46,11 @@
 
   <div id="target-lock-hud">
     <div class="tl-head">
-      <span id="tl-name">星核</span>
+      <span id="tl-name">古代符文石柱</span>
       <span id="tl-hp-txt">110/110</span>
     </div>
     <div class="tl-bar"><div class="tl-fill" id="tl-hp-fill"></div></div>
-    <div class="tl-act" id="tl-act">✊ 握拳抓取 / 松手放下</div>
+    <div class="tl-act" id="tl-act">左键蓄势破坏 · 风✊滑动复原</div>
   </div>
 
   <div id="left-hand-wheel"></div>
@@ -66,6 +61,7 @@
   </div>
   <div id="toast-msg"></div>
 
+  <!-- Interactive Continuous Scrubbable Time-Rewind Bar (0% <-> 100%) -->
   <div id="time-scrub-hud">
     <div class="ts-ring-wrap">
       <svg viewBox="0 0 64 64">
@@ -78,11 +74,14 @@
         <circle class="ts-ring-bg" cx="32" cy="32" r="26" />
         <circle class="ts-ring-fg" id="ts-arc" cx="32" cy="32" r="26" stroke-dasharray="163.36" stroke-dashoffset="163.36" />
       </svg>
-      <div id="ts-pct">50%</div>
+      <div id="ts-pct">0%</div>
     </div>
     <div class="ts-info">
-      <div class="ts-dir" id="ts-dir">⇄ 平移控时 · 重塑星核</div>
-      <div class="ts-count" id="ts-count">8 / 8</div>
+      <div class="ts-dir" id="ts-dir">⇄ 滑动控制时光回溯进度</div>
+      <div class="ts-slider-row">
+        <input type="range" id="time-scrub-slider" min="0" max="100" value="0" step="1" />
+        <span class="ts-count" id="ts-count">已毁 0</span>
+      </div>
     </div>
   </div>
 
@@ -90,11 +89,11 @@
     <div id="right-action-dock"></div>
     <div class="dock-sep"></div>
     <div class="dock-tools">
-      <button class="tool-ico" id="btn-trial-toggle" title="万界试炼开关 (B)">⚔️</button>
+      <button class="tool-ico" id="btn-trial-toggle" title="试炼计分开关 (B)">⚔️</button>
       <button class="tool-ico" id="btn-nocd-toggle" title="无CD模式 (U)">∞</button>
       <button class="tool-ico" id="btn-cam-toggle" title="摄像头手势 (V)">📷</button>
-      <button class="tool-ico" id="weather-chip" title="切换梦幻秘境 (T)">🌌</button>
-      <button class="tool-ico" id="btn-rewind-top" title="一键复原星核 (R)">🔄</button>
+      <button class="tool-ico" id="weather-chip" title="切换试炼场天色 (T)">🌌</button>
+      <button class="tool-ico" id="btn-rewind-top" title="一键 100% 复原建筑 (R)">🔄</button>
       <a class="tool-ico" href="./index.html" title="返回主世界">↩</a>
     </div>
   </div>
@@ -114,15 +113,15 @@
   <div id="start-overlay">
     <div class="intro-card">
       <div class="intro-emblem">✦</div>
-      <h1>神明指尖 · 万界星穹</h1>
-      <p class="intro-sub">写实粒子电影特效 · 五大梦幻实景秘境 · 双手蓄势释法</p>
+      <h1>神明指尖 · 古神试炼场</h1>
+      <p class="intro-sub">15 种专属粒子连段特效 · 28 座可破坏建筑 · 滑动时光回溯重组</p>
       <div class="load-wrap">
         <div class="load-bar"><div class="load-fill" id="load-bar-fill"></div></div>
-        <div class="load-txt" id="load-status">正在展开梦幻秘境...</div>
+        <div class="load-txt" id="load-status">正在构建古神试炼场...</div>
       </div>
       <div class="intro-btns">
-        <button class="arcane-btn primary" id="btn-start-mouse">🌌 进入万界</button>
-        <button class="arcane-btn" id="btn-start-trial">⚔️ 秘境试炼</button>
+        <button class="arcane-btn primary" id="btn-start-mouse">🏛 进入试炼场</button>
+        <button class="arcane-btn" id="btn-start-trial">⚔️ 破坏计分</button>
       </div>
       <div class="intro-cam-row">
         <button class="cam-link-btn" id="btn-start-cam">📷 开启双手摄像头手势进入</button>
@@ -133,16 +132,16 @@
   <div id="result-overlay">
     <div class="result-card">
       <div class="res-rank" id="res-rank">S</div>
-      <h2 id="res-title">万界试炼通关</h2>
+      <h2 id="res-title">试炼完成</h2>
       <div class="res-grid">
         <div><span>总积分</span><strong id="res-score">0</strong></div>
         <div><span>最高连击</span><strong id="res-combo">0</strong></div>
         <div><span>元素反应</span><strong id="res-react">0</strong></div>
-        <div><span>秘境评级</span><strong id="res-shrine">100%</strong></div>
+        <div><span>破坏率</span><strong id="res-shrine">100%</strong></div>
       </div>
       <div class="intro-btns">
-        <button class="arcane-btn primary" id="btn-retry-trial">⚔️ 再战一局</button>
-        <button class="arcane-btn" id="btn-free-sandbox">🌌 自由漫游</button>
+        <button class="arcane-btn primary" id="btn-retry-trial">⚔️ 复原再战</button>
+        <button class="arcane-btn" id="btn-free-sandbox">🏛 自由试炼</button>
       </div>
     </div>
   </div>

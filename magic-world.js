@@ -97,10 +97,10 @@
       this.fingerBeacon.scale.set(0.9, 0.9, 1);
       this.world.scene.add(this.fingerBeacon);
 
-      // Hero establishing camera looking across the sweeping dreamy realm & wide sky canvas!
-      this.playerPos = new THREE.Vector3(0, 11.5, 28.0);
+      // Hero establishing camera overlooking the Grand Destructible Trial Arena!
+      this.playerPos = new THREE.Vector3(0, 12.0, 21.0);
       this.yaw = 0;
-      this.pitch = -0.04;
+      this.pitch = -0.22;
       this.keys = {};
       this.isRightDragging = false;
       this.lastMouse = { x: 0, y: 0 };
@@ -114,7 +114,6 @@
       this.lastScrubMouseX = 0;
 
       this._buildLeftHandHUD();
-      this._buildRealmBar();
       this._selectElement('fire', true);
       this._initGestures();
       this._bindEvents();
@@ -229,11 +228,15 @@
           this.audio.init();
           const act = btn.dataset.act;
           if (act === 'fist' && this.activeElementId === 'nature') {
-            this.world.rewindAll();
-            this.showBanner('↺ 时光全城复原', '#58ffba');
+            if (this.world.getBrokenCount() > 0) {
+              this.world.beginTimeScrub();
+              this.showToast('⇄ 拖动上方滑块或左右移动手掌控制回溯进度！');
+            } else {
+              this.showToast('当前建筑完好，先摧毁几座建筑再体验时光回溯！');
+            }
             return;
           }
-          this._executeAction(act, { x: 0, y: 0 });
+          this._executeAction(act, { x: 0, y: -0.08 });
         });
       });
       this._updateCooldownUI();
@@ -330,17 +333,24 @@
     _updateTimeScrubHUD(info) {
       const hud = document.getElementById('time-scrub-hud');
       if (!hud) return;
-      hud.classList.toggle('active', Boolean(info.active));
-      if (!info.active) return;
-      const pct = Math.round(info.progress * 100);
+      const shouldShow = Boolean(info.active || info.hasBroken);
+      hud.classList.toggle('active', shouldShow);
+      if (!shouldShow) return;
+      const pct = Math.round((info.progress || 0) * 100);
       const arc = document.getElementById('ts-arc');
       const pctEl = document.getElementById('ts-pct');
       const dirEl = document.getElementById('ts-dir');
       const cntEl = document.getElementById('ts-count');
-      if (arc) arc.style.strokeDashoffset = `${(163.36 * (1 - info.progress)).toFixed(1)}`;
+      const slider = document.getElementById('time-scrub-slider');
+      if (arc) arc.style.strokeDashoffset = `${(163.36 * (1 - (info.progress || 0))).toFixed(1)}`;
       if (pctEl) pctEl.textContent = `${pct}%`;
-      if (dirEl) dirEl.textContent = info.dir > 0.002 ? '→ 正向复原 · 灵核重聚' : (info.dir < -0.002 ? '← 时光倒流 · 电车逆行' : '⇄ 左右平移控制时光');
-      if (cntEl) cntEl.textContent = `灵核 ${info.alive} / ${info.total}`;
+      if (slider && document.activeElement !== slider) slider.value = `${pct}`;
+      if (dirEl) {
+        dirEl.textContent = info.dir > 0.002
+          ? '→ 时光正向重组中'
+          : (info.dir < -0.002 ? '← 时光逆向碎裂中' : '⇄ 拖动滑块 / 风✊左右平移控时');
+      }
+      if (cntEl) cntEl.textContent = `已毁 ${info.broken} / ${info.total}`;
     }
 
     _triggerAnimeImpact(cssColor, durMs = 180) {
@@ -606,6 +616,28 @@
         this.showBanner('↺ 时光全城复原', '#58ffba');
       });
 
+      // Interactive continuous Time-Rewind slider (0% <-> 100% live scrubbing!)
+      const scrubSlider = document.getElementById('time-scrub-slider');
+      if (scrubSlider) {
+        scrubSlider.addEventListener('mousedown', (e) => e.stopPropagation());
+        scrubSlider.addEventListener('input', (e) => {
+          e.stopPropagation();
+          this.audio.init();
+          const v = Number(scrubSlider.value) / 100;
+          this.world.setTimeRewindProgress(v, false);
+        });
+        scrubSlider.addEventListener('change', (e) => {
+          e.stopPropagation();
+          const v = Number(scrubSlider.value) / 100;
+          if (v >= 0.98) {
+            this.world.commitFullRestoration();
+            this.showBanner('↺ 试炼建筑 100% 复原', '#58ffba');
+          } else if (v <= 0.02) {
+            this.world.endTimeScrub();
+          }
+        });
+      }
+
       // Keyboard controls
       window.addEventListener('keydown', (e) => {
         if (e.repeat) return;
@@ -632,15 +664,8 @@
             this.keyTimeScrubbing = true;
             this.lastScrubMouseX = this.mouseNorm.x;
             this.world.beginTimeScrub();
-          } else if (this.activeElementId === 'cosmos') {
-            this._executeAction('fist', this._mouseNdc());
           } else {
-            const aim = this.world.raycastAim(this.camera, this._mouseNdc());
-            if (aim.entity && this.world.tryGrabTarget(aim.entity)) {
-              this.showToast(`✊ 已抓取 ${aim.entity.name}（松开 E 放下）`);
-            } else {
-              this._executeAction('fist', this._mouseNdc());
-            }
+            this._executeAction('fist', this._mouseNdc());
           }
         }
       });
