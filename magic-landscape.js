@@ -175,10 +175,19 @@
           vec2 uvCliff = vWorldPos.xz * 0.07 + vec2(0.0, vWorldPos.y * 0.09);
           vec2 uvCobble = vWorldPos.xz * 0.16;
 
-          // Sample real Poly Haven 1K PBR diffuse + detail normal perturbation
-          vec3 gTex = texture2D(uGrassDiff, uvGrass).rgb;
-          vec3 cTex = texture2D(uCliffDiff, uvCliff).rgb;
-          vec3 pTex = texture2D(uCobbleDiff, uvCobble).rgb;
+          // Sample real 512px Poly Haven PBR diffuse + detail normal with safe procedural fallback (NEVER black!)
+          vec3 gRaw = texture2D(uGrassDiff, uvGrass).rgb;
+          vec3 cRaw = texture2D(uCliffDiff, uvCliff).rgb;
+          vec3 pRaw = texture2D(uCobbleDiff, uvCobble).rgb;
+
+          float gLoaded = step(0.01, dot(gRaw, vec3(1.0)));
+          float cLoaded = step(0.01, dot(cRaw, vec3(1.0)));
+          float pLoaded = step(0.01, dot(pRaw, vec3(1.0)));
+
+          float stonePattern = 0.78 + 0.22 * vnoise(vWorldPos.xz * 1.45);
+          vec3 gTex = mix(vec3(0.32, 0.56, 0.24) * (0.88 + 0.22 * vnoise(vWorldPos.xz * 0.8)), gRaw, gLoaded);
+          vec3 cTex = mix(vec3(0.46, 0.44, 0.40) * (0.85 + 0.25 * vnoise(vWorldPos.xz * 0.6)), cRaw, cLoaded);
+          vec3 pTex = mix(vec3(0.44, 0.41, 0.37) * stonePattern, pRaw, pLoaded);
 
           vec3 gNor = texture2D(uGrassNor, uvGrass).rgb * 2.0 - 1.0;
           vec3 cNor = texture2D(uCliffNor, uvCliff).rgb * 2.0 - 1.0;
@@ -186,21 +195,23 @@
 
           // Genshin/BotW painterly sunlit emerald meadow variation
           float macroVar = vnoise(vWorldPos.xz * 0.045);
-          vec3 lushGrass = mix(gTex * uGrassTint * 1.58, vec3(0.36, 0.68, 0.28) * (0.88 + 0.32 * gTex.g), 0.42);
+          vec3 lushGrass = mix(gTex * uGrassTint * 1.62, vec3(0.36, 0.70, 0.28) * (0.88 + 0.30 * gTex.g), 0.42);
           lushGrass *= mix(0.90, 1.16, macroVar);
 
           // Sunlit Hyrule/Liyue weathered limestone cliffs on steep slopes & high elevation
           float cliffMask = smoothstep(0.14, 0.36, slope + smoothstep(18.0, 34.0, vWorldPos.y) * 0.18);
           vec3 cliffCol = cTex * vec3(1.24, 1.20, 1.12) + vec3(0.14, 0.15, 0.14);
 
-          // Ancient Sanctuary Plaza & Causeway Cobblestone Splatting
+          // Ancient Sanctuary Plaza & Causeway Cobblestone Splatting + Golden Ley-Line Inlay!
           float plazaR = length(vWorldPos.xz - vec2(0.0, 2.0));
           float plazaMask = 1.0 - smoothstep(10.8, 13.6, plazaR);
           float roadMask = (1.0 - smoothstep(3.8, 5.4, abs(vWorldPos.x)))
                          * smoothstep(-34.0, -28.0, vWorldPos.z)
                          * smoothstep(24.0, 19.0, vWorldPos.z);
           float stoneMask = clamp(max(plazaMask, roadMask) * (1.0 - cliffMask), 0.0, 1.0);
-          vec3 stoneCol = pTex * vec3(1.18, 1.14, 1.06);
+          vec3 stoneCol = pTex * vec3(1.22, 1.17, 1.08);
+          float leyRing = smoothstep(0.22, 0.0, abs(plazaR - 10.2)) + smoothstep(0.18, 0.0, abs(abs(vWorldPos.x) - 3.9)) * roadMask;
+          stoneCol += vec3(0.45, 0.34, 0.12) * leyRing * 0.65;
 
           // Sandy-pebble wet lakebed & shoreline around eastern lake
           float shoreMask = 1.0 - smoothstep(-0.3, 0.85, vWorldPos.y);
@@ -722,23 +733,36 @@
         uniform float uFogDensity;
         varying vec3 vWorldNormal;
         varying vec3 vWorldPos;
+
+        float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float vnoise(vec2 p) {
+          vec2 i = floor(p); vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+                     mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+        }
+
         void main() {
           vec3 N = normalize(vWorldNormal);
-          float b = dot(N, normalize(uSunDir));
-          vec3 col;
-          if (b > 0.56) col = uColorMap[0];
-          else if (b > 0.16) col = uColorMap[1];
-          else if (b > -0.22) col = uColorMap[2];
-          else col = uColorMap[3];
+          // Painterly sunlit leaf-dapple brushstroke texture (soft Ghibli / Genshin look!)
+          float dapple = vnoise(vWorldPos.xz * 2.1 + vWorldPos.y * 1.4) * 0.34 - 0.14;
+          float b = dot(N, normalize(uSunDir)) + dapple;
 
-          // Subtle anime rim glow on sunlit silhouette edges
+          vec3 col = uColorMap[3];
+          col = mix(col, uColorMap[2], smoothstep(-0.34, -0.02, b));
+          col = mix(col, uColorMap[1], smoothstep(0.04, 0.36, b));
+          col = mix(col, uColorMap[0], smoothstep(0.42, 0.72, b));
+
+          // Soft luminous sunlight translucency & sky bounce fill
           vec3 V = normalize(cameraPosition - vWorldPos);
-          float rim = pow(1.0 - max(0.0, dot(N, V)), 3.0) * smoothstep(-0.1, 0.5, b);
-          col += uColorMap[0] * rim * 0.35;
+          float rim = pow(1.0 - max(0.0, dot(N, V)), 2.6) * smoothstep(-0.2, 0.55, b);
+          float backlit = pow(max(0.0, dot(-V, normalize(uSunDir))), 2.2) * 0.22;
+          col += uColorMap[0] * (rim * 0.42 + backlit);
+          col += vec3(0.06, 0.11, 0.16) * (1.0 - smoothstep(-0.2, 0.4, N.y));
 
           float dist = length(cameraPosition - vWorldPos);
-          float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 1.85));
-          col = mix(col, uFogCol, clamp(fogFactor, 0.0, 0.94));
+          float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 1.75));
+          col = mix(col, uFogCol, clamp(fogFactor, 0.0, 0.92));
           gl_FragColor = vec4(col, 1.0);
         }
       `,

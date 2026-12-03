@@ -457,7 +457,201 @@ html, body {
   font-weight: 900;
   letter-spacing: 0.14em;
   color: #ffffff;
+  text-align: center;
 }
+.sb-sub {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(255, 245, 214, 0.92);
+  text-align: center;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+}
+
+/* Floating Combat Text Popups (Damage & Elemental Reactions) */
+#combat-text-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 18;
+  overflow: hidden;
+}
+.fct-pop {
+  position: absolute;
+  left: 0; top: 0;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.92), 0 0 12px currentColor;
+  white-space: nowrap;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.fct-pop.big { font-size: 24px; }
+
+/* Top-Center Slim Abyss Trial HUD + Boss Bar (top-left stays 100% clean!) */
+#trial-hud {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px);
+  z-index: 22;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+#trial-hud.active {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.th-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 18px;
+  border-radius: 999px;
+  background: rgba(10, 12, 24, 0.78);
+  border: 1px solid rgba(255, 220, 130, 0.36);
+  backdrop-filter: blur(14px);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #fff6dc;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+}
+.th-sep { width: 1px; height: 14px; background: rgba(255, 255, 255, 0.2); }
+#th-combo { color: #ff9c42; font-weight: 900; }
+#boss-hud {
+  width: min(360px, 78vw);
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: rgba(24, 8, 22, 0.84);
+  border: 1.5px solid rgba(255, 72, 138, 0.62);
+  box-shadow: 0 0 24px rgba(255, 48, 120, 0.32);
+  display: none;
+}
+#boss-hud.active { display: block; }
+.bh-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 900;
+  color: #ffdce8;
+  margin-bottom: 5px;
+}
+.bh-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.bh-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #ff2e74, #ff9a38);
+  transition: width 0.16s ease;
+}
+
+/* Title Loader Bar & Cam Button */
+.intro-emblem {
+  font-size: 38px;
+  color: #ffe284;
+  text-shadow: 0 0 24px rgba(255, 198, 72, 0.85);
+  margin-bottom: 6px;
+}
+.load-wrap { margin: 14px 0 18px; }
+.load-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+.load-fill {
+  height: 100%;
+  width: 14%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #42ffba, #ffe278);
+  transition: width 0.22s ease;
+}
+.load-txt {
+  font-size: 11.5px;
+  color: rgba(255, 240, 200, 0.78);
+  font-weight: 600;
+}
+.intro-cam-row { margin-top: 12px; }
+.cam-link-btn {
+  background: none;
+  border: none;
+  color: rgba(164, 232, 255, 0.9);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 999px;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.cam-link-btn:hover { background: rgba(120, 220, 255, 0.14); color: #ffffff; }
+
+#btn-trial-toggle.active {
+  border-color: #ff6e9c;
+  background: rgba(255, 56, 118, 0.28);
+  box-shadow: 0 0 14px rgba(255, 62, 128, 0.5);
+}
+
+/* Victory / Defeat Results Overlay */
+#result-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(6, 8, 18, 0.62);
+  backdrop-filter: blur(12px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+#result-overlay.active { opacity: 1; pointer-events: auto; }
+.result-card {
+  width: min(400px, 90vw);
+  padding: 28px 26px;
+  border-radius: 24px;
+  text-align: center;
+  background: rgba(12, 14, 28, 0.88);
+  border: 1.5px solid rgba(255, 224, 130, 0.42);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), 0 0 40px rgba(255, 198, 72, 0.18);
+}
+.res-rank {
+  font-size: 56px;
+  font-weight: 900;
+  background: linear-gradient(135deg, #fff6c2, #ffaa32);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 22px rgba(255, 192, 68, 0.6));
+  line-height: 1.05;
+}
+.result-card h2 { font-size: 22px; margin: 6px 0 18px; color: #fff8e4; }
+.res-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.res-grid > div {
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.res-grid span { display: block; font-size: 11px; color: rgba(255, 236, 198, 0.68); }
+.res-grid strong { font-size: 18px; color: #fff6dc; }
 
 #toast-msg {
   position: fixed;

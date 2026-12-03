@@ -33,17 +33,35 @@
       this.camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.08, 280);
 
       this.world = new window.MagicSanctumWorld(this.renderer, this.audio, {
+        onWorldProgress: (done, total) => this._updateLoadProgress(done, total),
         onWeatherChange: (w) => {
           this._updateWeatherUI(w);
           this.showBanner(`${w.icon} ${w.name}`, '#ffe594');
         },
         onImpactFrame: (cssColor, durMs) => this._triggerAnimeImpact(cssColor, durMs),
         onTimeScrubUpdate: (info) => this._updateTimeScrubHUD(info),
+        onWaveBanner: (title, sub, col) => this.showBanner(title, col, sub),
+        onTrialHud: (info) => this._updateTrialHUD(info),
+        onTrialComplete: (res) => this._showTrialResult(res),
       });
 
       this.handsRig = new window.FirstPersonHandsRig();
+      // Refine skin tone & roughness so hands look naturally lit & sculpted under Teyvat daylight!
+      if (this.handsRig.skinMat) {
+        this.handsRig.skinMat.color.setHex(0xd6a584);
+        this.handsRig.skinMat.roughness = 0.64;
+        if (this.handsRig.skinMat.envMapIntensity !== undefined) this.handsRig.skinMat.envMapIntensity = 0.55;
+      }
       this.camera.add(this.handsRig.group);
       this.world.scene.add(this.camera);
+
+      // Shadertoy-Style Procedural GLSL Magic Circle floating in front of Right Palm while charging!
+      this.chargeCircle = window.MagicVFXAtlas ? window.MagicVFXAtlas.createShadertoyChargeCircle() : null;
+      if (this.chargeCircle) {
+        this.chargeCircle.mesh.position.set(0.24, -0.06, -0.78);
+        this.camera.add(this.chargeCircle.mesh);
+      }
+      this.inTitleScreen = true;
 
       this.leftSigilMat = new THREE.MeshBasicMaterial({
         map: this.world.elementMandalas.fire,
@@ -591,15 +609,77 @@
       }
     }
 
-    showBanner(title, accentCss = '#ffd57a') {
+    _updateLoadProgress(done, total) {
+      const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 100;
+      const fill = document.getElementById('load-bar-fill');
+      const txt = document.getElementById('load-status');
+      if (fill) fill.style.width = `${Math.max(18, pct)}%`;
+      if (txt) txt.textContent = pct >= 100 ? '✨ 提瓦特圣域构建完毕 · 随时可入境' : `正在加载圣域模型 ${pct}%...`;
+    }
+
+    _updateTrialHUD(info) {
+      const hud = document.getElementById('trial-hud');
+      const btn = document.getElementById('btn-trial-toggle');
+      if (btn) btn.classList.toggle('active', Boolean(info.active));
+      if (!hud) return;
+      hud.classList.toggle('active', Boolean(info.active));
+      if (!info.active) return;
+
+      const waveEl = document.getElementById('th-wave');
+      const shrineEl = document.getElementById('th-shrine');
+      const scoreEl = document.getElementById('th-score');
+      const comboEl = document.getElementById('th-combo');
+      if (waveEl) waveEl.textContent = `⚔️ 第 ${info.wave}/${info.totalWaves} 波 · 剩 ${info.alive}`;
+      if (shrineEl) shrineEl.textContent = `🛡 神庙 ${info.shrineHp}%`;
+      if (scoreEl) scoreEl.textContent = `✨ ${info.score}`;
+      if (comboEl) comboEl.textContent = info.combo >= 2 ? `🔥 ×${info.combo}` : '';
+
+      const bossHud = document.getElementById('boss-hud');
+      if (bossHud) {
+        bossHud.classList.toggle('active', Boolean(info.boss));
+        if (info.boss) {
+          document.getElementById('bh-name').textContent = `👑 ${info.boss.name}`;
+          document.getElementById('bh-hp').textContent = `${info.boss.hp}/${info.boss.maxHp}`;
+          document.getElementById('bh-fill').style.width = `${Math.round((info.boss.hp / info.boss.maxHp) * 100)}%`;
+        }
+      }
+    }
+
+    _showTrialResult(res) {
+      const ov = document.getElementById('result-overlay');
+      if (!ov) return;
+      document.getElementById('res-rank').textContent = res.rank;
+      document.getElementById('res-title').textContent = res.victory ? '圣域守护成功！' : '神庙防线失守';
+      document.getElementById('res-score').textContent = res.score;
+      document.getElementById('res-combo').textContent = `×${res.maxCombo}`;
+      document.getElementById('res-react').textContent = `${res.reactions} 次`;
+      document.getElementById('res-shrine').textContent = `${res.shrineHp}%`;
+      ov.classList.add('active');
+    }
+
+    toggleTrialMode() {
+      if (!this.world.trial) return;
+      document.getElementById('result-overlay')?.classList.remove('active');
+      if (this.world.trial.active) {
+        this.world.trial.stop();
+        this.showToast('🌍 已切换为自由沙盒模式');
+      } else {
+        this.world.trial.start();
+        this.showToast('⚔️ 圣域试炼开始！利用元素反应击退深渊魔物');
+      }
+    }
+
+    showBanner(title, accentCss = '#ffd57a', sub = '') {
       const el = document.getElementById('spell-banner');
       if (!el) return;
       const tEl = document.getElementById('sb-title');
+      const sEl = document.getElementById('sb-sub');
       tEl.textContent = title;
       tEl.style.textShadow = `0 0 28px ${accentCss}, 0 4px 18px rgba(0,0,0,0.92)`;
+      if (sEl) sEl.textContent = sub || '';
       el.classList.add('active');
       clearTimeout(this._bannerTimer);
-      this._bannerTimer = setTimeout(() => el.classList.remove('active'), 1350);
+      this._bannerTimer = setTimeout(() => el.classList.remove('active'), sub ? 2100 : 1350);
     }
 
     showToast(msg) {
@@ -746,6 +826,7 @@
           const placed = this.world.placeTelekinesisGently();
           if (placed) this.showToast(`🪶 已稳重放下「${placed.label}」`);
         } else if (c === 'KeyU') this.toggleNoCdMode();
+        else if (c === 'KeyB') this.toggleTrialMode();
         else if (c === 'Escape') {
           if (this.chargeState.active) this._cancelCharge();
           if (this.world.timeScrubbing) {
@@ -777,15 +858,32 @@
         }
       });
 
-      document.getElementById('btn-start-cam')?.addEventListener('click', async () => {
+      const enterWorld = (startTrial = false) => {
         this.audio.init();
+        this.inTitleScreen = false;
+        this.yaw = 0;
+        this.pitch = 0.03;
         document.getElementById('start-overlay')?.classList.add('hidden');
+        document.getElementById('result-overlay')?.classList.remove('active');
+        if (startTrial) this.world.trial?.start();
+      };
+
+      document.getElementById('btn-start-trial')?.addEventListener('click', () => enterWorld(true));
+      document.getElementById('btn-start-mouse')?.addEventListener('click', () => enterWorld(false));
+      document.getElementById('btn-start-cam')?.addEventListener('click', async () => {
+        enterWorld(true);
         await this.toggleCamera(true);
       });
-      document.getElementById('btn-start-mouse')?.addEventListener('click', () => {
-        this.audio.init();
-        document.getElementById('start-overlay')?.classList.add('hidden');
+      document.getElementById('btn-retry-trial')?.addEventListener('click', () => {
+        document.getElementById('result-overlay')?.classList.remove('active');
+        this.world.castTimeRewind(this.playerPos);
+        setTimeout(() => this.world.trial?.start(), 500);
       });
+      document.getElementById('btn-free-sandbox')?.addEventListener('click', () => {
+        document.getElementById('result-overlay')?.classList.remove('active');
+        this.world.trial?.stop();
+      });
+      document.getElementById('btn-trial-toggle')?.addEventListener('click', () => this.toggleTrialMode());
       document.getElementById('btn-nocd-toggle')?.addEventListener('click', () => this.toggleNoCdMode());
       document.getElementById('weather-chip')?.addEventListener('click', () => this.world.cycleWeather(1));
       document.getElementById('btn-cam-toggle')?.addEventListener('click', () => this.toggleCamera(false));
@@ -843,6 +941,12 @@
         this.camera.updateProjectionMatrix();
       }
 
+      // Subtle scenic camera sway while viewing the Title Overlay
+      if (this.inTitleScreen) {
+        this.yaw = Math.sin(elapsed * 0.22) * 0.16;
+        this.pitch = 0.04 + Math.sin(elapsed * 0.35) * 0.02;
+      }
+
       const sh = Math.min(2.8, this.world.shakeIntensity * this.world.shakeIntensity);
       const sx = sh > 0.01 ? (Math.random() - 0.5) * 0.26 * sh : 0;
       const sy = sh > 0.01 ? (Math.random() - 0.5) * 0.26 * sh : 0;
@@ -873,6 +977,18 @@
       this.world.fingerLight.position.copy(fingerPos);
       this.world.fingerLight.intensity = 0.42 + chargeBoost * 2.2;
 
+      // Animate Shadertoy GLSL Charge Circle in front of right palm!
+      if (this.chargeCircle) {
+        const ch = this.chargeState.active ? this.chargeState.progress : 0;
+        this.chargeCircle.mesh.visible = ch > 0.01;
+        if (ch > 0.01) {
+          this.chargeCircle.uniforms.uTime.value = elapsed;
+          this.chargeCircle.uniforms.uCharge.value = ch;
+          this.chargeCircle.uniforms.uColor.value.setHex(this.activeElement.colorHex);
+          this.chargeCircle.mesh.scale.setScalar(0.55 + ch * 0.82);
+        }
+      }
+
       const camActive = this.usingWebcamAim && performance.now() - this.lastWebcamAimTime < 900;
       const aimNdc = camActive ? this.rightAimNdc : { x: this.mouseNorm.x * 2 - 1, y: -(this.mouseNorm.y * 2 - 1) };
 
@@ -887,7 +1003,12 @@
         const hover = this.world.raycastAim(this.camera, 0, 0);
         this.hoverEntity = hover.entity || null;
         const ret = document.getElementById('reticle');
-        if (hover.entity) {
+        if (hover.enemy) {
+          this.world.aimRing.visible = false;
+          if (ret) ret.classList.add('locked');
+          const auraTag = hover.enemy.aura === 'cryo' ? '❄️冰附着' : hover.enemy.aura === 'pyro' ? '🔥火附着' : hover.enemy.aura === 'electro' ? '⚡雷附着' : '深渊目标';
+          this._updateTargetHUD({ label: `${hover.enemy.label} · ${auraTag}`, hp: hover.enemy.hp, maxHp: hover.enemy.maxHp }, false);
+        } else if (hover.entity) {
           this.world.aimRing.visible = true;
           const hx = hover.entity.group.position.x;
           const hz = hover.entity.group.position.z;
@@ -907,6 +1028,7 @@
       }
 
       this.world.update(dt, elapsed);
+      this.world.combatText?.update(dt, this.camera);
       this.renderer.render(this.world.scene, this.camera);
     }
   }

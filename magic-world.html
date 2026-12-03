@@ -3,26 +3,46 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>神明指尖 · 魔法秘境</title>
-  <link rel="stylesheet" href="magic-world.css?v=20261203c" />
+  <title>神明指尖 · 圣域觉醒</title>
+  <link rel="stylesheet" href="magic-world.css?v=20261203d" />
   <script defer src="assets/three.min.js"></script>
   <script defer src="assets/GLTFLoader.js"></script>
   <script defer src="assets/DRACOLoader.js"></script>
-  <script defer src="assets/RGBELoader.js"></script>
-  <script defer src="pbr-kit.js?v=20261203c"></script>
-  <script defer src="hands3d.js?v=20261203c"></script>
-  <script defer src="magic-audio.js?v=20261203c"></script>
-  <script defer src="magic-landscape.js?v=20261203c"></script>
-  <script defer src="magic-vfx.js?v=20261203c"></script>
-  <script defer src="magic-gestures.js?v=20261203c"></script>
-  <script defer src="magic-world.js?v=20261203c"></script>
+  <script defer src="pbr-kit.js?v=20261203d"></script>
+  <script defer src="hands3d.js?v=20261203d"></script>
+  <script defer src="magic-audio.js?v=20261203d"></script>
+  <script defer src="magic-atlas.js?v=20261203d"></script>
+  <script defer src="magic-landscape.js?v=20261203d"></script>
+  <script defer src="magic-trial.js?v=20261203d"></script>
+  <script defer src="magic-vfx.js?v=20261203d"></script>
+  <script defer src="magic-gestures.js?v=20261203d"></script>
+  <script defer src="magic-world.js?v=20261203d"></script>
 </head>
 <body>
   <canvas id="magic-canvas"></canvas>
   <div id="flash-overlay"></div>
   <div id="anime-speedlines"></div>
   <div id="timefreeze-overlay"></div>
+  <div id="combat-text-layer"></div>
   <div id="reticle"></div>
+
+  <div id="trial-hud">
+    <div class="th-pill">
+      <span id="th-wave">⚔️ 第 1/3 波</span>
+      <span class="th-sep"></span>
+      <span id="th-shrine">🛡 神庙 100%</span>
+      <span class="th-sep"></span>
+      <span id="th-score">✨ 0</span>
+      <span id="th-combo"></span>
+    </div>
+    <div id="boss-hud">
+      <div class="bh-head">
+        <span id="bh-name">👑 噬星魔神 · 深渊领主</span>
+        <span id="bh-hp">520/520</span>
+      </div>
+      <div class="bh-bar"><div class="bh-fill" id="bh-fill"></div></div>
+    </div>
+  </div>
 
   <div id="charge-ring-hud">
     <svg viewBox="0 0 72 72">
@@ -45,6 +65,7 @@
 
   <div id="spell-banner">
     <div class="sb-title" id="sb-title"></div>
+    <div class="sb-sub" id="sb-sub"></div>
   </div>
   <div id="toast-msg"></div>
 
@@ -72,10 +93,11 @@
     <div id="right-action-dock"></div>
     <div class="dock-sep"></div>
     <div class="dock-tools">
+      <button class="tool-ico" id="btn-trial-toggle" title="圣域试炼开关 (B)">⚔️</button>
       <button class="tool-ico" id="btn-nocd-toggle" title="无CD模式 (U)">∞</button>
       <button class="tool-ico" id="btn-cam-toggle" title="摄像头手势 (V)">📷</button>
       <button class="tool-ico" id="weather-chip" title="切换天象 (T)">☀️</button>
-      <button class="tool-ico" id="btn-rewind-top" title="一键复原 (R)">🔄</button>
+      <button class="tool-ico" id="btn-rewind-top" title="一键复原 / 修复神庙 (R)">🔄</button>
       <a class="tool-ico" href="./index.html" title="返回任意门主世界">↩</a>
     </div>
   </div>
@@ -94,12 +116,36 @@
 
   <div id="start-overlay">
     <div class="intro-card">
-      <div class="intro-rune">⚡</div>
-      <h1>神明指尖</h1>
-      <p class="intro-sub">左手五指切神权 · 蓄势后确认释放 · ✌️选定转向 · ✊抓取/平移倒流</p>
+      <div class="intro-emblem">✦</div>
+      <h1>神明指尖 · 圣域觉醒</h1>
+      <p class="intro-sub">元素反应连携 · 蓄势确认释法 · 守护左纳乌古代神庙</p>
+      <div class="load-wrap">
+        <div class="load-bar"><div class="load-fill" id="load-bar-fill"></div></div>
+        <div class="load-txt" id="load-status">正在构建提瓦特圣域...</div>
+      </div>
       <div class="intro-btns">
-        <button class="arcane-btn primary" id="btn-start-cam">📷 手势进入</button>
-        <button class="arcane-btn" id="btn-start-mouse">🖱 键鼠进入</button>
+        <button class="arcane-btn primary" id="btn-start-trial">⚔️ 圣域试炼</button>
+        <button class="arcane-btn" id="btn-start-mouse">🌍 自由沙盒</button>
+      </div>
+      <div class="intro-cam-row">
+        <button class="cam-link-btn" id="btn-start-cam">📷 开启双手摄像头手势进入</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="result-overlay">
+    <div class="result-card">
+      <div class="res-rank" id="res-rank">S</div>
+      <h2 id="res-title">圣域守护成功</h2>
+      <div class="res-grid">
+        <div><span>总积分</span><strong id="res-score">0</strong></div>
+        <div><span>最高连击</span><strong id="res-combo">0</strong></div>
+        <div><span>元素反应</span><strong id="res-react">0</strong></div>
+        <div><span>神庙完整</span><strong id="res-shrine">100%</strong></div>
+      </div>
+      <div class="intro-btns">
+        <button class="arcane-btn primary" id="btn-retry-trial">⚔️ 再战一局</button>
+        <button class="arcane-btn" id="btn-free-sandbox">🌍 自由沙盒</button>
       </div>
     </div>
   </div>

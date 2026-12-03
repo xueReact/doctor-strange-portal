@@ -388,8 +388,13 @@
       this._buildWeatherParticles();
       this._buildMagicFxHelpers();
       this._buildDebrisPool();
+
+      // Zero-GC 600-Particle VFX Atlas Pool + Floating Combat Text + 3-Wave Abyss Trial Engine!
+      this.particles = window.MagicVFXAtlas ? new window.MagicVFXAtlas.PooledParticleEngine(this.scene, 600) : null;
+      this.combatText = window.MagicVFXAtlas ? new window.MagicVFXAtlas.FloatingCombatText() : null;
+      this.trial = window.AbyssTrialEngine ? new window.AbyssTrialEngine(this, callbacks) : null;
+
       this._loadAllOpenSourceWorldModels();
-      setTimeout(() => this._applyWeatherHDRI(WEATHERS[0].hdr), 2200);
     }
 
     _applyWeatherHDRI(hdrPath) {
@@ -880,9 +885,18 @@
       placements.forEach((p) => { (byKey[p.key] = byKey[p.key] || []).push(p); });
 
       let loadedTemplates = 0;
+      const wave1List = catalog.filter((s) => s.wave === 1);
+      const wave2List = catalog.filter((s) => s.wave === 2);
+      let wave1Done = 0;
+      const reportProgress = (isW1) => {
+        loadedTemplates++;
+        if (isW1) wave1Done++;
+        this.cb.onWorldProgress?.(wave1Done, wave1List.length, this.entities.length);
+      };
+
       const loadSpec = (spec) => {
         const list = byKey[spec.key];
-        if (!list) return;
+        if (!list) { reportProgress(spec.wave === 1); return; }
         loader.load(
           spec.file,
           (gltf) => {
@@ -999,20 +1013,21 @@
               this.entities.push(entity);
             });
 
-            loadedTemplates++;
-            this.cb.onWorldProgress?.(loadedTemplates, catalog.length, this.entities.length);
+            reportProgress(spec.wave === 1);
           },
           undefined,
-          () => { loadedTemplates++; }
+          () => { reportProgress(spec.wave === 1); }
         );
       };
 
-      // Wave 1: Genshin Sanctuary + Zelda Shrine + Ghibli Trees load immediately (~3.0 MB)
-      catalog.filter((s) => s.wave === 1).forEach(loadSpec);
-      // Wave 2: Photo-scanned Poly Haven PBR Cliffs, Boulders, Ferns, Lanterns & Statues stream in quietly
-      setTimeout(() => catalog.filter((s) => s.wave === 2).forEach(loadSpec), 900);
-      // Wave 3: Animated highland wildlife (Stags, Foxes, Flamingos)
-      setTimeout(() => this._loadAnimatedWildlife(loader), 1700);
+      // Wave 1: Core Genshin Sanctuary + Zelda Shrine + Ghibli Trees load immediately (~2.8 MB)
+      wave1List.forEach(loadSpec);
+      // Wave 2: Stagger Poly Haven PBR models sequentially (360ms apart) so GitHub Pages NEVER resets connections!
+      wave2List.forEach((spec, idx) => {
+        setTimeout(() => loadSpec(spec), 650 + idx * 360);
+      });
+      // Wave 3: Animated highland wildlife after PBR models settle
+      setTimeout(() => this._loadAnimatedWildlife(loader), 650 + wave2List.length * 360 + 400);
     }
 
     _loadAnimatedWildlife(loader) {
@@ -1089,20 +1104,30 @@
     raycastAim(camera, ndcX = 0, ndcY = 0) {
       const raycaster = new THREE.Raycaster();
       raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
+      // Prioritize Abyss Trial Enemies first when aiming!
+      if (this.trial?.active && this.trial.enemyMeshes.length > 0) {
+        const eHits = raycaster.intersectObjects(this.trial.enemyMeshes, false);
+        for (const h of eHits) {
+          const enemy = h.object.userData?.abyssEnemy;
+          if (enemy && enemy.alive) {
+            return { point: h.point.clone(), entity: null, enemy, distance: h.distance };
+          }
+        }
+      }
       const hits = raycaster.intersectObjects(this.entityMeshes, false);
       for (const h of hits) {
         const ent = h.object.userData?.magicEntity;
         if (ent && ent.state !== 'shattered' && ent.group.visible) {
-          return { point: h.point.clone(), entity: ent, distance: h.distance };
+          return { point: h.point.clone(), entity: ent, enemy: null, distance: h.distance };
         }
       }
       const gHits = raycaster.intersectObject(this.terrainMesh, false);
       if (gHits.length > 0 && gHits[0].distance < 95) {
-        return { point: gHits[0].point.clone(), entity: null, distance: gHits[0].distance };
+        return { point: gHits[0].point.clone(), entity: null, enemy: null, distance: gHits[0].distance };
       }
       const fallback = raycaster.ray.origin.clone().addScaledVector(raycaster.ray.direction, 26);
       fallback.y = Math.max(0.2, fallback.y);
-      return { point: fallback, entity: null, distance: 26 };
+      return { point: fallback, entity: null, enemy: null, distance: 26 };
     }
 
     // ==================== CINEMATIC ANIME VFX HELPERS ====================
@@ -1192,7 +1217,9 @@
         return true;
       }
 
-      // Survives the hit! Spawn stone/wood chips + crack glow + weight-appropriate knockback
+      // Survives the hit! Spawn stone/wood chips + atlas sparks + floating damage popup
+      this.particles?.burst(center, 12, { color: ignite ? 0xff7824 : 0xffe494, color2: 0xffffff, speed: 10, size: 1.15, tile: [0, 6, 7] });
+      this.combatText?.spawn(center, ent.frozen ? `❄️ 碎裂 -${dmg}` : `-${dmg}`, ent.frozen ? '#8ef4ff' : '#ffe478', dmg >= 100);
       this._spawnDebrisBurst(center, Math.min(6, Math.max(3, Math.round(dmg * 0.08))), ent.debrisColor, Math.min(14, force * 0.7), ent, ent.frozen);
       const dmgRatio = 1 - ent.hp / Math.max(1, ent.maxHp);
       ent.mats.forEach((m) => {
@@ -1470,8 +1497,10 @@
       this._spawnCrater(targetPoint, 0x4cd4ff, 3.8);
 
       // Tier B Single-Target Kirin Bolt (65 direct / 48 AoE splash)
+      this.particles?.burst(targetPoint, 32, { color: 0x52e4ff, color2: 0xffffff, speed: 16, size: 1.65, tile: [2, 6, 0], gravity: -4 });
       if (hitEntity) this.applyDamageToEntity(hitEntity, 65, targetPoint, 18, false);
       this.damageArea(targetPoint, 11.5, 16, 48, false);
+      this.trial?.damageArea(targetPoint, 11.5, 65, 'lightning');
     }
 
     // ⚡ Palm: 「雷神领域 · 万雷天牢」 (Tier A: 7 Cascading Sky Thunderbolts, ~110 total!)
@@ -1521,12 +1550,14 @@
       const center = origin.clone().addScaledVector(flatDir, 16);
       this._spawnBlastDome(center, 0xd8fcff, 0x38c8ff, 16, 0.65);
       this._spawnShockwave(center, 0x8ef2ff, 24, 0.85);
+      this.particles?.burst(center, 36, { color: 0x9cf6ff, color2: 0xffffff, speed: 14, size: 1.7, tile: [3, 6, 12], gravity: -3 });
       this.entities.forEach((ent) => {
         if (ent.state !== 'shattered' && ent.group.position.distanceTo(center) < 20) {
           this.freezeEntity(ent);
           this.applyDamageToEntity(ent, 32, center, 10, false); // Tier C: 32 dmg + brittle freeze!
         }
       });
+      this.trial?.damageArea(center, 20, 42, 'ice');
       this._notifyDestructionCount();
     }
 
@@ -1538,6 +1569,7 @@
       this.cb.onImpactFrame?.('#b8f8ff', 85);
       this._spawnBlastDome(playerPos, 0xe8fdff, 0x32c4ff, 46, 1.15);
       this._spawnShockwave(playerPos, 0x9cf6ff, 48, 1.1);
+      this.particles?.burst(playerPos, 54, { color: 0x9cf6ff, color2: 0xffffff, speed: 18, size: 1.9, tile: [3, 6, 13], spread: 14, gravity: -2 });
       this.entities.forEach((ent) => {
         if (ent.state !== 'shattered') {
           this.freezeEntity(ent);
@@ -1546,6 +1578,7 @@
           }
         }
       });
+      this.trial?.damageArea(playerPos, 44, 85, 'ice');
       this._notifyDestructionCount();
     }
 
@@ -1926,6 +1959,8 @@
         this.cb.onImpactFrame?.('#52ffba', 75);
         this._spawnBlastDome(playerPos, 0x3effa6, 0xd4ffea, 52, 1.1);
         this._spawnShockwave(playerPos, 0x3effa6, 54, 1.2);
+        this.particles?.burst(playerPos, 42, { color: 0x3effa6, color2: 0xffe878, speed: 15, size: 1.8, tile: [5, 12, 13], spread: 10, gravity: 1.5 });
+        this.trial?.healShrine(25);
       }
 
       let restoredNow = 0;
@@ -2008,6 +2043,8 @@
       this.cb.onImpactFrame?.('#52ffba', 70);
       this._spawnBlastDome(playerPos, 0x3effa6, 0xd4ffea, 52, 1.15);
       this._spawnShockwave(playerPos, 0x3effa6, 54, 1.25);
+      this.particles?.burst(playerPos, 46, { color: 0x3effa6, color2: 0xffe878, speed: 16, size: 1.9, tile: [5, 12, 13], spread: 12, gravity: 1.5 });
+      this.trial?.healShrine(22);
 
       this.activeFires.forEach((f) => f.ent.group.remove(f.group));
       this.activeFires = [];
@@ -2254,6 +2291,8 @@
         }
       }
 
+      if (this.particles) this.particles.update(cdt);
+      if (this.trial) this.trial.update(cdt, elapsed);
       if (this.timeFrozen || this.timeScrubbing) return;
 
       u.uTime.value = elapsed;
@@ -2421,6 +2460,16 @@
             this._spawnBlastDome(ent.group.position, 0xfff0a0, 0xff4208, 9.5, 0.45);
           }
         });
+        if (this.trial?.active) {
+          this.trial.enemies.slice().forEach((en) => {
+            if (!en.alive || sl.hitIds.has(en.id)) return;
+            if (en.group.position.distanceTo(sl.group.position) < en.radius + 5.2) {
+              sl.hitIds.add(en.id);
+              this.trial.damageEnemy(en, 62, 'fire', en.group.position);
+              this.particles?.burst(en.group.position, 22, { color: 0xff6a18, color2: 0xffe478, speed: 14, size: 1.6, tile: [1, 6] });
+            }
+          });
+        }
 
         if (sl.life >= sl.maxLife) {
           this.scene.remove(sl.group);
@@ -2460,8 +2509,10 @@
           this.cb.onImpactFrame?.('#e278ff', 95);
           this._spawnBlastDome(bPos, 0xffffff, 0xc838ff, 34, 0.95);
           this._spawnShockwave(bPos, 0xdc68ff, 34, 0.95);
+          this.particles?.burst(bPos, 56, { color: 0xc848ff, color2: 0xff52a8, speed: 22, size: 2.2, tile: [4, 6, 12], gravity: 0 });
           // Tier S Singularity Detonation (175 base damage — top-ranked cataclysmic power!)
           this.damageArea(bPos, 24, 30, 175, false);
+          this.trial?.damageArea(bPos, 26, 175, 'cosmos');
           this.scene.remove(bh.group);
           bh.shellMat.dispose();
           this.activeBlackHoles.splice(i, 1);
@@ -2517,8 +2568,10 @@
           this._spawnShockwave(m.target, 0xff6218, 32, 1.05);
           this._spawnCrater(m.target, 0xff4210, 7.6);
           this._spawnDebrisBurst(m.target, 28, 0xff6824, 24);
+          this.particles?.burst(m.target, 48, { color: 0xff5814, color2: 0xffe466, speed: 20, size: 2.1, tile: [1, 6, 7], gravity: -6 });
           // Tier S Meteor Impact (150 base damage + ignite!)
           this.damageArea(m.target, 22, 28, 150, true);
+          this.trial?.damageArea(m.target, 24, 150, 'fire');
           this.scene.remove(m.group);
           this.activeMeteors.splice(i, 1);
         }
@@ -2556,6 +2609,9 @@
             }
           }
         });
+        if (this.trial?.active && Math.random() < cdt * 2.5) {
+          this.trial.damageArea(tPos, 17, 16, 'nature');
+        }
         if (tn.life >= tn.maxLife) { this.scene.remove(tn.group); this.activeTornadoes.splice(i, 1); }
       }
 
