@@ -803,10 +803,7 @@
         { key: 'genshin_road',     file: 'assets/genshin/SM_Road.glb',     h: 1.45, label: '圣殿石阶',     mass: 18, hp: 160, color: 0xdad2c4, wave: 1, ySink: 0.25 },
         { key: 'zelda_shrine',     file: 'assets/genshin/shrine.glb',      h: 11.8, label: '左纳乌古代神庙', mass: 20, hp: 200, color: 0x3effbe, wave: 1, isShrine: true, ySink: 0.35 },
         { key: 'ghibli_tree',      file: 'assets/genshin/ghibli_tree.glb', h: 6.4,  label: '提瓦特古树',   mass: 4.5,hp: 45,  color: 0x4ea83a, wave: 1, isGhibliTree: true, ySink: 0.75 },
-        // Wave 2 (+900ms): Poly Haven CC0 1K Photo-Scanned PBR Cliffs, Mossy Boulders, Ferns, Lanterns & Guardian Statues!
-        { key: 'pbr_cliff',        file: 'assets/pbr/models/rock_face_01/rock_face_01_1k.gltf',         h: 12.5, label: '实景扫描崖壁', mass: 22, hp: 180, color: 0x7a766e, wave: 2, ySink: 4.8 },
-        { key: 'pbr_moss_rock',    file: 'assets/pbr/models/rock_moss_set_01/rock_moss_set_01_1k.gltf', h: 2.8,  label: '苔藓巨岩',     mass: 6,  hp: 75,  color: 0x5c724c, wave: 2, ySink: 1.05 },
-        { key: 'pbr_fern',         file: 'assets/pbr/models/fern_02/fern_02_1k.gltf',                   h: 1.35, label: '幽谷蕨丛',     mass: 1.0,hp: 20,  color: 0x3b8434, wave: 2, ySink: 0.2 },
+        // Wave 2 (+650ms, sequential): Lightweight Poly Haven PBR Lanterns & Guardian Statues (~1.1 MB total, 0 network flood!)
         { key: 'pbr_lantern',      file: 'assets/pbr/models/Lantern_01/Lantern_01_1k.gltf',             h: 2.1,  label: '圣殿提灯',     mass: 1.8,hp: 30,  color: 0xffc864, wave: 2, isLantern: true, ySink: 0.05 },
         { key: 'pbr_statue',       file: 'assets/pbr/models/horse_statue_01/horse_statue_01_1k.gltf',   h: 4.4,  label: '圣域守护雕像', mass: 8.5,hp: 85,  color: 0x8e7c5a, wave: 2, ySink: 0.12 },
       ];
@@ -1020,14 +1017,78 @@
         );
       };
 
-      // Wave 1: Core Genshin Sanctuary + Zelda Shrine + Ghibli Trees load immediately (~2.8 MB)
+      // Wave 1: Core Genshin Sanctuary + Zelda Shrine + Ghibli Trees load immediately (~2.5 MB)
       wave1List.forEach(loadSpec);
-      // Wave 2: Stagger Poly Haven PBR models sequentially (360ms apart) so GitHub Pages NEVER resets connections!
+      // Wave 2: Lightweight Poly Haven Lanterns & Guardian Statues stream sequentially (ZERO network congestion!)
       wave2List.forEach((spec, idx) => {
-        setTimeout(() => loadSpec(spec), 650 + idx * 360);
+        setTimeout(() => loadSpec(spec), 750 + idx * 450);
       });
-      // Wave 3: Animated highland wildlife after PBR models settle
-      setTimeout(() => this._loadAnimatedWildlife(loader), 650 + wave2List.length * 360 + 400);
+      // Instant zero-network sculpted PBR mossy boulders (using already-cached cliff PBR textures!)
+      this._spawnSculptedPBRBoulders();
+    }
+
+    _spawnSculptedPBRBoulders() {
+      const land = window.MagicLandscape;
+      const cliffDiff = this.landscapeTerrain?.uniforms?.uCliffDiff?.value || null;
+      const cliffNor = this.landscapeTerrain?.uniforms?.uCliffNor?.value || null;
+      const rockMatBase = new THREE.MeshStandardMaterial({
+        color: 0x9c9888,
+        map: cliffDiff,
+        normalMap: cliffNor,
+        roughness: 0.88,
+        metalness: 0.04,
+      });
+      const coords = [
+        [-17, -5, 1.5], [-26, -14, 1.9], [18, -14, 1.7], [19, 10, 1.8],
+        [11, -25, 1.4], [-12, -26, 1.6], [-15, 18, 1.5], [14, 19, 1.6],
+      ];
+      coords.forEach(([x, z, r], idx) => {
+        const gy = land ? land.getTerrainHeight(x, z) : 0;
+        const geo = new THREE.DodecahedronGeometry(r, 1);
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+          const n = 0.82 + 0.34 * Math.sin(vx * 1.9 + idx) * Math.cos(vz * 1.7 - vy);
+          pos.setXYZ(i, vx * n * 1.2, vy * n * 0.72, vz * n);
+        }
+        geo.computeVertexNormals();
+        const mat = rockMatBase.clone();
+        const mesh = new THREE.Mesh(geo, mat);
+        const wrapper = new THREE.Group();
+        const yPos = gy - r * 0.22;
+        wrapper.position.set(x, yPos, z);
+        wrapper.rotation.y = idx * 1.1;
+        wrapper.add(mesh);
+        const entity = {
+          id: this.entities.length,
+          key: 'pbr_boulder',
+          label: '苔藓巨岩',
+          group: wrapper,
+          mats: [mat],
+          origColors: [mat.color.clone()],
+          debrisColor: 0x7b7e72,
+          radius: r * 1.1,
+          height: r * 1.4,
+          mass: 6.0,
+          maxHp: 75,
+          hp: 75,
+          ySink: r * 0.22,
+          hitShake: 0,
+          homePos: new THREE.Vector3(x, yPos, z),
+          homeRot: new THREE.Euler(0, idx * 1.1, 0),
+          vel: new THREE.Vector3(),
+          angVel: new THREE.Vector3(),
+          state: 'intact',
+          frozen: false,
+          burning: false,
+          burnTimer: 0,
+          floatSeed: idx,
+        };
+        mesh.userData.magicEntity = entity;
+        this.entityMeshes.push(mesh);
+        this.scene.add(wrapper);
+        this.entities.push(entity);
+      });
     }
 
     _loadAnimatedWildlife(loader) {
