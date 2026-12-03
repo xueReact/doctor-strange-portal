@@ -188,7 +188,8 @@
 
       // Scrubbable Time-Rewind Engine (0.0 = shattered rubble, 1.0 = 100% reconstructed intact!)
       this.timeScrub = {
-        active: false,
+        active: false,      // true while debris is controlled by scrub progress
+        dialActive: false,  // true ONLY while actively holding Wind fist / E with broken objects
         progress: 0.0,
         targetProgress: 0.0,
         lastTickAt: 0,
@@ -930,23 +931,33 @@
     }
 
     beginTimeScrub() {
+      if (this.getBrokenCount() === 0) {
+        this.timeScrub.dialActive = false;
+        this.timeScrub.active = false;
+        return;
+      }
       if (!this.timeScrub.active) {
         this._snapshotBrokenAnchors();
       }
       this.timeScrub.active = true;
+      this.timeScrub.dialActive = true;
       this.audio?.playTimeDialOpen?.();
-      this.vfx.spawnSacredMandala(new THREE.Vector3(0, 8, -18), { color: 0x52ffbc, scale: 32, horizontal: false, duration: 1.8 });
       this._emitTimeScrub(true, 0);
     }
 
-    // Direct 0..1 slider control (for the interactive UI slider OR webcam horizontal slide!)
-    setTimeRewindProgress(val01, commitOnFull = false) {
+    // Direct 0..1 control (auto-commits and fades away the Time Dial immediately upon reaching 100%!)
+    setTimeRewindProgress(val01, commitOnFull = true) {
       const broken = this.getBrokenCount();
-      if (broken === 0) return;
+      if (broken === 0) {
+        this.timeScrub.dialActive = false;
+        this.timeScrub.active = false;
+        return;
+      }
       if (!this.timeScrub.active) {
         this._snapshotBrokenAnchors();
         this.timeScrub.active = true;
       }
+      this.timeScrub.dialActive = true;
       const prev = this.timeScrub.targetProgress;
       this.timeScrub.targetProgress = THREE.MathUtils.clamp(val01, 0, 1);
       const dir = this.timeScrub.targetProgress - prev;
@@ -957,7 +968,7 @@
         this.audio?.playTimeScrubTick?.(this.timeScrub.targetProgress, dir >= 0);
       }
 
-      if (commitOnFull && this.timeScrub.targetProgress >= 0.99) {
+      if (commitOnFull && this.timeScrub.targetProgress >= 0.985) {
         this.commitFullRestoration();
       } else {
         this._emitTimeScrub(true, dir);
@@ -966,15 +977,20 @@
 
     scrubTimeHorizontal(deltaX) {
       const broken = this.getBrokenCount();
-      if (broken === 0) return;
+      if (broken === 0) {
+        this.timeScrub.dialActive = false;
+        this.timeScrub.active = false;
+        return;
+      }
       // Short, effortless travel (~28% webcam width sweeps 0% -> 100% smoothly!)
       const step = deltaX * 3.4;
-      this.setTimeRewindProgress(this.timeScrub.targetProgress + step, false);
+      this.setTimeRewindProgress(this.timeScrub.targetProgress + step, true);
     }
 
     endTimeScrub() {
+      this.timeScrub.dialActive = false;
       if (!this.timeScrub.active) return;
-      if (this.timeScrub.targetProgress >= 0.96) {
+      if (this.timeScrub.targetProgress >= 0.92) {
         this.commitFullRestoration();
       } else if (this.timeScrub.targetProgress <= 0.04) {
         this.timeScrub.active = false;
@@ -982,13 +998,14 @@
         this.timeScrub.targetProgress = 0;
         this._emitTimeScrub(false, 0);
       } else {
-        // Leave suspended mid-air at the exact scrubbed percentage so user can admire or continue scrubbing!
+        // Debris stays suspended at current progress while the hand Time Dial fades cleanly away!
         this._emitTimeScrub(true, 0);
       }
     }
 
     commitFullRestoration() {
       this.timeScrub.active = false;
+      this.timeScrub.dialActive = false;
       this.timeScrub.progress = 0;
       this.timeScrub.targetProgress = 0;
       this.timeFrozen = false;
@@ -1002,12 +1019,11 @@
           d.intactGroup.visible = true;
           d.intactGroup.position.copy(d.basePos);
           d.chunks.forEach((c) => { c.mesh.visible = false; });
-          this.vfx.emitSparks(d.pos, 65, { color: 0x58ffba, color2: 0xffe884, speed: 14, size: 2.0, life: 1.0, gravity: 2 });
+          this.vfx.emitSparks(d.pos, 55, { color: 0x58ffba, color2: 0xffe884, speed: 14, size: 1.9, life: 0.9, gravity: 2 });
         } else {
           d.hp = d.maxHp;
         }
       });
-      this.vfx.spawnSacredMandala(new THREE.Vector3(0, 0.3, -18), { color: 0x58ffba, scale: 42, horizontal: true, duration: 1.8 });
       this._emitTrialHud();
       this._emitTimeScrub(false, 0);
     }
@@ -1089,10 +1105,12 @@
       }
 
       // 0) Animate 3D Doctor Strange Eye of Agamotto Time Dial over the right hand!
+      // Automatically fades out completely once restoration finishes (100%) or when hand opens!
       if (this.timeDial) {
-        const wantDial = this.timeScrub.active ? 1.0 : 0.0;
-        this.timeScrub.dialAlpha += (wantDial - this.timeScrub.dialAlpha) * Math.min(1, clampedDt * 12);
-        this.timeDial.group.visible = this.timeScrub.dialAlpha > 0.02;
+        const wantDial = (this.timeScrub.dialActive && this.getBrokenCount() > 0) ? 1.0 : 0.0;
+        this.timeScrub.dialAlpha += (wantDial - this.timeScrub.dialAlpha) * Math.min(1, clampedDt * 14);
+        if (wantDial === 0 && this.timeScrub.dialAlpha < 0.025) this.timeScrub.dialAlpha = 0;
+        this.timeDial.group.visible = this.timeScrub.dialAlpha > 0.01;
         if (this.timeDial.group.visible) {
           this.timeDial.uniforms.uTime.value = this.elapsed;
           this.timeDial.uniforms.uProgress.value = this.timeScrub.progress;

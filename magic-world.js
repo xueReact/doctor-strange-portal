@@ -189,6 +189,10 @@
       if (this.activeElementId === id && !silent) return;
       this.activeElementId = id;
       const el = this.activeElement;
+      // Ensure Doctor Strange Time Dial closes immediately if switching away from Wind
+      if (id !== 'nature' && this.world?.timeScrub) {
+        this.world.timeScrub.dialActive = false;
+      }
 
       document.querySelectorAll('.lh-orb').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.el === id);
