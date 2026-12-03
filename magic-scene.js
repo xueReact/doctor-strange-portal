@@ -82,6 +82,88 @@
     });
   }
 
+  // Doctor Strange Eye of Agamotto 3D Holographic Time Dial (Attached right over the player's right fist!)
+  function createDoctorStrangeTimeDial() {
+    const group = new THREE.Group();
+    const uniforms = {
+      uTime:     { value: 0 },
+      uSpin:     { value: 0 },
+      uProgress: { value: 0 },
+      uAlpha:    { value: 0 },
+    };
+
+    // Main concentric runes + 12-hour sacred clock + live 0..1 glowing progress arc!
+    const dialMat = new THREE.ShaderMaterial({
+      uniforms,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform float uTime;
+        uniform float uSpin;
+        uniform float uProgress;
+        uniform float uAlpha;
+        varying vec2 vUv;
+
+        float ring(float r, float rad, float w) { return smoothstep(w, 0.0, abs(r - rad)); }
+
+        void main() {
+          if (uAlpha < 0.01) discard;
+          vec2 p = (vUv - 0.5) * 2.0;
+          float r = length(p);
+          if (r > 1.0) discard;
+
+          // Clockwise angle from top (0..1) for live Time Rewind progress arc!
+          float aRaw = atan(p.x, p.y);
+          float aNorm = mod(aRaw / 6.2831853 + 1.0, 1.0);
+          float a1 = aRaw + uSpin + uTime * 0.45;
+          float a2 = aRaw - uSpin * 1.4 - uTime * 0.65;
+
+          // 1) Outer Eye of Agamotto concentric rings + 12 major / 36 minor clock ticks
+          float outerR = ring(r, 0.94, 0.022) + ring(r, 0.80, 0.015) + ring(r, 0.54, 0.016);
+          float majorTicks = ring(r, 0.87, 0.055) * smoothstep(0.86, 0.96, cos(a1 * 12.0));
+          float runes = ring(r, 0.67, 0.045) * smoothstep(0.15, 0.78, sin(a2 * 24.0) * sin(a1 * 6.0));
+
+          // 2) Dual counter-rotating sacred squares (iconic Doctor Strange Time Stone Mandala!)
+          float sq1 = ring(max(abs(p.x * cos(a1 * 0.0 + uSpin) - p.y * sin(uSpin)), abs(p.x * sin(uSpin) + p.y * cos(uSpin))), 0.44, 0.018);
+          float cs2 = cos(-uSpin * 1.3 + 0.7854), sn2 = sin(-uSpin * 1.3 + 0.7854);
+          float sq2 = ring(max(abs(p.x * cs2 - p.y * sn2), abs(p.x * sn2 + p.y * cs2)), 0.44, 0.018);
+
+          // 3) Live 0..100% glowing emerald-gold progress arc around the outer rim!
+          float progMask = step(aNorm, max(0.015, uProgress));
+          float progArc = ring(r, 0.87, 0.044) * progMask;
+          // Bright leading bead at the progress tip
+          float tipAng = uProgress * 6.2831853;
+          vec2 tipPos = vec2(sin(tipAng), cos(tipAng)) * 0.87;
+          float tipBead = exp(-length(p - tipPos) * 14.0) * 1.6;
+
+          // 4) Blazing Emerald Time Stone Core
+          float core = exp(-r * 6.2) * (0.85 + 0.35 * sin(uTime * 8.0));
+
+          float baseMask = clamp(outerR + majorTicks * 0.9 + runes * 0.85 + (sq1 + sq2) * 0.85 + core, 0.0, 1.6);
+          vec3 emerald = vec3(0.18, 1.0, 0.64);
+          vec3 gold    = vec3(1.0, 0.88, 0.42);
+          vec3 col = mix(emerald, gold, clamp(progArc * 0.7 + runes * 0.45, 0.0, 1.0));
+          col += vec3(1.0, 0.98, 0.86) * clamp(core * 0.9 + tipBead, 0.0, 1.4);
+
+          float totalA = clamp((baseMask * 0.88 + progArc * 1.25 + tipBead) * uAlpha, 0.0, 1.0);
+          if (totalA < 0.01) discard;
+          gl_FragColor = vec4(col * (1.35 + progArc * 0.6), totalA);
+        }
+      `,
+    });
+
+    const frontRing = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), dialMat);
+    const backRing = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.46), dialMat);
+    backRing.position.z = -0.05;
+    backRing.rotation.z = 0.52;
+    group.add(frontRing, backRing);
+    group.visible = false;
+    return { group, uniforms, frontRing, backRing };
+  }
+
   class MagicSanctumWorld {
     constructor(renderer, audio, callbacks = {}) {
       this.renderer = renderer;
@@ -104,13 +186,16 @@
       this.magicTex = new THREE.TextureLoader().load('assets/vfx/magic_05.png');
       this.glowTexGold = new THREE.TextureLoader().load('assets/vfx/spark_06.png');
 
-      // Scrubbable Time-Rewind Engine (0.0 = completely shattered rubble, 1.0 = 100% reconstructed intact!)
+      // Scrubbable Time-Rewind Engine (0.0 = shattered rubble, 1.0 = 100% reconstructed intact!)
       this.timeScrub = {
         active: false,
-        progress: 0.0,       // 0..1 continuous rewind amount!
+        progress: 0.0,
         targetProgress: 0.0,
         lastTickAt: 0,
+        dialAlpha: 0,
       };
+      // Iconic 3D Doctor Strange Eye of Agamotto Time Dial mounted over the player's right fist!
+      this.timeDial = createDoctorStrangeTimeDial();
 
       // Destructible & Time-Restorable Trial Arena Objects + Physics Debris Pool
       this.destructibles = []; // All 28 multi-part objects
@@ -882,7 +967,8 @@
     scrubTimeHorizontal(deltaX) {
       const broken = this.getBrokenCount();
       if (broken === 0) return;
-      const step = deltaX * 1.35; // Weighted steady sensitivity!
+      // Short, effortless travel (~28% webcam width sweeps 0% -> 100% smoothly!)
+      const step = deltaX * 3.4;
       this.setTimeRewindProgress(this.timeScrub.targetProgress + step, false);
     }
 
@@ -1000,6 +1086,22 @@
 
       if (this.arenaDust && !this.timeFrozen) {
         this.arenaDust.rotation.y += clampedDt * 0.015;
+      }
+
+      // 0) Animate 3D Doctor Strange Eye of Agamotto Time Dial over the right hand!
+      if (this.timeDial) {
+        const wantDial = this.timeScrub.active ? 1.0 : 0.0;
+        this.timeScrub.dialAlpha += (wantDial - this.timeScrub.dialAlpha) * Math.min(1, clampedDt * 12);
+        this.timeDial.group.visible = this.timeScrub.dialAlpha > 0.02;
+        if (this.timeDial.group.visible) {
+          this.timeDial.uniforms.uTime.value = this.elapsed;
+          this.timeDial.uniforms.uProgress.value = this.timeScrub.progress;
+          this.timeDial.uniforms.uSpin.value = this.timeScrub.progress * Math.PI * 4.0;
+          this.timeDial.uniforms.uAlpha.value = this.timeScrub.dialAlpha;
+          const s = 0.65 + this.timeScrub.dialAlpha * 0.35;
+          this.timeDial.group.scale.setScalar(s);
+          this.timeDial.backRing.rotation.z = -this.timeScrub.progress * Math.PI * 5.0;
+        }
       }
 
       // 1) Update Scrubbable Time-Rewind Interpolation OR Real 3D Debris Physics!

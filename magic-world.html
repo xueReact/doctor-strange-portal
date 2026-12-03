@@ -4,18 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>神明指尖 · 古神试炼场</title>
-  <link rel="stylesheet" href="magic-world.css?v=20261203n" />
+  <link rel="stylesheet" href="magic-world.css?v=20261203p" />
   <script defer src="assets/three.min.js"></script>
   <script defer src="assets/GLTFLoader.js"></script>
   <script defer src="assets/DRACOLoader.js"></script>
-  <script defer src="pbr-kit.js?v=20261203n"></script>
-  <script defer src="hands3d.js?v=20261203n"></script>
-  <script defer src="magic-audio.js?v=20261203n"></script>
-  <script defer src="magic-atlas.js?v=20261203n"></script>
-  <script defer src="magic-particles-cinematic.js?v=20261203n"></script>
-  <script defer src="magic-scene.js?v=20261203n"></script>
-  <script defer src="magic-gestures.js?v=20261203n"></script>
-  <script defer src="magic-world.js?v=20261203n"></script>
+  <script defer src="pbr-kit.js?v=20261203p"></script>
+  <script defer src="hands3d.js?v=20261203p"></script>
+  <script defer src="magic-audio.js?v=20261203p"></script>
+  <script defer src="magic-atlas.js?v=20261203p"></script>
+  <script defer src="magic-particles-cinematic.js?v=20261203p"></script>
+  <script defer src="magic-scene.js?v=20261203p"></script>
+  <script defer src="magic-gestures.js?v=20261203p"></script>
+  <script defer src="magic-world.js?v=20261203p"></script>
 </head>
 <body>
   <canvas id="magic-canvas"></canvas>
@@ -59,30 +59,6 @@
     <div class="sb-sub" id="sb-sub"></div>
   </div>
   <div id="toast-msg"></div>
-
-  <!-- Interactive Continuous Scrubbable Time-Rewind Bar (0% <-> 100%) -->
-  <div id="time-scrub-hud">
-    <div class="ts-ring-wrap">
-      <svg viewBox="0 0 64 64">
-        <defs>
-          <linearGradient id="tsGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#3effa8" />
-            <stop offset="100%" stop-color="#ffea78" />
-          </linearGradient>
-        </defs>
-        <circle class="ts-ring-bg" cx="32" cy="32" r="26" />
-        <circle class="ts-ring-fg" id="ts-arc" cx="32" cy="32" r="26" stroke-dasharray="163.36" stroke-dashoffset="163.36" />
-      </svg>
-      <div id="ts-pct">0%</div>
-    </div>
-    <div class="ts-info">
-      <div class="ts-dir" id="ts-dir">⇄ 滑动控制时光回溯进度</div>
-      <div class="ts-slider-row">
-        <input type="range" id="time-scrub-slider" min="0" max="100" value="0" step="1" />
-        <span class="ts-count" id="ts-count">已毁 0</span>
-      </div>
-    </div>
-  </div>
 
   <div id="bottom-bar">
     <div id="right-action-dock"></div>

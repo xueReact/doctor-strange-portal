@@ -69,6 +69,15 @@
         this.camera.add(this.chargeCircle.mesh);
       }
 
+      // Mount Iconic 3D Doctor Strange Eye of Agamotto Time Dial right over the player's right fist!
+      if (this.world.timeDial?.group) {
+        this.world.timeDial.group.position.set(0.24, -0.04, -0.82);
+        this.camera.add(this.world.timeDial.group);
+      }
+
+      // Global Cast Cadence Guard (prevents overlapping double-casts!)
+      this.lastGlobalCastMs = 0;
+
       // Left-hand glowing elemental sigil (uses real Kenney magic_05.png!)
       this.leftSigilMat = new THREE.MeshBasicMaterial({
         map: this.world.magicTex,
@@ -480,12 +489,17 @@
       const meta = this._getSpellMeta(el, actionType);
       if (!meta) return;
 
+      // Global anti-overlap guard (450ms minimum gap so skills never stack/overlap accidentally!)
+      const now = performance.now();
+      if (now - this.lastGlobalCastMs < 450) return;
+
       const cdLeft = this._getCooldownLeft(el.id, actionType);
       if (cdLeft > 0.05) {
         this.showToast(`⏳ ${meta.name} 冷却中 (${cdLeft.toFixed(1)}s)`);
         return;
       }
 
+      this.lastGlobalCastMs = now;
       const aim = this.world.raycastAim(this.camera, ndc || { x: 0, y: 0 });
       this.world.castSkill(el.id, actionType, aim.point, this.camera.position);
       this._triggerPillCastFX(actionType);
@@ -543,19 +557,12 @@
         onRightFistStart: (ndc) => {
           this.audio.init();
           if (this.activeElementId === 'nature') {
+            this._triggerPillCastFX('fist');
             this.world.beginTimeScrub();
             return;
           }
-          if (this.activeElementId === 'cosmos') {
-            this._executeAction('fist', ndc);
-            return;
-          }
-          const aim = this.world.raycastAim(this.camera, ndc || this.rightAimNdc);
-          if (aim.entity && this.world.tryGrabTarget(aim.entity)) {
-            this.showToast(`✊ 已抓取 ${aim.entity.name}（缓慢松手放下 / 甩手抛掷）`);
-          } else {
-            this._executeAction('fist', ndc);
-          }
+          // Fire element's unique Fist skill cleanly (zero accidental grab/skill overlap!)
+          this._executeAction('fist', ndc);
         },
         onRightFistSlide: (dx) => {
           if (this.activeElementId === 'nature') {
