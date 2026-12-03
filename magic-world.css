@@ -33,6 +33,7 @@ html, body {
   mix-blend-mode: screen;
   transition: opacity 0.14s ease-out;
 }
+#flash-overlay.active { opacity: 1; }
 
 #anime-speedlines {
   position: fixed;
@@ -50,6 +51,7 @@ html, body {
   mask-image: radial-gradient(circle, transparent 34%, black 74%);
   transition: opacity 0.22s ease-out;
 }
+#anime-speedlines.active { opacity: 0.85; }
 
 #timefreeze-overlay {
   position: fixed;
