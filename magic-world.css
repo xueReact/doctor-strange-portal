@@ -201,23 +201,58 @@ html, body {
   text-align: center;
 }
 
-/* Minimalist Left 5-Element Floating Orbs */
+/* Minimalist Left 5-Element Arcane Orbs (ONLY character + glowing animated frame, ZERO extra text!) */
 #left-hand-wheel {
   position: fixed;
-  left: 18px;
+  left: 22px;
   top: 50%;
   transform: translateY(-50%);
   z-index: 21;
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 16px;
+}
+
+@keyframes orbHaloSpin {
+  0%   { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes orbBeaconPulse {
+  0%   { transform: scale(1); opacity: 0.85; }
+  100% { transform: scale(1.62); opacity: 0; }
+}
+@keyframes dockGlowBreath {
+  0%, 100% { box-shadow: 0 12px 34px rgba(0, 0, 0, 0.62), 0 0 18px var(--el-glow, rgba(255, 140, 52, 0.32)), inset 0 0 16px rgba(255, 255, 255, 0.05); }
+  50%      { box-shadow: 0 12px 38px rgba(0, 0, 0, 0.68), 0 0 32px var(--el-glow, rgba(255, 140, 52, 0.55)), inset 0 0 22px var(--el-glow, rgba(255, 140, 52, 0.16)); }
+}
+@keyframes dockSurgeWave {
+  0%   { box-shadow: 0 0 0 0 var(--el-col), 0 0 42px var(--el-col); border-color: #ffffff; }
+  100% { box-shadow: 0 0 0 18px transparent, 0 12px 34px rgba(0, 0, 0, 0.62); border-color: var(--el-col); }
+}
+@keyframes pillSheen {
+  0%   { transform: translateX(-140%) skewX(-24deg); opacity: 0; }
+  25%  { opacity: 0.55; }
+  55%  { transform: translateX(220%) skewX(-24deg); opacity: 0; }
+  100% { transform: translateX(220%) skewX(-24deg); opacity: 0; }
+}
+@keyframes pillCastPop {
+  0%   { transform: translateY(0) scale(1); filter: brightness(1); }
+  22%  { transform: translateY(-6px) scale(1.16); filter: brightness(1.85); }
+  55%  { transform: translateY(-3px) scale(1.07); filter: brightness(1.3); }
+  100% { transform: translateY(0) scale(1); filter: brightness(1); }
+}
+@keyframes pillCastRing {
+  0%   { transform: scale(0.95); opacity: 0.95; border-width: 3px; }
+  100% { transform: scale(1.55, 2.05); opacity: 0; border-width: 1px; }
 }
 
 .lh-orb {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 9px;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
   background: none;
   border: none;
   padding: 0;
@@ -225,180 +260,236 @@ html, body {
   color: #fff;
 }
 
+/* Outer spinning arcane energy ring (visible on active orb!) */
+.lh-orb::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 45deg,
+    var(--el-col) 90deg,
+    #ffffff 125deg,
+    var(--el-col) 160deg,
+    transparent 210deg 255deg,
+    var(--el-col) 300deg,
+    #ffffff 330deg,
+    transparent 360deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+
+/* Pulsing outer energy beacon wave */
+.lh-orb::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 2px solid var(--el-col);
+  opacity: 0;
+  pointer-events: none;
+}
+
 .orb-core {
-  width: 44px;
-  height: 44px;
+  position: relative;
+  z-index: 2;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--glass);
-  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  background: radial-gradient(circle at 35% 30%, rgba(28, 30, 48, 0.85), rgba(8, 10, 20, 0.9));
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  font-size: 16px;
+  font-family: "STKaiti", "KaiTi", "FangSong", "Noto Serif SC", "Songti SC", serif;
+  font-size: 20px;
   font-weight: 900;
-  color: rgba(255, 255, 255, 0.78);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
-  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.orb-key {
-  position: absolute;
-  left: 31px;
-  top: -3px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: rgba(10, 10, 18, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  font-size: 9.5px;
-  font-weight: 800;
-  color: #d8ccb8;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.orb-tag {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(10, 10, 20, 0.76);
-  border: 1px solid var(--el-col);
-  color: #fff8e6;
-  font-size: 11.5px;
-  font-weight: 700;
-  white-space: nowrap;
-  backdrop-filter: blur(10px);
-  opacity: 0;
-  transform: translateX(-6px);
-  pointer-events: none;
-  transition: all 0.2s ease;
+  color: rgba(242, 236, 224, 0.72);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), inset 0 0 10px rgba(255, 255, 255, 0.06);
+  transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lh-orb:hover .orb-core {
   border-color: var(--el-col);
-  color: var(--el-col);
+  color: #ffffff;
+  box-shadow: 0 0 16px var(--el-glow), inset 0 0 12px var(--el-glow);
   transform: scale(1.08);
 }
-.lh-orb:hover .orb-tag {
-  opacity: 0.92;
-  transform: translateX(0);
-}
 
-.lh-orb.active .orb-core {
-  width: 48px;
-  height: 48px;
-  background: radial-gradient(circle at 35% 30%, var(--el-col), rgba(14, 12, 24, 0.92));
-  border-color: #ffffff;
-  color: #ffffff;
-  font-size: 19px;
-  box-shadow: 0 0 22px var(--el-glow), 0 0 42px var(--el-glow);
-  transform: scale(1.06);
-}
-.lh-orb.active .orb-key {
-  left: 35px;
-  background: var(--el-col);
-  border-color: #fff;
-  color: #090812;
-}
-.lh-orb.active .orb-tag {
+.lh-orb.active::before {
   opacity: 1;
-  transform: translateX(0);
-  box-shadow: 0 0 14px var(--el-glow);
+  animation: orbHaloSpin 2.4s linear infinite;
+  filter: drop-shadow(0 0 8px var(--el-col));
+}
+.lh-orb.active::after {
+  animation: orbBeaconPulse 1.7s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+.lh-orb.active .orb-core {
+  width: 52px;
+  height: 52px;
+  background: radial-gradient(circle at 34% 28%, #ffffff 0%, var(--el-col) 46%, rgba(14, 10, 26, 0.96) 100%);
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  font-size: 24px;
+  text-shadow: 0 0 12px #ffffff, 0 0 22px var(--el-col), 0 2px 6px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 0 20px var(--el-col), 0 0 42px var(--el-glow), inset 0 0 16px rgba(255, 255, 255, 0.7);
+  transform: scale(1.12);
 }
 
-/* Compact Floating Bottom Bar (3 Crisp Pills + 4 Icon Tools) */
+/* Animated Arcane Bottom Skill Dock */
 #bottom-bar {
   position: fixed;
   left: 50%;
-  bottom: 16px;
+  bottom: 18px;
   transform: translateX(-50%);
   z-index: 22;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
+  gap: 10px;
+  padding: 8px 14px;
   border-radius: 999px;
-  background: rgba(10, 10, 20, 0.74);
-  border: 1px solid var(--el-col, var(--glass-border));
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.56), 0 0 20px var(--el-glow, rgba(255, 175, 55, 0.14));
+  background: linear-gradient(180deg, rgba(16, 18, 34, 0.86), rgba(8, 10, 20, 0.92));
+  border: 1.5px solid var(--el-col, rgba(255, 188, 92, 0.55));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  animation: dockGlowBreath 3.2s ease-in-out infinite;
   max-width: calc(100vw - 24px);
+  transition: border-color 0.28s ease;
+}
+#bottom-bar.cast-surge {
+  animation: dockSurgeWave 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 #right-action-dock {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .rad-pill {
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 13px;
+  gap: 7px;
+  padding: 8px 18px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.05);
-  color: #fff7e2;
-  font-size: 12.5px;
-  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02));
+  color: #fff9ea;
+  font-family: "STKaiti", "KaiTi", "FangSong", "Noto Serif SC", "Songti SC", serif;
+  font-size: 15.5px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9), 0 0 12px var(--el-glow, rgba(255, 190, 90, 0.45));
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.16s ease;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
-.rad-pill::before {
-  content: "";
+
+/* Inner clip layer for sheen + charge/cooldown progress bar */
+.rad-pill .rp-fx-clip {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.rad-pill .rp-cd-fill {
   position: absolute;
   inset: 0;
   width: var(--cd-pct, 0%);
-  background: rgba(8, 8, 16, 0.72);
-  pointer-events: none;
+  background: rgba(6, 7, 15, 0.78);
   transition: width 0.08s linear;
 }
-.rad-pill > * { position: relative; z-index: 1; }
-.rad-pill.on-cd {
-  opacity: 0.62;
-  border-color: rgba(255, 255, 255, 0.08);
+.rad-pill .rp-charge-fill {
+  position: absolute;
+  inset: 0;
+  width: var(--charge-pct, 0%);
+  background: linear-gradient(90deg, transparent, var(--el-col), rgba(255, 255, 255, 0.75));
+  opacity: 0.55;
+  transition: width 0.05s linear;
 }
-.rad-pill .rp-tier {
-  font-size: 9.5px;
-  font-weight: 900;
-  padding: 1px 4px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--el-col, #ffd466);
+.rad-pill .rp-sheen {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 42%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+  animation: pillSheen 3.6s ease-in-out infinite;
 }
-.rad-pill .rp-tier.tier-S { background: rgba(255, 110, 48, 0.34); color: #ffe278; }
-.rad-pill .rp-tier.tier-A { background: rgba(164, 96, 255, 0.30); color: #e2b8ff; }
+.rad-pill:nth-child(2) .rp-sheen { animation-delay: 1.1s; }
+.rad-pill:nth-child(3) .rp-sheen { animation-delay: 2.2s; }
+
+/* Expanding shockwave ring on cast release */
+.rad-pill::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 999px;
+  border: 2px solid var(--el-col, #fff);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rad-pill > span { position: relative; z-index: 2; }
+.rad-pill .rp-k { font-size: 14px; line-height: 1; filter: drop-shadow(0 0 6px var(--el-col)); }
+.rad-pill .rp-name {
+  background: linear-gradient(180deg, #ffffff 15%, #ffe9b8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 8px var(--el-glow));
+}
 .rad-pill .rp-cd {
-  font-size: 10.5px;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 11px;
   font-weight: 800;
-  color: #ffd878;
+  letter-spacing: 0.02em;
+  color: #ffe08a;
   font-variant-numeric: tabular-nums;
   display: none;
 }
+.rad-pill.on-cd { opacity: 0.58; border-color: rgba(255, 255, 255, 0.08); }
 .rad-pill.on-cd .rp-cd { display: inline; }
+
+.rad-pill:hover {
+  border-color: var(--el-col);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05));
+  box-shadow: 0 0 18px var(--el-glow), inset 0 0 12px var(--el-glow);
+  transform: translateY(-2px) scale(1.03);
+}
+
+/* Charging active state */
+.rad-pill.charging {
+  border-color: #ffffff;
+  box-shadow: 0 0 22px var(--el-col), inset 0 0 16px var(--el-glow);
+  transform: translateY(-2px) scale(1.05);
+}
+
+/* Explosive Casting Release State! */
+.rad-pill.casting {
+  border-color: #ffffff;
+  background: linear-gradient(135deg, var(--el-col), rgba(255, 255, 255, 0.35));
+  box-shadow: 0 0 26px var(--el-col), 0 0 54px var(--el-glow), inset 0 0 18px #ffffff;
+  animation: pillCastPop 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.rad-pill.casting::after {
+  animation: pillCastRing 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 #btn-nocd-toggle { font-size: 18px; font-weight: 800; }
 #btn-nocd-toggle.active {
   border-color: #ffe272;
   background: rgba(255, 198, 52, 0.28);
   color: #fff6c2;
   box-shadow: 0 0 14px rgba(255, 206, 68, 0.58);
-}
-.rad-pill:hover {
-  border-color: var(--el-col);
-  background: rgba(255, 255, 255, 0.13);
-  box-shadow: 0 0 14px var(--el-glow);
-  transform: translateY(-1px);
-}
-.rad-pill .rp-k {
-  font-size: 13.5px;
-  line-height: 1;
 }
 
 .dock-sep {

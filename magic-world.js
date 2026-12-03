@@ -159,12 +159,10 @@
     _buildLeftHandHUD() {
       const wheel = document.getElementById('left-hand-wheel');
       if (!wheel) return;
-      const shortGest = { fire: '弯大拇指', lightning: '拇+食指', ice: '拇+中指', cosmos: '拇+无名', nature: '拇+小指' };
+      // ONLY keep the ability character + glowing arcane orb frame (ZERO extra labels or numbers!)
       wheel.innerHTML = this.elements.map((el) => `
-        <button class="lh-orb" data-el="${el.id}" style="--el-col:${el.cssColor}; --el-glow:${el.cssColor}66" title="${el.name}·${el.title} (${el.finger} / 按键 ${el.key})">
+        <button class="lh-orb" data-el="${el.id}" style="--el-col:${el.cssColor}; --el-glow:${el.cssColor}88" aria-label="${el.name}">
           <span class="orb-core">${el.name}</span>
-          <span class="orb-key">${el.key}</span>
-          <span class="orb-tag">${el.icon} ${el.title} · ${shortGest[el.id]}</span>
         </button>
       `).join('');
 
@@ -189,7 +187,7 @@
       const bar = document.getElementById('bottom-bar');
       if (bar) {
         bar.style.setProperty('--el-col', el.cssColor);
-        bar.style.setProperty('--el-glow', `${el.cssColor}44`);
+        bar.style.setProperty('--el-glow', `${el.cssColor}66`);
       }
 
       this.leftSigilMat.color.setHex(el.colorHex);
@@ -199,7 +197,6 @@
       this._renderBottomDock();
       if (!silent) {
         this.audio?.playTimeDialOpen?.();
-        this.showBanner(`${el.icon} ${el.name} · ${el.title}`, el.cssColor, `${el.pointSpell.name} · ${el.palmSpell.name}`);
       }
     }
 
@@ -214,10 +211,14 @@
       ];
 
       dock.innerHTML = items.map((it) => `
-        <button class="rad-pill" data-act="${it.act}" style="--el-col:${el.cssColor}; --el-glow:${el.cssColor}55">
-          <span class="rp-tier tier-${it.meta.tier}">${it.meta.tier}</span>
+        <button class="rad-pill" data-act="${it.act}" style="--el-col:${el.cssColor}; --el-glow:${el.cssColor}77">
+          <div class="rp-fx-clip">
+            <div class="rp-sheen"></div>
+            <div class="rp-charge-fill"></div>
+            <div class="rp-cd-fill"></div>
+          </div>
           <span class="rp-k">${it.ico}</span>
-          <span>${it.meta.name}</span>
+          <span class="rp-name">${it.meta.name}</span>
           <span class="rp-cd" data-cd-act="${it.act}"></span>
         </button>
       `).join('');
@@ -227,12 +228,10 @@
           e.stopPropagation();
           this.audio.init();
           const act = btn.dataset.act;
+          this._triggerPillCastFX(act);
           if (act === 'fist' && this.activeElementId === 'nature') {
             if (this.world.getBrokenCount() > 0) {
               this.world.beginTimeScrub();
-              this.showToast('⇄ 拖动上方滑块或左右移动手掌控制回溯进度！');
-            } else {
-              this.showToast('当前建筑完好，先摧毁几座建筑再体验时光回溯！');
             }
             return;
           }
@@ -240,6 +239,25 @@
         });
       });
       this._updateCooldownUI();
+    }
+
+    _triggerPillCastFX(actionType) {
+      const pill = document.querySelector(`.rad-pill[data-act="${actionType}"]`);
+      const bar = document.getElementById('bottom-bar');
+      if (pill) {
+        pill.classList.remove('casting');
+        void pill.offsetWidth;
+        pill.classList.add('casting');
+        clearTimeout(pill._castTimer);
+        pill._castTimer = setTimeout(() => pill.classList.remove('casting'), 640);
+      }
+      if (bar) {
+        bar.classList.remove('cast-surge');
+        void bar.offsetWidth;
+        bar.classList.add('cast-surge');
+        clearTimeout(this._dockSurgeTimer);
+        this._dockSurgeTimer = setTimeout(() => bar.classList.remove('cast-surge'), 640);
+      }
     }
 
     _updateCooldownUI() {
@@ -444,6 +462,12 @@
         const meta = this._getSpellMeta(this.activeElement, action);
         hint.textContent = progress >= 0.45 ? `${meta?.name || '释法'} · 就绪` : `蓄势 ${Math.round(progress * 100)}%`;
       }
+      // Mirror live charge progress right onto the matching bottom skill button!
+      document.querySelectorAll('.rad-pill').forEach((p) => {
+        const isChargingThis = active && p.dataset.act === action;
+        p.classList.toggle('charging', isChargingThis);
+        p.style.setProperty('--charge-pct', isChargingThis ? `${Math.round(Math.min(1, progress) * 100)}%` : '0%');
+      });
       if (this.chargeCircle) {
         this.chargeCircle.mesh.visible = active;
         this.chargeCircle.uniforms.uCharge.value = active ? progress : 0;
@@ -463,16 +487,13 @@
       }
 
       const aim = this.world.raycastAim(this.camera, ndc || { x: 0, y: 0 });
-      const title = this.world.castSkill(el.id, actionType, aim.point, this.camera.position);
+      this.world.castSkill(el.id, actionType, aim.point, this.camera.position);
+      this._triggerPillCastFX(actionType);
       this._startCooldown(el.id, actionType, meta.cd);
       this._updateCooldownUI();
 
       // Update Time Freeze overlay if Cosmos Fist toggled it
       document.getElementById('timefreeze-overlay')?.classList.toggle('active', Boolean(this.world.timeFrozen));
-
-      if (title) {
-        this.showBanner(title, el.cssColor);
-      }
     }
 
     // ==================== WEBCAM DUAL-HAND GESTURES ====================
