@@ -1,14 +1,12 @@
-// Dual-Hand Magic Gesture Engine:
-// LEFT HAND (Open Palm): 5 Fingers Select 5 Elements!
-//   - Thumb Bent Inward -> 🔥 Fire (炎)
-//   - Thumb + Index Pinch -> ⚡ Lightning (雷)
-//   - Thumb + Middle Pinch -> ❄️ Ice (冰)
-//   - Thumb + Ring Pinch -> 🌌 Cosmos / Gravity & Time (空)
-//   - Thumb + Pinky Pinch -> 🌪 Tempest / Weather & Rewind (风)
-// RIGHT HAND (Simple High-Accuracy Releases):
-//   - 👆 Index Point -> Element Point Ultimate
-//   - 🖐 Open Palm -> Element Domain / Weather Ultimate
-//   - ✊ Closed Fist -> Telekinesis Grab (hold fist, open to throw!) OR Time-Stop / Rewind!
+// Dual-Hand Tactile Magic Gesture Engine
+// LEFT HAND: 5-Finger Element Selector (Thumb bent = Fire, Pinches = Lightning / Ice / Cosmos / Wind)
+// RIGHT HAND:
+//   - ✌️ Peace / Sword-Fingers -> Select Mode (steer view & lock target object!)
+//   - 👆 Single Point -> Prime & Charge -> Flick / Forward Thrust / Pinch-Trigger to CONFIRM release!
+//   - 🖐 Open Palm -> Prime & Charge Ultimate -> Clench Fist OR Forward Push to CONFIRM release!
+//   - ✊ Closed Fist ->
+//       * Wind: Weighted Horizontal Slide (Slide Right -> restore more, Slide Left -> rewind less)
+//       * Telekinesis: Grab locked object -> Open calmly to GENTLY PLACE, or Swipe-open fast to HURL!
 (function () {
   const HAND_CONNECTIONS = [
     [0, 1], [1, 2], [2, 3], [3, 4],
@@ -74,10 +72,9 @@
     return fingerStraightness(lm, mcp, pip, tip) > 0.45 && dist3D(lm[tip], lm[0]) / (dist3D(lm[pip], lm[0]) + 1e-6) > 1.05;
   }
   function isCurl(lm, mcp, pip, tip) {
-    return fingerStraightness(lm, mcp, pip, tip) < 0.36 || dist3D(lm[tip], lm[0]) / (dist3D(lm[pip], lm[0]) + 1e-6) < 1.04;
+    return fingerStraightness(lm, mcp, pip, tip) < 0.38 || dist3D(lm[tip], lm[0]) / (dist3D(lm[pip], lm[0]) + 1e-6) < 1.04;
   }
 
-  // Classify LEFT HAND 5-Finger Element Selection!
   function classifyLeftHandElement(lm) {
     const sc = dist2D(lm[0], lm[9]) + 1e-6;
     const dIdx = dist2D(lm[4], lm[8]) / sc;
@@ -85,12 +82,11 @@
     const dRng = dist2D(lm[4], lm[16]) / sc;
     const dPnk = dist2D(lm[4], lm[20]) / sc;
 
-    // 1) Check Thumb + Other Finger Pinches (pick closest pinch below threshold!)
     const pinches = [
-      { el: 'lightning', d: dIdx, thresh: 0.43, label: '👈 拇指+食指捏合 → ⚡ 雷神' },
-      { el: 'ice',       d: dMid, thresh: 0.45, label: '👈 拇指+中指捏合 → ❄️ 冰皇' },
-      { el: 'cosmos',    d: dRng, thresh: 0.47, label: '👈 拇指+无名指捏合 → 🌌 星界' },
-      { el: 'nature',    d: dPnk, thresh: 0.50, label: '👈 拇指+小指捏合 → 🌪 天象' },
+      { el: 'lightning', d: dIdx, thresh: 0.43, label: '👈 雷神' },
+      { el: 'ice',       d: dMid, thresh: 0.45, label: '👈 冰皇' },
+      { el: 'cosmos',    d: dRng, thresh: 0.47, label: '👈 星界' },
+      { el: 'nature',    d: dPnk, thresh: 0.50, label: '👈 天象' },
     ].filter((p) => p.d < p.thresh);
 
     if (pinches.length > 0) {
@@ -98,7 +94,6 @@
       return { element: pinches[0].el, label: pinches[0].label };
     }
 
-    // 2) Check Thumb Bent Inward while the other 4 fingers are held straight/flat! -> 🔥 Fire!
     const idxE = isExt(lm, 5, 6, 8);
     const midE = isExt(lm, 9, 10, 12);
     const rngE = isExt(lm, 13, 14, 16);
@@ -108,14 +103,14 @@
     const thumbToPalm = Math.min(dist2D(lm[4], lm[9]), dist2D(lm[4], lm[13]), dist2D(lm[4], lm[5])) / sc;
     const thumbBent = fingerStraightness(lm, 1, 2, 4) < 0.52 || thumbToPalm < 0.62;
     if (fourOpen && thumbBent) {
-      return { element: 'fire', label: '👈 大拇指弯曲 → 🔥 炎帝' };
+      return { element: 'fire', label: '👈 炎帝' };
     }
 
-    return { element: null, label: '🖐 左手平掌待机（弯拇指/捏四指切换元素）' };
+    return { element: null, label: '🖐 左手待机' };
   }
 
-  // Classify RIGHT HAND Simple 3-Gesture Release!
-  function classifyRightHandAction(lm) {
+  function classifyRightHandPose(lm) {
+    const sc = dist2D(lm[0], lm[9]) + 1e-6;
     const idxE = isExt(lm, 5, 6, 8);
     const midE = isExt(lm, 9, 10, 12);
     const rngE = isExt(lm, 13, 14, 16);
@@ -126,12 +121,15 @@
     const rngC = isCurl(lm, 13, 14, 16);
     const pnkC = isCurl(lm, 17, 18, 20);
 
+    const pinchIdx = dist2D(lm[4], lm[8]) / sc < 0.42;
     const extCount = (idxE ? 1 : 0) + (midE ? 1 : 0) + (rngE ? 1 : 0) + (pnkE ? 1 : 0);
 
-    if (extCount >= 4) return { action: 'palm', label: '🖐 右手张掌 → 领域爆发！' };
-    if (idxC && midC && rngC && pnkC) return { action: 'fist', label: '✊ 右手握拳 → 秘法 / 念力！' };
-    if (idxE && midC && rngC && pnkC) return { action: 'point', label: '👆 右手单指 → 指尖神技！' };
-    return { action: null, label: '🤚 右手待命（单指/张掌/握拳释放）' };
+    if (extCount >= 4) return { pose: 'palm', label: '🖐 领域蓄势' };
+    if (idxC && midC && rngC && pnkC) return { pose: 'fist', label: '✊ 握拳掌控' };
+    if (idxE && midE && rngC && pnkC) return { pose: 'peace', label: '✌️ 选定转向' };
+    if (pinchIdx && midC && rngC && pnkC) return { pose: 'pinch', label: '🤏 扳机确认' };
+    if (idxE && midC && rngC && pnkC) return { pose: 'point', label: '👆 神技蓄势' };
+    return { pose: 'idle', label: '🤚 待命' };
   }
 
   class MagicGestureEngine {
@@ -149,15 +147,30 @@
       this.busy = false;
       this.lastInfer = 0;
 
+      // Left-hand selection debounce
       this.pendingEl = null;
       this.pendingElSince = 0;
-      this.pendingRight = null;
-      this.pendingRightSince = 0;
-      this.lastRightCastAt = 0;
+
+      // Right-hand two-stage Prime -> Confirm Release state
+      this.armedAction = null;     // 'point' | 'palm' | null
+      this.armedSince = 0;
+      this.armedCharge = 0;        // 0..1
+      this.armedGraceUntil = 0;
+      this.lastCastAt = 0;
+
+      // Smoothed right-hand kinematics (for deliberate thrust/flick & damped horizontal time-slide)
+      this.smoothPalm = null;
+      this.smoothScale = null;
+      this.smoothSpeed = 0;
+      this.prevSmoothX = null;
+
+      // Peace-sign Select & Steer state
+      this.selectActive = false;
+
+      // Fist hold (Telekinesis or Wind Horizontal Time-Slide)
       this.rightFistHolding = false;
-      this.prevFistRoll = null;
-      this.fistAnchor = null;
-      this.prevFistOrbit = null;
+      this.pendingFistSince = 0;
+      this.fistReleaseSpeed = 0;
     }
 
     async start() {
@@ -167,7 +180,7 @@
 
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          throw new Error('当前浏览器不支持摄像头（请使用 HTTPS / localhost）');
+          throw new Error('当前浏览器不支持摄像头');
         }
         try {
           this.stream = await navigator.mediaDevices.getUserMedia({
@@ -195,8 +208,8 @@
 
         this.canvas.width = 320;
         this.canvas.height = 240;
-        this.cb.onStatus?.('loading', '摄像头画面已就绪，正在加载轻量化手势 AI...');
-        this.cb.onLabel?.('⏳ 正在加载手势 AI...');
+        this.cb.onStatus?.('loading', '正在加载轻量化手势 AI...');
+        this.cb.onLabel?.('⏳ 加载手势 AI...');
 
         const primaryBase = await ensureMediaPipeLoaded();
         const bases = [primaryBase, ...MP_CDNS.filter((b) => b !== primaryBase)];
@@ -207,8 +220,8 @@
             inst.setOptions({
               maxNumHands: 2,
               modelComplexity: 0,
-              minDetectionConfidence: 0.62,
-              minTrackingConfidence: 0.56,
+              minDetectionConfidence: 0.64,
+              minTrackingConfidence: 0.58,
             });
             inst.onResults((r) => this._onResults(r));
             if (typeof inst.initialize === 'function') {
@@ -222,8 +235,8 @@
         if (!ok) throw new Error('手势 AI 初始化失败，请按 V 重试');
 
         this.active = true;
-        this.cb.onStatus?.('live', '✨ 双手魔法操控已启动！左手五指切元素 · 右手三手势放神技！');
-        this.cb.onLabel?.('👈 左手五指选元素 · 👉 右手单指/掌/拳施法');
+        this.cb.onStatus?.('live', '双手魔法操控已启动');
+        this.cb.onLabel?.('👆/🖐 蓄力后推/握拳释放 · ✌️ 选定转向');
 
         const loop = async () => {
           if (!this.active) return;
@@ -253,8 +266,29 @@
       if (this.stream) { this.stream.getTracks().forEach((t) => t.stop()); this.stream = null; }
       this.video.srcObject = null;
       this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this._resetRightState();
       this.cb.onHands?.([]);
-      this.cb.onStatus?.('off', '摄像头已关闭（按 V 随时开启）');
+      this.cb.onStatus?.('off', '摄像头已关闭');
+    }
+
+    _resetRightState() {
+      if (this.armedAction) {
+        this.armedAction = null;
+        this.armedCharge = 0;
+        this.cb.onRightCharge?.(null, 0);
+      }
+      if (this.selectActive) {
+        this.selectActive = false;
+        this.cb.onSelectMode?.(false, 0, 0);
+      }
+      if (this.rightFistHolding) {
+        this.rightFistHolding = false;
+        this.cb.onRightFistRelease?.(false);
+      }
+      this.smoothPalm = null;
+      this.smoothScale = null;
+      this.prevSmoothX = null;
+      this.pendingFistSince = 0;
     }
 
     _drawOverlay(leftLm, rightLm) {
@@ -276,7 +310,7 @@
         [4, 8, 12, 16, 20].forEach((idx) => {
           ctx.fillStyle = tipCol;
           ctx.beginPath();
-          ctx.arc(lm[idx].x * w, lm[idx].y * h, idx === 4 || idx === 8 ? 4.5 : 3, 0, Math.PI * 2);
+          ctx.arc(lm[idx].x * w, lm[idx].y * h, idx === 4 || idx === 8 ? 4.2 : 2.8, 0, Math.PI * 2);
           ctx.fill();
         });
         ctx.fillStyle = '#ffffff';
@@ -284,8 +318,8 @@
         ctx.fillText(tag, lm[0].x * w - 12, lm[0].y * h + 14);
       };
 
-      drawHand(leftLm, 'rgba(255, 188, 72, 0.92)', '#ffe680', '左手·选');
-      drawHand(rightLm, 'rgba(84, 245, 255, 0.92)', '#68f6ff', '右手·放');
+      drawHand(leftLm, 'rgba(255, 188, 72, 0.92)', '#ffe680', '左·切');
+      drawHand(rightLm, 'rgba(84, 245, 255, 0.92)', '#68f6ff', '右·控');
     }
 
     _onResults(results) {
@@ -295,14 +329,10 @@
       if (rawHands.length === 0) {
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         this.cb.onHands?.([]);
-        if (this.rightFistHolding) {
-          this.rightFistHolding = false;
-          this.cb.onRightFistRelease?.();
-        }
+        this._resetRightState();
         return;
       }
 
-      // Mirror X so webcam feels like a mirror!
       const items = rawHands.map((hand, idx) => {
         const lm = hand.map((p) => ({ x: 1 - p.x, y: p.y, z: p.z }));
         const mpLabel = handedness[idx]?.label || '';
@@ -312,13 +342,11 @@
       let leftLm = null;
       let rightLm = null;
       if (items.length >= 2) {
-        // Spatial left/right in mirror view is 100% unambiguous when both hands are up!
         items.sort((a, b) => a.wristX - b.wristX);
         leftLm = items[0].lm;
         rightLm = items[1].lm;
       } else {
         const single = items[0];
-        // In mirrored webcam, MediaPipe 'Right' corresponds to user's physical LEFT hand!
         const isPhysLeft = single.mpLabel === 'Right' || (!single.mpLabel && single.wristX < 0.48);
         if (isPhysLeft) leftLm = single.lm;
         else rightLm = single.lm;
@@ -331,9 +359,9 @@
       this.cb.onHands?.(outHands);
 
       const now = performance.now();
-      let statusParts = [];
+      const statusParts = [];
 
-      // 1) Process LEFT HAND (5-Finger Element Selector!)
+      // 1) LEFT HAND -> 5-Finger Element Selector
       if (leftLm) {
         const leftRes = classifyLeftHandElement(leftLm);
         statusParts.push(leftRes.label);
@@ -341,7 +369,7 @@
           if (leftRes.element !== this.pendingEl) {
             this.pendingEl = leftRes.element;
             this.pendingElSince = now;
-          } else if (now - this.pendingElSince > 150) {
+          } else if (now - this.pendingElSince > 160) {
             this.cb.onElementSelect?.(leftRes.element);
           }
         } else {
@@ -351,103 +379,176 @@
         this.pendingEl = null;
       }
 
-      // 2) Process RIGHT HAND (Simple 3-Gesture Spell Release!)
-      if (rightLm) {
-        const tip = rightLm[8];
-        const aimNdc = { x: (tip.x - 0.5) * 1.75, y: -(tip.y - 0.5) * 1.55 };
-        this.cb.onRightAim?.(aimNdc);
-
-        const rightRes = classifyRightHandAction(rightLm);
-        statusParts.push(rightRes.label);
-
-        if (rightRes.action === 'fist') {
-          const rollAngle = Math.atan2(rightLm[17].y - rightLm[5].y, rightLm[17].x - rightLm[5].x);
-          const fistCenter = { x: rightLm[9].x, y: rightLm[9].y };
-
-          if (!this.rightFistHolding) {
-            if (this.pendingRight !== 'fist') {
-              this.pendingRight = 'fist';
-              this.pendingRightSince = now;
-            } else if (now - this.pendingRightSince > 200 && now - this.lastRightCastAt > 650) {
-              this.rightFistHolding = true;
-              this.lastRightCastAt = now;
-              this.prevFistRoll = rollAngle;
-              this.fistAnchor = { x: fistCenter.x, y: fistCenter.y };
-              this.prevFistOrbit = null;
-              this.cb.onRightFistStart?.(aimNdc);
-            }
-          } else {
-            // Measure BOTH wrist-twist rotation AND circular fist orbit!
-            // In mirrored screen coords (+X right, +Y down), positive angle delta = CLOCKWISE (顺时针)!
-            let deltaRad = 0;
-
-            if (this.prevFistRoll !== null) {
-              let dRoll = rollAngle - this.prevFistRoll;
-              while (dRoll > Math.PI) dRoll -= Math.PI * 2;
-              while (dRoll < -Math.PI) dRoll += Math.PI * 2;
-              if (Math.abs(dRoll) > 0.014 && Math.abs(dRoll) < 0.85) {
-                deltaRad += dRoll * 1.45;
-              }
-            }
-            this.prevFistRoll = rollAngle;
-
-            if (this.fistAnchor) {
-              const ox = fistCenter.x - this.fistAnchor.x;
-              const oy = fistCenter.y - this.fistAnchor.y;
-              const oDist = Math.hypot(ox, oy);
-              if (oDist > 0.032) {
-                const orbAng = Math.atan2(oy, ox);
-                if (this.prevFistOrbit !== null) {
-                  let dOrb = orbAng - this.prevFistOrbit;
-                  while (dOrb > Math.PI) dOrb -= Math.PI * 2;
-                  while (dOrb < -Math.PI) dOrb += Math.PI * 2;
-                  if (Math.abs(dOrb) > 0.012 && Math.abs(dOrb) < 0.75) {
-                    deltaRad += dOrb * 0.95;
-                  }
-                }
-                this.prevFistOrbit = orbAng;
-              }
-              // Slowly drift anchor toward fist center so user can recenter naturally
-              this.fistAnchor.x += (fistCenter.x - this.fistAnchor.x) * 0.04;
-              this.fistAnchor.y += (fistCenter.y - this.fistAnchor.y) * 0.04;
-            }
-
-            if (Math.abs(deltaRad) > 0.008) {
-              this.cb.onRightFistRotate?.(deltaRad);
-            }
-            this.cb.onRightFistHold?.(aimNdc);
-          }
-        } else {
-          if (this.rightFistHolding) {
-            this.rightFistHolding = false;
-            this.prevFistRoll = null;
-            this.fistAnchor = null;
-            this.prevFistOrbit = null;
-            this.cb.onRightFistRelease?.();
-            this.lastRightCastAt = now;
-          }
-          if (rightRes.action === 'point' || rightRes.action === 'palm') {
-            if (rightRes.action !== this.pendingRight) {
-              this.pendingRight = rightRes.action;
-              this.pendingRightSince = now;
-            } else if (now - this.pendingRightSince > 240 && now - this.lastRightCastAt > 950) {
-              this.lastRightCastAt = now;
-              this.pendingRight = null;
-              this.cb.onRightRelease?.(rightRes.action, aimNdc);
-            }
-          } else {
-            this.pendingRight = null;
-          }
-        }
-      } else {
-        if (this.rightFistHolding) {
-          this.rightFistHolding = false;
-          this.cb.onRightFistRelease?.();
-        }
-        this.pendingRight = null;
+      // 2) RIGHT HAND -> Tactile Two-Stage Control (Prime -> Confirm Release / Peace Select / Weighted Horizontal Slide)
+      if (!rightLm) {
+        this._resetRightState();
+        if (statusParts.length) this.cb.onLabel?.(statusParts.join(' | '));
+        return;
       }
 
-      if (statusParts.length > 0) {
+      const palmRaw = { x: rightLm[9].x, y: rightLm[9].y };
+      const handScale = dist2D(rightLm[0], rightLm[9]);
+      const tip = rightLm[8];
+      const aimNdc = { x: (tip.x - 0.5) * 1.75, y: -(tip.y - 0.5) * 1.55 };
+      this.cb.onRightAim?.(aimNdc);
+
+      // Low-pass filter palm position & scale to eliminate webcam jitter
+      let rawDeltaX = 0;
+      let instSpeed = 0;
+      let scaleSurge = 0;
+      if (!this.smoothPalm) {
+        this.smoothPalm = { x: palmRaw.x, y: palmRaw.y };
+        this.smoothScale = handScale;
+        this.prevSmoothX = palmRaw.x;
+      } else {
+        const prevX = this.smoothPalm.x;
+        const prevY = this.smoothPalm.y;
+        this.smoothPalm.x += (palmRaw.x - this.smoothPalm.x) * 0.28;
+        this.smoothPalm.y += (palmRaw.y - this.smoothPalm.y) * 0.28;
+        instSpeed = Math.hypot(this.smoothPalm.x - prevX, this.smoothPalm.y - prevY);
+        this.smoothSpeed = this.smoothSpeed * 0.55 + instSpeed * 0.45;
+        scaleSurge = handScale - this.smoothScale;
+        this.smoothScale += (handScale - this.smoothScale) * 0.22;
+        rawDeltaX = this.smoothPalm.x - this.prevSmoothX;
+        this.prevSmoothX = this.smoothPalm.x;
+      }
+
+      const rightRes = classifyRightHandPose(rightLm);
+      const pose = rightRes.pose;
+
+      // A) PEACE SIGN (✌️) -> Select & Steer Camera Mode!
+      if (pose === 'peace' && !this.rightFistHolding) {
+        if (this.armedAction) {
+          this.armedAction = null;
+          this.armedCharge = 0;
+          this.cb.onRightCharge?.(null, 0);
+        }
+        this.selectActive = true;
+        // Deadzone around center (0.5, 0.5) so slight hand wobble doesn't drift camera
+        const sx = this.smoothPalm.x - 0.52;
+        const sy = this.smoothPalm.y - 0.50;
+        const steerX = Math.abs(sx) > 0.085 ? (sx - Math.sign(sx) * 0.085) * 2.1 : 0;
+        const steerY = Math.abs(sy) > 0.085 ? (sy - Math.sign(sy) * 0.085) * 1.6 : 0;
+        this.cb.onSelectMode?.(true, steerX, steerY);
+        statusParts.push('✌️ 选定转向（握拳抓取）');
+        this.cb.onLabel?.(statusParts.join(' | '));
+        return;
+      } else if (this.selectActive && pose !== 'fist') {
+        this.selectActive = false;
+        this.cb.onSelectMode?.(false, 0, 0);
+      }
+
+      // B) PALM ULTIMATE CONFIRMATION BY CLENCHING FIST (🖐蓄满 -> ✊引爆!)
+      if (this.armedAction === 'palm' && this.armedCharge >= 0.55 && pose === 'fist') {
+        this.armedAction = null;
+        this.armedCharge = 0;
+        this.lastCastAt = now;
+        this.cb.onRightCharge?.(null, 0);
+        this.cb.onRightRelease?.('palm', aimNdc);
+        statusParts.push('💥 握拳收束 · 领域释放！');
+        this.cb.onLabel?.(statusParts.join(' | '));
+        return;
+      }
+
+      // C) POINT SKILL CONFIRMATION BY PINCH TRIGGER (👆蓄满 -> 🤏扣扳机!)
+      if (this.armedAction === 'point' && this.armedCharge >= 0.45 && pose === 'pinch') {
+        this.armedAction = null;
+        this.armedCharge = 0;
+        this.lastCastAt = now;
+        this.cb.onRightCharge?.(null, 0);
+        this.cb.onRightRelease?.('point', aimNdc);
+        statusParts.push('⚡ 扣指触发 · 神技释放！');
+        this.cb.onLabel?.(statusParts.join(' | '));
+        return;
+      }
+
+      // D) CLOSED FIST (✊) -> Telekinesis Grab / Weighted Horizontal Time-Slide / Time-Freeze!
+      if (pose === 'fist') {
+        if (this.armedAction) {
+          this.armedAction = null;
+          this.armedCharge = 0;
+          this.cb.onRightCharge?.(null, 0);
+        }
+        if (!this.rightFistHolding) {
+          if (!this.pendingFistSince) this.pendingFistSince = now;
+          if (now - this.pendingFistSince > 190 && now - this.lastCastAt > 500) {
+            this.rightFistHolding = true;
+            this.pendingFistSince = 0;
+            this.lastCastAt = now;
+            if (this.selectActive) {
+              this.selectActive = false;
+              this.cb.onSelectMode?.(false, 0, 0);
+            }
+            this.cb.onRightFistStart?.(aimNdc);
+          }
+        } else {
+          // Steady Weighted Horizontal Slide (Deadzone 0.0045 filters micro-jitter!)
+          if (Math.abs(rawDeltaX) > 0.0045 && Math.abs(rawDeltaX) < 0.14) {
+            this.cb.onRightFistSlide?.(rawDeltaX);
+          }
+          this.fistReleaseSpeed = this.smoothSpeed;
+          this.cb.onRightFistHold?.(aimNdc);
+        }
+        statusParts.push(this.rightFistHolding ? '✊ 握拳掌控（左右平移/松手放下）' : '✊ 确认握拳...');
+        this.cb.onLabel?.(statusParts.join(' | '));
+        return;
+      } else {
+        this.pendingFistSince = 0;
+        if (this.rightFistHolding) {
+          // Determine GENTLE PLACE vs HIGH-SPEED THROW upon releasing fist!
+          const isThrow = Math.max(this.smoothSpeed, this.fistReleaseSpeed) > 0.036 || scaleSurge > 0.032;
+          this.rightFistHolding = false;
+          this.lastCastAt = now;
+          this.cb.onRightFistRelease?.(isThrow);
+          statusParts.push(isThrow ? '💨 甩手抛掷！' : '🪶 稳重放下');
+          this.cb.onLabel?.(statusParts.join(' | '));
+          return;
+        }
+      }
+
+      // E) TWO-STAGE PRIME & CHARGE FOR POINT (👆) & PALM (🖐)!
+      if (pose === 'point' || pose === 'palm') {
+        const chargeTime = pose === 'palm' ? 680 : 480;
+        if (this.armedAction !== pose) {
+          this.armedAction = pose;
+          this.armedSince = now;
+          this.armedCharge = 0;
+        }
+        this.armedGraceUntil = now + 220;
+        this.armedCharge = Math.min(1, (now - this.armedSince) / chargeTime);
+        this.cb.onRightCharge?.(pose, this.armedCharge, aimNdc);
+
+        // Deliberate Confirm Release Trigger: brisk forward push (scaleSurge) or crisp flick (instSpeed)!
+        const readyThresh = pose === 'palm' ? 0.55 : 0.45;
+        const speedThresh = pose === 'palm' ? 0.064 : 0.052;
+        const pushThresh = pose === 'palm' ? 0.034 : 0.028;
+
+        if (this.armedCharge >= readyThresh && now - this.lastCastAt > 420 && (instSpeed > speedThresh || scaleSurge > pushThresh)) {
+          const act = this.armedAction;
+          this.armedAction = null;
+          this.armedCharge = 0;
+          this.lastCastAt = now;
+          this.cb.onRightCharge?.(null, 0);
+          this.cb.onRightRelease?.(act, aimNdc);
+          statusParts.push(act === 'palm' ? '💥 推掌引爆！' : '⚡ 甩指释放！');
+        } else {
+          const pct = Math.round(this.armedCharge * 100);
+          const hint = pose === 'palm'
+            ? (this.armedCharge >= readyThresh ? '🖐 蓄满 · 握拳/前推释放' : `🖐 蓄势 ${pct}%`)
+            : (this.armedCharge >= readyThresh ? '👆 蓄满 · 甩指/捏合释放' : `👆 蓄势 ${pct}%`);
+          statusParts.push(hint);
+        }
+      } else {
+        // Brief grace window prevents losing charge during a 1-frame pose transition
+        if (this.armedAction && now > this.armedGraceUntil) {
+          this.armedAction = null;
+          this.armedCharge = 0;
+          this.cb.onRightCharge?.(null, 0);
+        }
+        statusParts.push(rightRes.label);
+      }
+
+      if (statusParts.length) {
         this.cb.onLabel?.(statusParts.join(' | '));
       }
     }

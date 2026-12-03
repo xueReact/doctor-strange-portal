@@ -12,9 +12,9 @@
       colorHex: 0xff5a14,
       cssColor: '#ff6a22',
       glowCss: 'rgba(255, 92, 24, 0.72)',
-      pointSpell:  { name: '火之神神乐 · 炎龙斩', sub: 'HINOKAMI SLASH · 烈焰斩击波' },
-      palmSpell:   { name: '天碍震星 · 灭世陨石雨', sub: 'APOCALYPSE METEOR RAIN · 三连陨星' },
-      fistSpell:   { name: '业火念力 · 焚天抓取', sub: 'PYRO TELEKINESIS · 隔空举屋砸城' },
+      pointSpell:  { name: '火之神神乐 · 炎龙斩', sub: 'B级 · 55伤', cd: 3.5, power: 55, tier: 'B' },
+      palmSpell:   { name: '天碍震星 · 灭世陨石雨', sub: 'S级 · 150伤', cd: 10.5, power: 150, tier: 'S' },
+      fistSpell:   { name: '业火念力 · 抓取操控', sub: '念力操控', cd: 1.2, power: 0, tier: 'U' },
     },
     {
       id: 'lightning',
@@ -27,9 +27,9 @@
       colorHex: 0x52dcff,
       cssColor: '#52dcff',
       glowCss: 'rgba(82, 220, 255, 0.75)',
-      pointSpell:  { name: '麒麟 · 苍穹落雷', sub: 'KIRIN THUNDERBOLT · 高压等离子天罚' },
-      palmSpell:   { name: '雷神领域 · 万雷天牢', sub: 'STORM DOMAIN · 七重天雷连斩' },
-      fistSpell:   { name: '雷锁念力 · 电磁抛掷', sub: 'VOLT TELEKINESIS · 雷链掷城' },
+      pointSpell:  { name: '麒麟 · 苍穹落雷', sub: 'B级 · 65伤', cd: 4.0, power: 65, tier: 'B' },
+      palmSpell:   { name: '雷神领域 · 万雷天牢', sub: 'A级 · 110伤', cd: 8.5, power: 110, tier: 'A' },
+      fistSpell:   { name: '雷锁念力 · 抓取操控', sub: '念力操控', cd: 1.2, power: 0, tier: 'U' },
     },
     {
       id: 'ice',
@@ -42,9 +42,9 @@
       colorHex: 0x8ef4ff,
       cssColor: '#8ef4ff',
       glowCss: 'rgba(130, 242, 255, 0.75)',
-      pointSpell:  { name: '冰河世纪 · 钻石星辰', sub: 'GLACIAL LANCE · 十六连晶刺贯穿' },
-      palmSpell:   { name: '绝对零度 · 暴雪神域', sub: 'ABSOLUTE ZERO · 冰封整座圣城' },
-      fistSpell:   { name: '寒霜念力 · 冰晶投掷', sub: 'CRYO TELEKINESIS · 冰雕碎裂抛掷' },
+      pointSpell:  { name: '冰河世纪 · 钻石星辰', sub: 'C级 · 32伤+易碎', cd: 3.0, power: 32, tier: 'C' },
+      palmSpell:   { name: '绝对零度 · 暴雪神域', sub: 'A级 · 85伤+冰封', cd: 7.5, power: 85, tier: 'A' },
+      fistSpell:   { name: '寒霜念力 · 抓取操控', sub: '念力操控', cd: 1.2, power: 0, tier: 'U' },
     },
     {
       id: 'cosmos',
@@ -57,9 +57,9 @@
       colorHex: 0xc266ff,
       cssColor: '#c872ff',
       glowCss: 'rgba(198, 102, 255, 0.75)',
-      pointSpell:  { name: '虚式 · 茈 / 引力黑洞', sub: 'HOLLOW SINGULARITY · 吞噬全镇爆破' },
-      palmSpell:   { name: '反重力神域 · 万象浮空', sub: 'ZERO GRAVITY · 全城升空 / 轰然砸落' },
-      fistSpell:   { name: '阿戈摩托之眼 · 时间静止', sub: 'EYE OF AGAMOTTO · 绝对时空冻结' },
+      pointSpell:  { name: '虚式 · 茈 / 引力黑洞', sub: 'S级 · 175伤', cd: 11.5, power: 175, tier: 'S' },
+      palmSpell:   { name: '反重力神域 · 万象浮空', sub: 'A级 · 95砸伤', cd: 7.0, power: 95, tier: 'A' },
+      fistSpell:   { name: '阿戈摩托之眼 · 时间静止', sub: '时空控场', cd: 5.0, power: 0, tier: 'U' },
     },
     {
       id: 'nature',
@@ -72,9 +72,9 @@
       colorHex: 0x3effb4,
       cssColor: '#3effb4',
       glowCss: 'rgba(62, 255, 180, 0.75)',
-      pointSpell:  { name: '苍穹龙卷 · 风神裂空', sub: 'TEMPEST VORTEX · 30米风刃飓风' },
-      palmSpell:   { name: '天象神权 · 呼风唤雨', sub: 'SKY SOVEREIGN · 瞬切五大3A天象' },
-      fistSpell:   { name: '时间轮盘 · 拳转倒流', sub: 'TIME DIAL · 握拳顺时针复原 / 逆时针退回' },
+      pointSpell:  { name: '苍穹龙卷 · 风神裂空', sub: 'C级 · 28持续伤', cd: 4.5, power: 28, tier: 'C' },
+      palmSpell:   { name: '天象神权 · 呼风唤雨', sub: '天象切换', cd: 3.5, power: 0, tier: 'U' },
+      fistSpell:   { name: '时间轮盘 · 平移倒流', sub: '右移复原 / 左移退回', cd: 2.0, power: 0, tier: 'U' },
     },
   ];
 
@@ -335,6 +335,7 @@
       this.rewindTimer = 0;
       this.timeScrubbing = false;
       this.timeScrubProgress = 0;
+      this.timeScrubTargetP = 0;
       this.timeScrubAngle = 0;
       this.timeScrubDir = 0;
       this.scrubSnapshots = [];
@@ -789,20 +790,20 @@
       this.ghibliMats = [ghibliEmerald, ghibliGolden, ghibliSakura];
 
       const catalog = [
-        // Wave 1 (~2.8 MB total): Sculpted Genshin Celestia Marble Colonnades + Zelda TotK Shrine + Ghibli Stylized Trees!
-        { key: 'genshin_pillar1',  file: 'assets/genshin/SM_ZhuZi01.glb',  h: 12.8, label: '浮雕神殿石柱', mass: 10, hp: 2, color: 0xdcd4c4, wave: 1, ySink: 0.25 },
-        { key: 'genshin_pillar2',  file: 'assets/genshin/SM_ZhuZi02.glb',  h: 11.2, label: '古文明遗迹柱', mass: 9,  hp: 2, color: 0xd2c9b8, wave: 1, ySink: 0.25 },
-        { key: 'genshin_arch',     file: 'assets/genshin/SM_ZhuZi04.glb',  h: 15.2, label: '天空岛圣殿拱门', mass: 14, hp: 3, color: 0xe2dac8, wave: 1, ySink: 0.35 },
-        { key: 'genshin_bridge',   file: 'assets/genshin/SM_Qiao01.glb',   h: 2.6,  label: '古石拱桥',     mass: 11, hp: 2, color: 0xd0c8b8, wave: 1, ySink: 0.3 },
-        { key: 'genshin_road',     file: 'assets/genshin/SM_Road.glb',     h: 1.45, label: '圣殿石阶',     mass: 14, hp: 3, color: 0xdad2c4, wave: 1, ySink: 0.25 },
-        { key: 'zelda_shrine',     file: 'assets/genshin/shrine.glb',      h: 11.8, label: '左纳乌古代神庙', mass: 14, hp: 3, color: 0x3effbe, wave: 1, isShrine: true, ySink: 0.35 },
-        { key: 'ghibli_tree',      file: 'assets/genshin/ghibli_tree.glb', h: 6.4,  label: '提瓦特古树',   mass: 4,  hp: 1, color: 0x4ea83a, wave: 1, isGhibliTree: true, ySink: 0.75 },
+        // Wave 1 (~2.8 MB total): Tough, realistic HP tiers (20..200) matching architectural scale!
+        { key: 'genshin_pillar1',  file: 'assets/genshin/SM_ZhuZi01.glb',  h: 12.8, label: '浮雕神殿石柱', mass: 12, hp: 120, color: 0xdcd4c4, wave: 1, ySink: 0.25 },
+        { key: 'genshin_pillar2',  file: 'assets/genshin/SM_ZhuZi02.glb',  h: 11.2, label: '古文明遗迹柱', mass: 10, hp: 110, color: 0xd2c9b8, wave: 1, ySink: 0.25 },
+        { key: 'genshin_arch',     file: 'assets/genshin/SM_ZhuZi04.glb',  h: 15.2, label: '天空岛圣殿拱门', mass: 16, hp: 150, color: 0xe2dac8, wave: 1, ySink: 0.35 },
+        { key: 'genshin_bridge',   file: 'assets/genshin/SM_Qiao01.glb',   h: 2.6,  label: '古石拱桥',     mass: 12, hp: 100, color: 0xd0c8b8, wave: 1, ySink: 0.3 },
+        { key: 'genshin_road',     file: 'assets/genshin/SM_Road.glb',     h: 1.45, label: '圣殿石阶',     mass: 18, hp: 160, color: 0xdad2c4, wave: 1, ySink: 0.25 },
+        { key: 'zelda_shrine',     file: 'assets/genshin/shrine.glb',      h: 11.8, label: '左纳乌古代神庙', mass: 20, hp: 200, color: 0x3effbe, wave: 1, isShrine: true, ySink: 0.35 },
+        { key: 'ghibli_tree',      file: 'assets/genshin/ghibli_tree.glb', h: 6.4,  label: '提瓦特古树',   mass: 4.5,hp: 45,  color: 0x4ea83a, wave: 1, isGhibliTree: true, ySink: 0.75 },
         // Wave 2 (+900ms): Poly Haven CC0 1K Photo-Scanned PBR Cliffs, Mossy Boulders, Ferns, Lanterns & Guardian Statues!
-        { key: 'pbr_cliff',        file: 'assets/pbr/models/rock_face_01/rock_face_01_1k.gltf',         h: 12.5, label: '实景扫描崖壁', mass: 18, hp: 3, color: 0x7a766e, wave: 2, ySink: 4.8 },
-        { key: 'pbr_moss_rock',    file: 'assets/pbr/models/rock_moss_set_01/rock_moss_set_01_1k.gltf', h: 2.8,  label: '苔藓巨岩',     mass: 5,  hp: 1, color: 0x5c724c, wave: 2, ySink: 1.05 },
-        { key: 'pbr_fern',         file: 'assets/pbr/models/fern_02/fern_02_1k.gltf',                   h: 1.35, label: '幽谷蕨丛',     mass: 0.8,hp: 1, color: 0x3b8434, wave: 2, ySink: 0.2 },
-        { key: 'pbr_lantern',      file: 'assets/pbr/models/Lantern_01/Lantern_01_1k.gltf',             h: 2.1,  label: '圣殿提灯',     mass: 1.5,hp: 1, color: 0xffc864, wave: 2, isLantern: true, ySink: 0.05 },
-        { key: 'pbr_statue',       file: 'assets/pbr/models/horse_statue_01/horse_statue_01_1k.gltf',   h: 4.4,  label: '圣域守护雕像', mass: 7,  hp: 2, color: 0x8e7c5a, wave: 2, ySink: 0.12 },
+        { key: 'pbr_cliff',        file: 'assets/pbr/models/rock_face_01/rock_face_01_1k.gltf',         h: 12.5, label: '实景扫描崖壁', mass: 22, hp: 180, color: 0x7a766e, wave: 2, ySink: 4.8 },
+        { key: 'pbr_moss_rock',    file: 'assets/pbr/models/rock_moss_set_01/rock_moss_set_01_1k.gltf', h: 2.8,  label: '苔藓巨岩',     mass: 6,  hp: 75,  color: 0x5c724c, wave: 2, ySink: 1.05 },
+        { key: 'pbr_fern',         file: 'assets/pbr/models/fern_02/fern_02_1k.gltf',                   h: 1.35, label: '幽谷蕨丛',     mass: 1.0,hp: 20,  color: 0x3b8434, wave: 2, ySink: 0.2 },
+        { key: 'pbr_lantern',      file: 'assets/pbr/models/Lantern_01/Lantern_01_1k.gltf',             h: 2.1,  label: '圣殿提灯',     mass: 1.8,hp: 30,  color: 0xffc864, wave: 2, isLantern: true, ySink: 0.05 },
+        { key: 'pbr_statue',       file: 'assets/pbr/models/horse_statue_01/horse_statue_01_1k.gltf',   h: 4.4,  label: '圣域守护雕像', mass: 8.5,hp: 85,  color: 0x8e7c5a, wave: 2, ySink: 0.12 },
       ];
 
       const placements = [
@@ -974,6 +975,8 @@
                 mass: spec.mass * p.s,
                 maxHp: spec.hp,
                 hp: spec.hp,
+                ySink: sink,
+                hitShake: 0,
                 homePos: new THREE.Vector3(p.x, groundY, p.z),
                 homeRot: new THREE.Euler(0, p.rot, 0),
                 vel: new THREE.Vector3(),
@@ -1173,39 +1176,75 @@
       }
     }
 
+    // Progressive RPG-Style Durability Damage (sturdy temples shake, chip & scorch before shattering!)
+    applyDamageToEntity(ent, rawDamage, impactCenter = null, force = 14, ignite = false) {
+      if (!ent || ent.state === 'shattered') return false;
+      // Frozen targets suffer 1.45x brittle shatter bonus!
+      const dmg = ent.frozen ? Math.round(rawDamage * 1.45) : rawDamage;
+      ent.hp = Math.max(0, ent.hp - dmg);
+      ent.hitShake = Math.min(1.0, (ent.hitShake || 0) + 0.85);
+
+      const center = ent.group.position.clone().add(new THREE.Vector3(0, ent.height * 0.4, 0));
+      if (ignite) this.igniteEntity(ent);
+
+      if (ent.hp <= 0) {
+        this.shatterEntity(ent, Math.max(14, force));
+        return true;
+      }
+
+      // Survives the hit! Spawn stone/wood chips + crack glow + weight-appropriate knockback
+      this._spawnDebrisBurst(center, Math.min(6, Math.max(3, Math.round(dmg * 0.08))), ent.debrisColor, Math.min(14, force * 0.7), ent, ent.frozen);
+      const dmgRatio = 1 - ent.hp / Math.max(1, ent.maxHp);
+      ent.mats.forEach((m) => {
+        if (m.emissive && !ent.frozen) {
+          m.emissive.setHex(ignite ? 0xff4a10 : 0xffaa44);
+          m.emissiveIntensity = Math.max(m.emissiveIntensity || 0, 0.28 + dmgRatio * 0.42);
+        }
+      });
+
+      // Only lighter objects or massive impacts launch sturdy structures into dynamic motion!
+      const launchThreshold = ent.mass * 1.35;
+      if (impactCenter && force > launchThreshold) {
+        ent.state = 'dynamic';
+        const dir = ent.group.position.clone().sub(impactCenter);
+        dir.y = 0;
+        if (dir.lengthSq() < 0.01) dir.set(Math.random() - 0.5, 0, Math.random() - 0.5);
+        dir.normalize();
+        const spd = ((force - launchThreshold * 0.5) * 0.75) / Math.sqrt(Math.max(1, ent.mass * 0.55));
+        ent.vel.add(new THREE.Vector3(dir.x * spd, Math.min(11, spd * 0.5 + 3.0), dir.z * spd));
+        ent.angVel.set((Math.random() - 0.5) * 2.2, (Math.random() - 0.5) * 2.2, (Math.random() - 0.5) * 2.2);
+      } else {
+        // Heavy temple/pillar trembles & tilts slightly from impact without flying away like cardboard!
+        ent.group.rotation.z += (Math.random() - 0.5) * 0.065;
+        ent.group.rotation.x += (Math.random() - 0.5) * 0.055;
+      }
+
+      this._notifyDestructionCount();
+      return false;
+    }
+
     shatterEntity(ent, power = 17) {
       if (!ent || ent.state === 'shattered') return;
+      ent.hp = 0;
       ent.state = 'shattered';
       ent.group.visible = false;
       if (this.grabbedEntity === ent) this.grabbedEntity = null;
       const center = ent.group.position.clone().add(new THREE.Vector3(0, ent.height * 0.35, 0));
-      const count = Math.min(20, Math.max(8, Math.round(ent.mass * 2.2)));
+      const count = Math.min(20, Math.max(8, Math.round(ent.mass * 1.8)));
       this._spawnDebrisBurst(center, count, ent.debrisColor, power, ent, ent.frozen);
       this.audio?.playShatter?.(ent.frozen);
       this._notifyDestructionCount();
     }
 
-    damageArea(center, radius, force = 18, shatterRadius = radius * 0.65, ignite = false) {
+    damageArea(center, radius, force = 18, baseDamage = 60, ignite = false) {
       this.entities.forEach((ent) => {
         if (ent.state === 'shattered') return;
         const pos = ent.group.position;
         const dist = pos.distanceTo(center);
         if (dist > radius + ent.radius) return;
-        if (dist < shatterRadius + ent.radius * 0.5 || ent.frozen) {
-          this.shatterEntity(ent, force);
-        } else {
-          ent.state = 'dynamic';
-          const dir = pos.clone().sub(center);
-          dir.y = 0;
-          if (dir.lengthSq() < 0.01) dir.set(Math.random() - 0.5, 0, Math.random() - 0.5);
-          dir.normalize();
-          const falloff = 1 - dist / (radius + ent.radius + 1);
-          const spd = (force * (0.65 + falloff * 0.85)) / Math.sqrt(Math.max(1, ent.mass * 0.45));
-          ent.vel.set(dir.x * spd, spd * 0.7 + 4.8, dir.z * spd);
-          ent.angVel.set((Math.random() - 0.5) * 3.5, (Math.random() - 0.5) * 3.5, (Math.random() - 0.5) * 3.5);
-          if (ignite) this.igniteEntity(ent);
-          this._notifyDestructionCount();
-        }
+        const falloff = Math.max(0.32, 1 - dist / (radius + ent.radius + 1));
+        const dmg = Math.round(baseDamage * falloff);
+        this.applyDamageToEntity(ent, dmg, center, force * (0.65 + falloff * 0.65), ignite);
       });
     }
 
@@ -1430,11 +1469,12 @@
       this._spawnShockwave(targetPoint, 0x6ce8ff, 16, 0.58);
       this._spawnCrater(targetPoint, 0x4cd4ff, 3.8);
 
-      if (hitEntity) this.shatterEntity(hitEntity, 20);
-      this.damageArea(targetPoint, 11.5, 18, 6.2, false);
+      // Tier B Single-Target Kirin Bolt (65 direct / 48 AoE splash)
+      if (hitEntity) this.applyDamageToEntity(hitEntity, 65, targetPoint, 18, false);
+      this.damageArea(targetPoint, 11.5, 16, 48, false);
     }
 
-    // ⚡ Palm: 「雷神领域 · 万雷天牢」 (7 Cascading Sky Thunderbolts + Storm Weather!)
+    // ⚡ Palm: 「雷神领域 · 万雷天牢」 (Tier A: 7 Cascading Sky Thunderbolts, ~110 total!)
     castThunderDomain(targetPoint) {
       if (this.targetWeather.id !== 'storm') this.setWeather('storm');
       for (let i = 0; i < 7; i++) {
@@ -1482,12 +1522,15 @@
       this._spawnBlastDome(center, 0xd8fcff, 0x38c8ff, 16, 0.65);
       this._spawnShockwave(center, 0x8ef2ff, 24, 0.85);
       this.entities.forEach((ent) => {
-        if (ent.state !== 'shattered' && ent.group.position.distanceTo(center) < 20) this.freezeEntity(ent);
+        if (ent.state !== 'shattered' && ent.group.position.distanceTo(center) < 20) {
+          this.freezeEntity(ent);
+          this.applyDamageToEntity(ent, 32, center, 10, false); // Tier C: 32 dmg + brittle freeze!
+        }
       });
       this._notifyDestructionCount();
     }
 
-    // ❄️ Palm: 「绝对零度 · 暴雪神域」 (45m Expanding Frost Dome Freezing Entire Town!)
+    // ❄️ Palm: 「绝对零度 · 暴雪神域」 (Tier A: 85 frost shock + full valley freeze!)
     castBlizzardDomain(playerPos) {
       this.audio?.playIceFreeze?.();
       this.setWeather('blizzard');
@@ -1496,7 +1539,12 @@
       this._spawnBlastDome(playerPos, 0xe8fdff, 0x32c4ff, 46, 1.15);
       this._spawnShockwave(playerPos, 0x9cf6ff, 48, 1.1);
       this.entities.forEach((ent) => {
-        if (ent.state !== 'shattered') this.freezeEntity(ent);
+        if (ent.state !== 'shattered') {
+          this.freezeEntity(ent);
+          if (ent.group.position.distanceTo(playerPos) < 34) {
+            this.applyDamageToEntity(ent, 60, playerPos, 14, false); // ~85 effective after brittle freeze!
+          }
+        }
       });
       this._notifyDestructionCount();
     }
@@ -1654,6 +1702,7 @@
       this.rewinding = false;
       this.timeScrubbing = true;
       this.timeScrubProgress = 0;
+      this.timeScrubTargetP = 0;
       this.timeScrubAngle = 0;
       this.timeScrubDir = 0;
       this.scrubLastTickP = 0;
@@ -1662,7 +1711,7 @@
       this._clearScrubShards();
 
       // Snapshot every damaged / shattered / displaced / burned / frozen entity!
-      const damaged = this.entities.filter((e) => e.state !== 'intact' || e.burning || e.frozen);
+      const damaged = this.entities.filter((e) => e.state !== 'intact' || e.hp < e.maxHp || e.burning || e.frozen || e.group.position.distanceTo(e.homePos) > 0.35);
       // Sort by distance from player so restoration ripples outward cinematically!
       damaged.sort((a, b) => a.homePos.distanceTo(playerPos) - b.homePos.distanceTo(playerPos));
 
@@ -1732,28 +1781,22 @@
       });
     }
 
-    scrubTimeByDelta(deltaRad) {
+    // Weighted Horizontal Slide (Right -> Restore More, Left -> Rewind Less, Heavy Damped Inertia!)
+    scrubTimeBySlide(deltaX) {
       if (!this.timeScrubbing) return;
-      if (Math.abs(deltaRad) < 0.002) {
-        this.timeScrubDir = 0;
-        return;
-      }
-      // Positive deltaRad = Clockwise (顺时针 -> 复原越来越多!)
-      // Negative deltaRad = Counter-Clockwise (逆时针 -> 复原越来越少!)
-      // ~1.4 full clockwise turns (or gentle wrist sweeps) fills 0% -> 100%!
-      const sensitivity = 1 / (Math.PI * 2.1);
-      const prevP = this.timeScrubProgress;
-      this.timeScrubProgress = THREE.MathUtils.clamp(prevP + deltaRad * sensitivity, 0, 1);
-      this.timeScrubAngle += deltaRad;
-      this.timeScrubDir = deltaRad > 0 ? 1 : -1;
+      if (Math.abs(deltaX) < 0.001) return;
+      // Deliberate low sensitivity: ~68% screen-width smooth hand slide covers 0% -> 100%!
+      const step = THREE.MathUtils.clamp(deltaX * 1.45, -0.055, 0.055);
+      this.timeScrubTargetP = THREE.MathUtils.clamp(this.timeScrubTargetP + step, 0, 1);
+      this.timeScrubDir = step > 0 ? 1 : -1;
+    }
 
-      // Musical rising/falling chronometer crystal chime every 6% step!
-      if (Math.abs(this.timeScrubProgress - this.scrubLastTickP) >= 0.06) {
-        this.scrubLastTickP = this.timeScrubProgress;
-        this.audio?.playTimeScrubTick?.(this.timeScrubProgress, deltaRad > 0);
-      }
-
-      this._applyScrubProgress(this.timeScrubProgress);
+    scrubTimeByDelta(deltaStep) {
+      if (!this.timeScrubbing) return;
+      if (Math.abs(deltaStep) < 0.001) return;
+      const step = THREE.MathUtils.clamp(deltaStep, -0.06, 0.06);
+      this.timeScrubTargetP = THREE.MathUtils.clamp(this.timeScrubTargetP + step, 0, 1);
+      this.timeScrubDir = step > 0 ? 1 : -1;
     }
 
     _applyScrubProgress(p) {
@@ -1894,6 +1937,7 @@
           restoredNow++;
           ent.state = 'intact';
           ent.hp = ent.maxHp;
+          ent.restPos = null;
           ent.burning = false;
           ent.frozen = false;
           ent.group.visible = true;
@@ -1970,6 +2014,7 @@
 
       this.entities.forEach((ent) => {
         ent.hp = ent.maxHp;
+        ent.restPos = null;
         ent.burning = false;
         ent.frozen = false;
         ent.vel.set(0, 0, 0);
@@ -2037,8 +2082,32 @@
       this.tkHalo.rotation.z += dt * 2.5;
     }
 
+    // Gentle Place (Ulrahand-style calm snap upright onto terrain with ZERO damage!)
+    placeTelekinesisGently() {
+      if (!this.grabbedEntity) return null;
+      const ent = this.grabbedEntity;
+      this.grabbedEntity = null;
+      this.tkLine.visible = false;
+      this.tkHalo.visible = false;
+
+      const landY = window.MagicLandscape
+        ? window.MagicLandscape.getTerrainHeight(ent.group.position.x, ent.group.position.z)
+        : 0;
+      ent.group.position.y = landY - (ent.ySink || 0.15);
+      ent.group.rotation.x = 0;
+      ent.group.rotation.z = 0;
+      ent.vel.set(0, 0, 0);
+      ent.angVel.set(0, 0, 0);
+      ent.restPos = ent.group.position.clone();
+      ent.state = 'intact';
+      this._spawnShockwave(new THREE.Vector3(ent.group.position.x, landY + 0.08, ent.group.position.z), this.grabElementColor, Math.max(3.6, ent.radius * 1.4), 0.55);
+      this.audio?.playTelekinesisGrab?.();
+      this._notifyDestructionCount();
+      return ent;
+    }
+
     releaseTelekinesis(cameraForward) {
-      if (!this.grabbedEntity) return;
+      if (!this.grabbedEntity) return null;
       const ent = this.grabbedEntity;
       this.grabbedEntity = null;
       this.tkLine.visible = false;
@@ -2048,9 +2117,10 @@
       if (cameraForward) launch.addScaledVector(cameraForward, 28);
       launch.y = Math.max(launch.y, 7.5);
       ent.vel.copy(launch);
-      ent.angVel.set((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
+      ent.angVel.set((Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5);
       this.audio?.playTelekinesisThrow?.();
       this._notifyDestructionCount();
+      return ent;
     }
 
     // ==================== MAIN SIMULATION TICK ====================
@@ -2068,19 +2138,36 @@
         if (this.timeMandalaMat.opacity <= 0.01) this.timeMandala.visible = false;
       }
 
-      // Animate Exquisite 3D Doctor Strange Time Clockwork Dial while fist-scrubbing!
+      // Animate Exquisite 3D Doctor Strange Time Clockwork Dial with Heavy Mechanical Damping!
       if (this.timeScrubbing && this.timeDial.group.visible) {
         const d = this.timeDial;
         const sc = d.group.scale.x + (1.0 - d.group.scale.x) * Math.min(1, cdt * 11);
         d.group.scale.setScalar(sc);
-        // Outer gear & clock hands follow user's fist rotation 1:1 (clockwise = negative Z in right-handed camera space!)
-        d.outerRing.rotation.z += (-this.timeScrubAngle - d.outerRing.rotation.z) * Math.min(1, cdt * 16);
-        d.innerRing.rotation.z = -d.outerRing.rotation.z * 0.65 + elapsed * 0.45;
+
+        // Heavy chronometer inertia: glides smoothly toward timeScrubTargetP with zero jitter!
+        const diff = this.timeScrubTargetP - this.timeScrubProgress;
+        if (Math.abs(diff) > 0.0006) {
+          const damp = 1 - Math.exp(-cdt * 4.2);
+          this.timeScrubProgress += diff * damp;
+          this.timeScrubDir = diff > 0.002 ? 1 : diff < -0.002 ? -1 : 0;
+          if (Math.abs(this.timeScrubProgress - this.scrubLastTickP) >= 0.07) {
+            this.scrubLastTickP = this.timeScrubProgress;
+            this.audio?.playTimeScrubTick?.(this.timeScrubProgress, diff > 0);
+          }
+          this._applyScrubProgress(this.timeScrubProgress);
+        } else if (this.timeScrubDir !== 0) {
+          this.timeScrubDir = 0;
+          this._applyScrubProgress(this.timeScrubProgress);
+        }
+
+        this.timeScrubAngle = this.timeScrubProgress * Math.PI * 2.4;
+        d.outerRing.rotation.z += (-this.timeScrubAngle - d.outerRing.rotation.z) * Math.min(1, cdt * 10);
+        d.innerRing.rotation.z = -d.outerRing.rotation.z * 0.65 + elapsed * 0.35;
         d.handLong.rotation.z = -this.timeScrubProgress * Math.PI * 4.0;
         d.handShort.rotation.z = -this.timeScrubProgress * Math.PI * 1.0;
-        d.gemCore.rotation.y = elapsed * 2.8;
-        d.gemCore.rotation.x = Math.sin(elapsed * 2.0) * 0.35;
-        d.sparkCloud.rotation.z = -this.timeScrubAngle * 1.35 + elapsed * 0.8;
+        d.gemCore.rotation.y = elapsed * 2.4;
+        d.gemCore.rotation.x = Math.sin(elapsed * 1.8) * 0.3;
+        d.sparkCloud.rotation.z = -this.timeScrubAngle * 1.2 + elapsed * 0.65;
         d.arcMat.uniforms.uTime.value = elapsed;
       }
 
@@ -2255,6 +2342,17 @@
         }
       } else {
         this.entities.forEach((ent) => {
+          if (ent.hitShake > 0.01 && ent.state === 'intact') {
+            ent.hitShake = Math.max(0, ent.hitShake - cdt * 3.2);
+            const anchor = ent.restPos || ent.homePos;
+            const j = ent.hitShake * 0.24;
+            ent.group.position.x = anchor.x + (Math.random() - 0.5) * j;
+            ent.group.position.z = anchor.z + (Math.random() - 0.5) * j;
+            if (ent.hitShake <= 0.01) {
+              ent.group.position.x = anchor.x;
+              ent.group.position.z = anchor.z;
+            }
+          }
           if (ent === this.grabbedEntity || ent.state !== 'dynamic') return;
           if (this.antiGravity) {
             const targetY = 6.2 + Math.sin(elapsed * 0.9 + ent.floatSeed) * 4.0 + (ent.id % 5) * 1.4;
@@ -2268,19 +2366,23 @@
           ent.group.rotation.y += ent.angVel.y * cdt;
           ent.group.rotation.z += ent.angVel.z * cdt;
 
-          const entGroundY = getGroundY(ent.group.position.x, ent.group.position.z);
+          const entGroundY = getGroundY(ent.group.position.x, ent.group.position.z) - (ent.ySink || 0.15);
           if (!this.antiGravity && ent.group.position.y <= entGroundY) {
             ent.group.position.y = entGroundY;
             const imp = Math.abs(ent.vel.y) + Math.hypot(ent.vel.x, ent.vel.z) * 0.5;
-            if (imp > 18) {
-              this.shatterEntity(ent, Math.min(22, imp * 0.85));
+            if (imp > 16) {
+              // Tier A Gravity Slam / Throw Impact deals scaled durability damage (up to 95!)
+              const slamDmg = Math.min(95, Math.round(imp * 2.8));
+              this.applyDamageToEntity(ent, slamDmg, ent.group.position, Math.min(20, imp * 0.75), false);
               this._spawnShockwave(ent.group.position, 0xffaa38, 10, 0.45);
               this.shakeIntensity = Math.max(this.shakeIntensity, 0.55);
+              ent.vel.multiplyScalar(0.25);
+              ent.angVel.multiplyScalar(0.35);
             } else {
-              ent.vel.y = -ent.vel.y * 0.28;
-              ent.vel.x *= 0.65;
-              ent.vel.z *= 0.65;
-              ent.angVel.multiplyScalar(0.6);
+              ent.vel.y = -ent.vel.y * 0.25;
+              ent.vel.x *= 0.62;
+              ent.vel.z *= 0.62;
+              ent.angVel.multiplyScalar(0.55);
               if (ent.vel.lengthSq() < 0.15) { ent.vel.set(0, 0, 0); ent.angVel.set(0, 0, 0); }
             }
           }
@@ -2289,9 +2391,11 @@
             for (const other of this.entities) {
               if (other === ent || other.state === 'shattered') continue;
               if (ent.group.position.distanceTo(other.group.position) < ent.radius + other.radius) {
-                this.shatterEntity(other, 17);
+                const colDmg = Math.min(90, Math.round(28 + ent.mass * 4.5));
+                this.applyDamageToEntity(other, colDmg, ent.group.position, 17, false);
                 this._spawnShockwave(other.group.position, 0xff9830, 11, 0.5);
                 this.shakeIntensity = Math.max(this.shakeIntensity, 0.72);
+                ent.vel.multiplyScalar(0.45);
                 break;
               }
             }
@@ -2299,7 +2403,7 @@
         });
       }
 
-      // Update Fire Slashes (Hinokami Kagura waves!)
+      // Update Fire Slashes (Tier B: 55 dmg + Burn!)
       for (let i = this.activeSlashes.length - 1; i >= 0; i--) {
         const sl = this.activeSlashes[i];
         sl.life += cdt;
@@ -2313,8 +2417,7 @@
           if (ent.state === 'shattered' || sl.hitIds.has(ent.id)) return;
           if (ent.group.position.distanceTo(sl.group.position) < ent.radius + 4.8) {
             sl.hitIds.add(ent.id);
-            this.igniteEntity(ent);
-            this.shatterEntity(ent, 18);
+            this.applyDamageToEntity(ent, 55, sl.group.position, 16, true);
             this._spawnBlastDome(ent.group.position, 0xfff0a0, 0xff4208, 9.5, 0.45);
           }
         });
@@ -2357,7 +2460,8 @@
           this.cb.onImpactFrame?.('#e278ff', 95);
           this._spawnBlastDome(bPos, 0xffffff, 0xc838ff, 34, 0.95);
           this._spawnShockwave(bPos, 0xdc68ff, 34, 0.95);
-          this.damageArea(bPos, 24, 28, 13, false);
+          // Tier S Singularity Detonation (175 base damage — top-ranked cataclysmic power!)
+          this.damageArea(bPos, 24, 30, 175, false);
           this.scene.remove(bh.group);
           bh.shellMat.dispose();
           this.activeBlackHoles.splice(i, 1);
@@ -2413,7 +2517,8 @@
           this._spawnShockwave(m.target, 0xff6218, 32, 1.05);
           this._spawnCrater(m.target, 0xff4210, 7.6);
           this._spawnDebrisBurst(m.target, 28, 0xff6824, 24);
-          this.damageArea(m.target, 22, 26, 12.5, true);
+          // Tier S Meteor Impact (150 base damage + ignite!)
+          this.damageArea(m.target, 22, 28, 150, true);
           this.scene.remove(m.group);
           this.activeMeteors.splice(i, 1);
         }
@@ -2436,13 +2541,19 @@
           const dz = tPos.z - ent.group.position.z;
           const dist = Math.hypot(dx, dz);
           if (dist < 18) {
-            ent.state = 'dynamic';
-            const pull = ((1 - dist / 18) * 30) / Math.sqrt(Math.max(1, ent.mass * 0.35));
-            const invD = 1 / (dist + 0.5);
-            ent.vel.x += (dx * invD * 0.55 - dz * invD * 1.2) * pull * cdt;
-            ent.vel.z += (dz * invD * 0.55 + dx * invD * 1.2) * pull * cdt;
-            ent.vel.y += (19 - ent.group.position.y * 0.7) * cdt * 1.5;
-            ent.angVel.y = 4.6;
+            // Tier C Wind Vortex lifts light/medium objects freely, heavy monoliths resist & take gradual wind shear!
+            if (ent.mass < 11) {
+              ent.state = 'dynamic';
+              const pull = ((1 - dist / 18) * 28) / Math.sqrt(Math.max(1, ent.mass * 0.4));
+              const invD = 1 / (dist + 0.5);
+              ent.vel.x += (dx * invD * 0.55 - dz * invD * 1.2) * pull * cdt;
+              ent.vel.z += (dz * invD * 0.55 + dx * invD * 1.2) * pull * cdt;
+              ent.vel.y += (17 - ent.group.position.y * 0.7) * cdt * 1.35;
+              ent.angVel.y = 4.2;
+            }
+            if (Math.random() < cdt * 1.8) {
+              this.applyDamageToEntity(ent, 6, tPos, 8, false);
+            }
           }
         });
         if (tn.life >= tn.maxLife) { this.scene.remove(tn.group); this.activeTornadoes.splice(i, 1); }
@@ -2471,7 +2582,10 @@
           fl.sp.position.y = fl.baseY + Math.sin(elapsed * 10 + fl.phase) * 0.28;
           fl.sp.material.opacity = 0.72 + Math.sin(elapsed * 14 + fl.phase) * 0.24;
         });
-        if (f.ent.burnTimer > 9.5) this.shatterEntity(f.ent, 12);
+        if (f.ent.burnTimer > 8.5) {
+          f.ent.burnTimer = 0;
+          this.applyDamageToEntity(f.ent, 18, f.ent.group.position, 6, false);
+        }
       }
 
       for (let i = this.activeShockwaves.length - 1; i >= 0; i--) {

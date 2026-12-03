@@ -4,18 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>神明指尖 · 魔法秘境</title>
-  <link rel="stylesheet" href="magic-world.css?v=20261203b" />
+  <link rel="stylesheet" href="magic-world.css?v=20261203c" />
   <script defer src="assets/three.min.js"></script>
   <script defer src="assets/GLTFLoader.js"></script>
   <script defer src="assets/DRACOLoader.js"></script>
   <script defer src="assets/RGBELoader.js"></script>
-  <script defer src="pbr-kit.js?v=20261203b"></script>
-  <script defer src="hands3d.js?v=20261203b"></script>
-  <script defer src="magic-audio.js?v=20261203b"></script>
-  <script defer src="magic-landscape.js?v=20261203b"></script>
-  <script defer src="magic-vfx.js?v=20261203b"></script>
-  <script defer src="magic-gestures.js?v=20261203b"></script>
-  <script defer src="magic-world.js?v=20261203b"></script>
+  <script defer src="pbr-kit.js?v=20261203c"></script>
+  <script defer src="hands3d.js?v=20261203c"></script>
+  <script defer src="magic-audio.js?v=20261203c"></script>
+  <script defer src="magic-landscape.js?v=20261203c"></script>
+  <script defer src="magic-vfx.js?v=20261203c"></script>
+  <script defer src="magic-gestures.js?v=20261203c"></script>
+  <script defer src="magic-world.js?v=20261203c"></script>
 </head>
 <body>
   <canvas id="magic-canvas"></canvas>
@@ -23,6 +23,23 @@
   <div id="anime-speedlines"></div>
   <div id="timefreeze-overlay"></div>
   <div id="reticle"></div>
+
+  <div id="charge-ring-hud">
+    <svg viewBox="0 0 72 72">
+      <circle class="cr-bg" cx="36" cy="36" r="30" />
+      <circle class="cr-fg" id="cr-arc" cx="36" cy="36" r="30" stroke-dasharray="188.5" stroke-dashoffset="188.5" />
+    </svg>
+    <div id="cr-hint">蓄势中</div>
+  </div>
+
+  <div id="target-lock-hud">
+    <div class="tl-head">
+      <span id="tl-name">目标</span>
+      <span id="tl-hp-txt">100/100</span>
+    </div>
+    <div class="tl-bar"><div class="tl-fill" id="tl-hp-fill"></div></div>
+    <div class="tl-act" id="tl-act">✊ 握拳抓取</div>
+  </div>
 
   <div id="left-hand-wheel"></div>
 
@@ -46,7 +63,7 @@
       <div id="ts-pct">0%</div>
     </div>
     <div class="ts-info">
-      <div class="ts-dir" id="ts-dir">↻ 顺时针复原 · ↺ 逆时针退回</div>
+      <div class="ts-dir" id="ts-dir">⇄ 向右平移复原 · 向左平移退回</div>
       <div class="ts-count" id="ts-count">0 / 0</div>
     </div>
   </div>
@@ -55,6 +72,7 @@
     <div id="right-action-dock"></div>
     <div class="dock-sep"></div>
     <div class="dock-tools">
+      <button class="tool-ico" id="btn-nocd-toggle" title="无CD模式 (U)">∞</button>
       <button class="tool-ico" id="btn-cam-toggle" title="摄像头手势 (V)">📷</button>
       <button class="tool-ico" id="weather-chip" title="切换天象 (T)">☀️</button>
       <button class="tool-ico" id="btn-rewind-top" title="一键复原 (R)">🔄</button>
@@ -78,7 +96,7 @@
     <div class="intro-card">
       <div class="intro-rune">⚡</div>
       <h1>神明指尖</h1>
-      <p class="intro-sub">左手五指切神权 · 右手单指 / 张掌 / 握拳释法</p>
+      <p class="intro-sub">左手五指切神权 · 蓄势后确认释放 · ✌️选定转向 · ✊抓取/平移倒流</p>
       <div class="intro-btns">
         <button class="arcane-btn primary" id="btn-start-cam">📷 手势进入</button>
         <button class="arcane-btn" id="btn-start-mouse">🖱 键鼠进入</button>
