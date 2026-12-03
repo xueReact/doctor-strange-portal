@@ -235,13 +235,16 @@
     });
   }
 
-  // 3) Glowing Starry Sky Dome Backup (shown instantly while 360° HDRI loads, blends seamlessly!)
-  function createDreamySkyDomeMat(topCol, horCol, botCol) {
+  // 3) Deep Razor-Sharp 4K Procedural Starfield & Dreamy Atmospheric Sky Dome (ZERO blurry 1K HDRI pixels, ZERO white blowout!)
+  function createDreamySkyDomeMat(topCol, midCol, horCol, botCol, starIntensity = 1.0) {
     return new THREE.ShaderMaterial({
       uniforms: {
+        uTime: { value: 0 },
         uTop: { value: new THREE.Color(topCol) },
+        uMid: { value: new THREE.Color(midCol) },
         uHor: { value: new THREE.Color(horCol) },
         uBot: { value: new THREE.Color(botCol) },
+        uStars: { value: starIntensity },
       },
       side: THREE.BackSide,
       depthWrite: false,
@@ -250,13 +253,60 @@
         void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
       `,
       fragmentShader: `
+        uniform float uTime;
         uniform vec3 uTop;
+        uniform vec3 uMid;
         uniform vec3 uHor;
         uniform vec3 uBot;
+        uniform float uStars;
         varying vec3 vDir;
+
+        float hash31(vec3 p) {
+          p = fract(p * 0.1031);
+          p += dot(p, p.yzx + 33.33);
+          return fract((p.x + p.y) * p.z);
+        }
+        float noise2(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453);
+          float b = fract(sin(dot(i + vec2(1,0), vec2(127.1, 311.7))) * 43758.5453);
+          float c = fract(sin(dot(i + vec2(0,1), vec2(127.1, 311.7))) * 43758.5453);
+          float d = fract(sin(dot(i + vec2(1,1), vec2(127.1, 311.7))) * 43758.5453);
+          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+        }
+
         void main() {
           float y = vDir.y;
-          vec3 col = y >= 0.0 ? mix(uHor, uTop, pow(y, 0.58)) : mix(uHor, uBot, pow(-y, 0.65));
+          vec3 col;
+          if (y >= 0.0) {
+            vec3 low = mix(uHor, uMid, smoothstep(0.0, 0.34, y));
+            col = mix(low, uTop, smoothstep(0.24, 0.88, y));
+          } else {
+            col = mix(uHor, uBot, pow(clamp(-y, 0.0, 1.0), 0.55));
+          }
+
+          // Subtle luminous Milky Way / Dream Nebula band + crisp twinkling stars in upper hemisphere!
+          if (uStars > 0.05 && y > 0.02) {
+            vec2 skyUv = vec2(atan(vDir.z, vDir.x) * 2.2, y * 5.0);
+            float neb = noise2(skyUv * 2.1) * noise2(skyUv * 4.3 + 1.7);
+            float band = exp(-abs(vDir.x * 0.55 + vDir.y * 0.85 - 0.32) * 5.2);
+            col += mix(uMid, vec3(0.45, 0.65, 1.0), 0.5) * neb * band * 0.45 * uStars;
+
+            // Crisp razor-sharp stars (2 layers)
+            vec3 cell1 = floor(vDir * 220.0);
+            float s1 = hash31(cell1);
+            if (s1 > 0.992) {
+              float tw = 0.6 + 0.4 * sin(uTime * 2.5 + s1 * 100.0);
+              col += vec3(0.88, 0.94, 1.0) * smoothstep(0.992, 1.0, s1) * 1.35 * tw * smoothstep(0.02, 0.22, y) * uStars;
+            }
+            vec3 cell2 = floor(vDir * 115.0);
+            float s2 = hash31(cell2);
+            if (s2 > 0.995) {
+              float tw2 = 0.65 + 0.35 * cos(uTime * 1.8 + s2 * 70.0);
+              col += vec3(1.0, 0.92, 0.82) * smoothstep(0.995, 1.0, s2) * 1.65 * tw2 * smoothstep(0.04, 0.28, y) * uStars;
+            }
+          }
           gl_FragColor = vec4(col, 1.0);
         }
       `,
@@ -439,10 +489,10 @@
     }
 
     _applyRealmHDRI(realm, onDone) {
+      // Use real Poly Haven 360° HDRIs strictly for physically-based IBL reflections (`scene.environment`)
+      // while our razor-sharp 4K Starfield / Nebula / Aurora sky dome renders the backdrop with ZERO pixelation and ZERO white blowout!
       if (this._hdrCache[realm.hdr]) {
-        const cached = this._hdrCache[realm.hdr];
-        this.scene.environment = cached.env;
-        this.scene.background = cached.bg;
+        this.scene.environment = this._hdrCache[realm.hdr].env;
         if (onDone) onDone();
         return;
       }
@@ -450,10 +500,10 @@
       this._rgbe.load(realm.hdr, (tex) => {
         tex.mapping = THREE.EquirectangularReflectionMapping;
         const envRT = this._pmrem.fromEquirectangular(tex);
-        this._hdrCache[realm.hdr] = { env: envRT.texture, bg: tex };
+        tex.dispose();
+        this._hdrCache[realm.hdr] = { env: envRT.texture };
         if (MAGIC_REALMS[this.realmIdx].id === realm.id) {
           this.scene.environment = envRT.texture;
-          this.scene.background = tex;
         }
         if (onDone) onDone();
       }, undefined, () => { if (onDone) onDone(); });
@@ -485,19 +535,27 @@
       if (this.renderer) this.renderer.toneMappingExposure = r.exposure;
       this._tintAmbientParticles(r.ambientC1, r.ambientC2);
 
-      // Instant fallback sky dome while Poly Haven 360° HDRI loads
-      const skyFallback = new THREE.Mesh(
-        new THREE.SphereGeometry(480, 24, 16),
-        createDreamySkyDomeMat(r.fogCol, r.hemiSky, r.hemiGnd)
-      );
-      this.realmGroup.add(skyFallback);
+      // Crisp 4K Dreamy Starfield & Atmospheric Sky Dome tuned per Realm!
+      const skyPalettes = {
+        aurora_sanctum: [0x030716, 0x0b1f3e, 0x163858, 0x030812, 1.35],
+        crimson_clouds: [0x120b24, 0x521d3c, 0xc85a3a, 0x22101e, 0.55],
+        blossom_valley: [0x141538, 0x4e2d68, 0xc97ca8, 0x181430, 0.85],
+        ion_citadel:    [0x040818, 0x0d1b42, 0x1e2c5c, 0x050814, 1.10],
+        glacial_nebula: [0x040b22, 0x102858, 0x2e5c94, 0x081428, 1.45],
+      };
+      const pal = skyPalettes[r.id] || skyPalettes.aurora_sanctum;
+      const skyMat = createDreamySkyDomeMat(pal[0], pal[1], pal[2], pal[3], pal[4]);
+      const skyDome = new THREE.Mesh(new THREE.SphereGeometry(480, 32, 20), skyMat);
+      this.realmGroup.add(skyDome);
+      this.realmAnimated.push((dt, t) => { skyMat.uniforms.uTime.value = t; });
+
+      if (this.renderer) this.renderer.toneMappingExposure = 0.84;
 
       if (!this.cityReady) {
         this.cb.onWorldProgress?.(1, 4, `正在进入梦幻秘境 · ${r.name}...`);
       }
 
       this._applyRealmHDRI(r, () => {
-        skyFallback.visible = false;
         if (!this.cityReady) {
           this.cityReady = true;
           this.cb.onWorldProgress?.(4, 4, '万界星穹已就绪');
@@ -539,20 +597,34 @@
         runicRing.position.set(0, 1.05, -24);
         this.realmGroup.add(runicRing);
 
-        // High-res Studio Dragon Monument (DragonSculpt.glb — gleaming dark obsidian-gold PBR!)
+        // High-res Studio Dragon Monument (DragonSculpt.glb — strip flat studio backdrop cloth so ONLY the dragon stands on the dais!)
         const expectedId = r.id;
         this._loadCachedGLB('assets/models/DragonSculpt.glb', (dragon) => {
           if (MAGIC_REALMS[this.realmIdx].id !== expectedId) return;
+          // Remove studio backdrop / floor / cloth meshes included in the Khronos sample GLB
+          const toHide = [];
+          dragon.traverse((o) => {
+            if (o.isMesh) {
+              const nm = (o.name || '').toLowerCase();
+              o.geometry.computeBoundingBox();
+              const bb = o.geometry.boundingBox;
+              const dims = bb ? bb.getSize(new THREE.Vector3()) : new THREE.Vector3(1, 1, 1);
+              const isCloth = nm.includes('cloth') || nm.includes('backdrop') || nm.includes('plane') || nm.includes('floor') || Math.min(dims.x, dims.y, dims.z) < Math.max(dims.x, dims.y, dims.z) * 0.08;
+              if (isCloth) toHide.push(o);
+            }
+          });
+          toHide.forEach((o) => { o.visible = false; if (o.parent) o.parent.remove(o); });
+
           dragon.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(dragon);
           const sz = box.getSize(new THREE.Vector3());
-          const sc = 16.5 / (Math.max(sz.x, sz.y, sz.z) || 1);
+          const sc = 15.5 / (Math.max(sz.x, sz.y, sz.z) || 1);
           dragon.scale.setScalar(sc);
           const c = box.getCenter(new THREE.Vector3());
           dragon.position.set(-c.x * sc, 1.0 - box.min.y * sc, -24 - c.z * sc);
           dragon.rotation.y = 0.25;
           const statueMat = new THREE.MeshStandardMaterial({
-            color: 0x26324a, metalness: 0.88, roughness: 0.22, emissive: 0x0b2e34, emissiveIntensity: 0.55,
+            color: 0x24344d, metalness: 0.90, roughness: 0.18, emissive: 0x0a2e38, emissiveIntensity: 0.45,
           });
           dragon.traverse((o) => { if (o.isMesh) o.material = statueMat; });
           this.realmGroup.add(dragon);
@@ -960,16 +1032,16 @@
             duration: 0.85,
             onImpact: (ep) => {
               this.audio?.playMeteorStrike?.();
-              this.shakeMag = Math.max(this.shakeMag, 1.15);
-              this.cb.onImpactFrame?.('rgba(255, 118, 32, 0.42)', 240);
-              this.vfx.flashLight(ep.clone().add(new THREE.Vector3(0, 6, 0)), 0xff6e18, 28, 1.6);
+              this.shakeMag = Math.max(this.shakeMag, 1.05);
+              this.cb.onImpactFrame?.('rgba(255, 118, 32, 0.22)', 180);
+              this.vfx.flashLight(ep.clone().add(new THREE.Vector3(0, 6, 0)), 0xff6e18, 12, 1.3);
               // Colossal 46m Volumetric Fireball Dome + Dual Shockwaves + 1,400 Fiery Ember Cascade + Mushroom Smoke!
-              this.vfx.spawnVolumetricSphere(ep, { inner: 0xfffff0, mid: 0xff7818, outer: 0xaa1402, rStart: 4.0, rEnd: 29.0, duration: 1.9, riseSpeed: 4.2 });
-              this.vfx.spawnShockwaveRing(new THREE.Vector3(ep.x, Math.max(0.4, ep.y - 1.5), ep.z), { color: 0xffaa44, rStart: 4.0, rEnd: 48.0, duration: 1.35 });
-              this.vfx.spawnShockwaveRing(ep, { color: 0xff5a18, rStart: 3.0, rEnd: 38.0, duration: 1.1, horizontal: false });
-              this.vfx.emitSparks(ep, 1150, { color: 0xffea94, color2: 0xff2800, speed: 46, spread: 6.0, size: 3.1, life: 2.1, gravity: -12, upBias: 0.55 });
-              this.vfx.emitSparks(ep, 320, { color: 0xffffff, color2: 0xff9828, speed: 38, ringRadius: 6, size: 2.4, life: 1.5, gravity: -5 });
-              this.vfx.emitSmoke(ep.clone().add(new THREE.Vector3(0, 3, 0)), 110, { color: 0x6c3d28, color2: 0x161216, speed: 17, spread: 9.0, size: 15, life: 3.0, alpha: 0.48 });
+              this.vfx.spawnVolumetricSphere(ep, { inner: 0xfff2c2, mid: 0xff6810, outer: 0x8a0e02, rStart: 4.0, rEnd: 27.0, duration: 1.85, riseSpeed: 4.0 });
+              this.vfx.spawnShockwaveRing(new THREE.Vector3(ep.x, Math.max(0.4, ep.y - 1.5), ep.z), { color: 0xff9830, rStart: 4.0, rEnd: 46.0, duration: 1.3 });
+              this.vfx.spawnShockwaveRing(ep, { color: 0xff4e14, rStart: 3.0, rEnd: 36.0, duration: 1.05, horizontal: false });
+              this.vfx.emitSparks(ep, 1150, { color: 0xffe484, color2: 0xff2800, speed: 46, spread: 6.0, size: 2.9, life: 2.1, gravity: -12, upBias: 0.55 });
+              this.vfx.emitSparks(ep, 320, { color: 0xfff6d2, color2: 0xff8820, speed: 38, ringRadius: 6, size: 2.2, life: 1.5, gravity: -5 });
+              this.vfx.emitSmoke(ep.clone().add(new THREE.Vector3(0, 3, 0)), 110, { color: 0x5c3420, color2: 0x141014, speed: 17, spread: 9.0, size: 15, life: 3.0, alpha: 0.48 });
               this._applySpellDamage(ep, 26.0, 150, 'fire', 28);
             },
           });
@@ -982,12 +1054,12 @@
         if (actionType === 'point') {
           this.audio?.playLightning?.();
           this.shakeMag = Math.max(this.shakeMag, 0.65);
-          this.cb.onImpactFrame?.('rgba(118, 224, 255, 0.36)', 150);
+          this.cb.onImpactFrame?.('rgba(92, 210, 255, 0.20)', 130);
           const sky = p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 14, 68, (Math.random() - 0.5) * 10));
-          this.vfx.flashLight(p.clone().add(new THREE.Vector3(0, 8, 0)), 0x62d8ff, 26, 0.75);
-          this.vfx.spawnLightningBolt(sky, p, { coreColor: 0xffffff, glowColor: 0x3ec8ff, branches: 8, jitter: 8.5, radius: 0.48, duration: 0.58 });
-          this.vfx.spawnShockwaveRing(new THREE.Vector3(p.x, Math.max(0.4, p.y - 1.0), p.z), { color: 0x6ae4ff, rStart: 2.0, rEnd: 32.0, duration: 0.9 });
-          this.vfx.emitSparks(p, 750, { color: 0xe6fbff, color2: 0x2888ff, speed: 38, spread: 3.5, size: 2.4, life: 1.35, gravity: -14, kind: 2.0 });
+          this.vfx.flashLight(p.clone().add(new THREE.Vector3(0, 8, 0)), 0x4cc8ff, 12, 0.65);
+          this.vfx.spawnLightningBolt(sky, p, { coreColor: 0xeafaff, glowColor: 0x229eff, branches: 9, jitter: 9.5, radius: 0.24, duration: 0.55 });
+          this.vfx.spawnShockwaveRing(new THREE.Vector3(p.x, Math.max(0.4, p.y - 1.0), p.z), { color: 0x4cd4ff, rStart: 2.0, rEnd: 32.0, duration: 0.9 });
+          this.vfx.emitSparks(p, 750, { color: 0xdaf8ff, color2: 0x1c7cff, speed: 38, spread: 3.5, size: 2.3, life: 1.35, gravity: -14, kind: 2.0 });
           this.vfx.emitSmoke(p, 40, { color: 0x3a5268, color2: 0x121824, speed: 11, spread: 4.5, size: 10, life: 1.9, alpha: 0.34 });
           this._applySpellDamage(p, 16.0, 82, 'lightning', 18);
           return '⚡ 九霄神雷';
