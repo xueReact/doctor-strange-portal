@@ -97,10 +97,10 @@
       this.fingerBeacon.scale.set(0.9, 0.9, 1);
       this.world.scene.add(this.fingerBeacon);
 
-      // Hero establishing camera framing ALL of Littlest Tokyo + rooftops + Ocean + Sky!
-      this.playerPos = new THREE.Vector3(0, 17.5, 42.0);
+      // Hero establishing camera looking across the sweeping dreamy realm & wide sky canvas!
+      this.playerPos = new THREE.Vector3(0, 11.5, 28.0);
       this.yaw = 0;
-      this.pitch = -0.17;
+      this.pitch = -0.04;
       this.keys = {};
       this.isRightDragging = false;
       this.lastMouse = { x: 0, y: 0 };
@@ -114,6 +114,7 @@
       this.lastScrubMouseX = 0;
 
       this._buildLeftHandHUD();
+      this._buildRealmBar();
       this._selectElement('fire', true);
       this._initGestures();
       this._bindEvents();
@@ -265,12 +266,36 @@
       if (txt) txt.textContent = msg || (pct >= 100 ? '浮空秘境已就绪' : `正在加载 ${pct}%`);
     }
 
+    _buildRealmBar() {
+      const bar = document.getElementById('realm-bar');
+      const realms = window.MAGIC_REALMS || [];
+      if (!bar || !realms.length) return;
+      bar.innerHTML = realms.map((r, idx) => `
+        <button class="realm-chip${idx === 0 ? ' active' : ''}" data-realm="${idx}" title="${r.name} · ${r.sub}">
+          <span>${r.icon}</span>
+          <span>${r.name}</span>
+        </button>
+      `).join('');
+      bar.querySelectorAll('.realm-chip').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.audio.init();
+          this.world.loadRealm(Number(btn.dataset.realm), false);
+        });
+      });
+    }
+
     _updateWeatherUI(w) {
       const btn = document.getElementById('weather-chip');
       if (btn && w) {
         btn.textContent = w.icon;
-        btn.title = `天象：${w.name}（点击或按 T 切换）`;
+        btn.title = `当前秘境：${w.name}（点击或按 T 切换）`;
       }
+      const realms = window.MAGIC_REALMS || [];
+      const activeIdx = realms.findIndex((r) => r.id === w?.id);
+      document.querySelectorAll('.realm-chip').forEach((chip, i) => {
+        chip.classList.toggle('active', i === activeIdx);
+      });
     }
 
     _updateTrialHUD(info) {

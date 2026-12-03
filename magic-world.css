@@ -800,10 +800,57 @@ html, body {
   border: 1px solid rgba(255, 195, 85, 0.48);
   background: rgba(255, 255, 255, 0.06);
   color: var(--gold-bright);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.16s ease;
 }
-.arcane-btn:hover { border-color: #fff4cc; transform: translateY(-1px); }
-.arcane-btn.primary { background: linear-gradient(135deg, #ffa320, #d84b06); border-color: #ffeaad; color: #1a0900; }
+.arcane-btn.primary {
+  background: linear-gradient(135deg, rgba(255, 168, 52, 0.34), rgba(164, 92, 255, 0.34));
+  border-color: rgba(255, 224, 130, 0.72);
+  box-shadow: 0 0 18px rgba(255, 186, 68, 0.25);
+}
+.arcane-btn:hover { transform: translateY(-1px); background: rgba(255, 255, 255, 0.14); }
+
+/* Sleek Top-Right 5-Realm Switcher Pill Bar (Top-Left stays 100% clean!) */
+#realm-bar {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: rgba(8, 10, 22, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+}
+.realm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(240, 236, 255, 0.72);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+}
+.realm-chip:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+.realm-chip.active {
+  color: #ffffff;
+  background: linear-gradient(135deg, rgba(84, 235, 255, 0.24), rgba(168, 92, 255, 0.28));
+  border-color: rgba(152, 235, 255, 0.65);
+  box-shadow: 0 0 14px rgba(96, 224, 255, 0.32);
+}

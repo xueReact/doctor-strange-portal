@@ -1,123 +1,267 @@
-// 《神明指尖 · 浮空秘境》 — 100% Real Site-Sourced Scene & VFX World Engine
-// Scene: Three.js Official LittlestTokyo.glb (Draco + Animated Tram & Wind Turbine) + Official Sky.js + Official Water.js
-// VFX: 100% OpenGameArt.org CC0 Flipbooks + Kenney.nl CC0 Particle Atlas + Shadertoy GLSL Shaders (ZERO fake procedural spell meshes!)
+// 《神明指尖 · 万界星穹》 — Photorealistic Particle Cinema & 5 Dreamy Realms Engine
+// 5 Switchable Photorealistic Dreamy Realms (Poly Haven 360° HDRIs + Shadertoy Aurora/CloudSea/Nebula + Studio GLBs + 2,000 Ambient Particles)
+// 15 Colossal Photorealistic GPU Particle & Volumetric Shader Skills (5,000 HDR Sparks + 700 Volumetric Smoke + Dynamic Lights)
 (function () {
   const MAGIC_ELEMENTS = [
     {
       id: 'fire',
       name: '炎',
-      title: '炽焰',
+      title: '陨星',
       icon: '🔥',
-      colorHex: 0xff6e28,
-      cssColor: '#ff7d38',
+      colorHex: 0xff7828,
+      cssColor: '#ff8538',
       finger: '弯大拇指',
       key: '1',
-      pointSpell: { name: '炎印爆裂', cd: 2.6, tier: 'B' },
-      palmSpell:  { name: '烈焰核爆', cd: 8.5, tier: 'S' },
-      fistSpell:  { name: '炽焰掌控', cd: 1.5, tier: 'U' },
+      pointSpell: { name: '炽炎流星', cd: 2.5, tier: 'B' },
+      palmSpell:  { name: '天外陨星', cd: 8.0, tier: 'S' },
+      fistSpell:  { name: '炎息掌控', cd: 1.5, tier: 'U' },
     },
     {
       id: 'lightning',
       name: '雷',
-      title: '雷霆',
+      title: '苍穹',
       icon: '⚡',
-      colorHex: 0x52c8ff,
-      cssColor: '#56d2ff',
+      colorHex: 0x52d0ff,
+      cssColor: '#5cd8ff',
       finger: '拇指+食指',
       key: '2',
-      pointSpell: { name: '天罚落雷', cd: 2.8, tier: 'B' },
-      palmSpell:  { name: '雷球天阵', cd: 7.5, tier: 'A' },
-      fistSpell:  { name: '雷电掌控', cd: 1.5, tier: 'U' },
+      pointSpell: { name: '九霄神雷', cd: 2.8, tier: 'B' },
+      palmSpell:  { name: '雷暴天域', cd: 7.5, tier: 'A' },
+      fistSpell:  { name: '雷弧掌控', cd: 1.5, tier: 'U' },
     },
     {
       id: 'ice',
       name: '冰',
-      title: '霜华',
+      title: '极光',
       icon: '❄️',
-      colorHex: 0x7ae6ff,
-      cssColor: '#82ebff',
+      colorHex: 0x82ebff,
+      cssColor: '#8ef0ff',
       finger: '拇指+中指',
       key: '3',
-      pointSpell: { name: '极寒光柱', cd: 2.6, tier: 'C' },
-      palmSpell:  { name: '冰河天瀑', cd: 7.5, tier: 'A' },
-      fistSpell:  { name: '寒霜掌控', cd: 1.5, tier: 'U' },
+      pointSpell: { name: '霜星爆裂', cd: 2.6, tier: 'C' },
+      palmSpell:  { name: '绝对零度', cd: 7.5, tier: 'A' },
+      fistSpell:  { name: '冰晶掌控', cd: 1.5, tier: 'U' },
     },
     {
       id: 'cosmos',
       name: '空',
-      title: '虚界',
+      title: '奇点',
       icon: '🌌',
-      colorHex: 0xb66eff,
-      cssColor: '#c484ff',
+      colorHex: 0xc278ff,
+      cssColor: '#cf8aff',
       finger: '拇指+无名指',
       key: '4',
-      pointSpell: { name: '虚式黑洞', cd: 9.0, tier: 'S' },
-      palmSpell:  { name: '深渊暗雷', cd: 7.5, tier: 'A' },
-      fistSpell:  { name: '时间静止', cd: 3.5, tier: 'U' },
+      pointSpell: { name: '视界黑洞', cd: 8.5, tier: 'S' },
+      palmSpell:  { name: '星河坍缩', cd: 8.0, tier: 'A' },
+      fistSpell:  { name: '时间静止', cd: 3.0, tier: 'U' },
     },
     {
       id: 'nature',
       name: '风',
       title: '时光',
       icon: '🌪',
-      colorHex: 0x45f0a8,
-      cssColor: '#50f5b2',
+      colorHex: 0x4ef5b0,
+      cssColor: '#58ffbc',
       finger: '拇指+小指',
       key: '5',
-      pointSpell: { name: '双炎风旋', cd: 2.8, tier: 'C' },
-      palmSpell:  { name: '万象天域', cd: 2.5, tier: 'U' },
+      pointSpell: { name: '苍翠飓风', cd: 2.8, tier: 'C' },
+      palmSpell:  { name: '万界穿行', cd: 2.0, tier: 'U' },
       fistSpell:  { name: '时光平移', cd: 0,   tier: 'U' },
     },
   ];
 
-  const MAGIC_WEATHERS = [
+  // 5 Breathtaking Photorealistic Dreamy Realms (each with its own Poly Haven 360° HDRI, volumetric sky/floor, monument & 2,000 drifting ambient particles!)
+  const MAGIC_REALMS = [
     {
-      id: 'sunny', name: '晴空海城', icon: '☀️',
-      elev: 28, azim: 142, turbidity: 3.2, rayleigh: 1.55, mie: 0.005, mieG: 0.80,
-      sunCol: 0xfff3dc, sunInt: 1.45, hemiSky: 0x8cc8ff, hemiGnd: 0x50625a, hemiInt: 0.85,
-      fogCol: 0xaad2ef, fogDensity: 0.0038, waterCol: 0x165e84, waterSun: 0xffeed0, exposure: 0.98,
+      id: 'aurora_sanctum',
+      name: '极光星渊',
+      sub: '银河镜湖 · 古龙神坛',
+      icon: '🌌',
+      hdr: 'assets/env/moonless_golf_1k.hdr',
+      fogCol: 0x091326, fogDensity: 0.0042,
+      hemiSky: 0x4ca8d8, hemiGnd: 0x10182b, hemiInt: 0.85,
+      sunCol: 0x82ffe0, sunInt: 1.35, sunPos: [28, 42, -35],
+      exposure: 1.02,
+      ambientC1: 0x52ffca, ambientC2: 0x9c72ff, ambientRise: 0.9, ambientSwirl: 0.35,
     },
     {
-      id: 'sunset', name: '夕阳黄金', icon: '🌅',
-      elev: 6.5, azim: 168, turbidity: 8.5, rayleigh: 2.8, mie: 0.012, mieG: 0.86,
-      sunCol: 0xff9b52, sunInt: 1.55, hemiSky: 0xffa874, hemiGnd: 0x3b2c44, hemiInt: 0.78,
-      fogCol: 0xbd7764, fogDensity: 0.0046, waterCol: 0x2a3b5c, waterSun: 0xffa860, exposure: 0.94,
+      id: 'crimson_clouds',
+      name: '绯红云海',
+      sub: '黄金天穹 · 星环圣殿',
+      icon: '🌅',
+      hdr: 'assets/env/venice_sunset_1k.hdr',
+      fogCol: 0x3b1f2e, fogDensity: 0.0046,
+      hemiSky: 0xffa870, hemiGnd: 0x30192b, hemiInt: 0.95,
+      sunCol: 0xffb266, sunInt: 1.75, sunPos: [-12, 18, -65],
+      exposure: 0.96,
+      ambientC1: 0xffd278, ambientC2: 0xff5a6e, ambientRise: 1.35, ambientSwirl: 0.28,
     },
     {
-      id: 'night', name: '星夜霓虹', icon: '🌌',
-      elev: -1.5, azim: 195, turbidity: 1.5, rayleigh: 0.35, mie: 0.003, mieG: 0.72,
-      sunCol: 0x7aa4ff, sunInt: 0.72, hemiSky: 0x2b3e78, hemiGnd: 0x161a2e, hemiInt: 0.68,
-      fogCol: 0x121933, fogDensity: 0.0052, waterCol: 0x0a1c36, waterSun: 0x7eb4ff, exposure: 0.92,
+      id: 'blossom_valley',
+      name: '晨曦花境',
+      sub: '琉璃幻镜 · 落樱灵台',
+      icon: '🌸',
+      hdr: 'assets/env/blouberg_sunrise_2_1k.hdr',
+      fogCol: 0x2c203c, fogDensity: 0.0040,
+      hemiSky: 0xffb8dc, hemiGnd: 0x282c4d, hemiInt: 1.0,
+      sunCol: 0xffe2c8, sunInt: 1.55, sunPos: [38, 28, -42],
+      exposure: 0.95,
+      ambientC1: 0xff9ed6, ambientC2: 0x82e8ff, ambientRise: -0.6, ambientSwirl: 0.45,
     },
     {
-      id: 'storm', name: '雷暴狂风', icon: '⛈',
-      elev: 12, azim: 125, turbidity: 14.0, rayleigh: 0.75, mie: 0.02, mieG: 0.65,
-      sunCol: 0x99b8d8, sunInt: 0.82, hemiSky: 0x455a72, hemiGnd: 0x1c2530, hemiInt: 0.72,
-      fogCol: 0x2d3b4d, fogDensity: 0.0068, waterCol: 0x112b3d, waterSun: 0x8bb6dd, exposure: 0.90,
+      id: 'ion_citadel',
+      name: '星港穹顶',
+      sub: '未来离子核 · 霓虹雨夜',
+      icon: '⚡',
+      hdr: 'assets/env/pedestrian_overpass_1k.hdr',
+      fogCol: 0x0b1224, fogDensity: 0.0048,
+      hemiSky: 0x4ab8ff, hemiGnd: 0x16122c, hemiInt: 0.82,
+      sunCol: 0x62d4ff, sunInt: 1.45, sunPos: [-32, 36, -24],
+      exposure: 0.98,
+      ambientC1: 0x4ce2ff, ambientC2: 0xff56c8, ambientRise: -2.2, ambientSwirl: 0.18,
     },
     {
-      id: 'snow', name: '凛冬雪夜', icon: '❄️',
-      elev: 16, azim: 155, turbidity: 2.0, rayleigh: 0.95, mie: 0.006, mieG: 0.75,
-      sunCol: 0xd4ecff, sunInt: 1.15, hemiSky: 0x94c6ea, hemiGnd: 0x384e68, hemiInt: 0.88,
-      fogCol: 0x769ec4, fogDensity: 0.0055, waterCol: 0x143e60, waterSun: 0xcbe8ff, exposure: 0.96,
+      id: 'glacial_nebula',
+      name: '极夜冰原',
+      sub: '星云雪峰 · 苍穹水晶',
+      icon: '❄️',
+      hdr: 'assets/env/quarry_01_1k.hdr',
+      fogCol: 0x0f1c36, fogDensity: 0.0044,
+      hemiSky: 0x90d8ff, hemiGnd: 0x1e2c48, hemiInt: 0.92,
+      sunCol: 0xc2ecff, sunInt: 1.42, sunPos: [25, 40, -35],
+      exposure: 0.92,
+      ambientC1: 0xd8f8ff, ambientC2: 0x6ab4ff, ambientRise: -1.45, ambientSwirl: 0.32,
     },
   ];
 
-  // Elemental Reactions Table (Genshin-inspired high-impact combos!)
   const REACTIONS = {
-    'fire+ice':       { name: '🔥 融化 ×2.0', mult: 2.0, color: '#ff944d' },
-    'ice+fire':       { name: '🔥 融化 ×2.0', mult: 2.0, color: '#ff944d' },
-    'fire+lightning': { name: '💥 超载 ×1.8', mult: 1.8, color: '#ff66aa' },
-    'lightning+fire': { name: '💥 超载 ×1.8', mult: 1.8, color: '#ff66aa' },
-    'ice+lightning':  { name: '⚡ 超导 ×1.6', mult: 1.6, color: '#8ee6ff' },
-    'lightning+ice':  { name: '⚡ 超导 ×1.6', mult: 1.6, color: '#8ee6ff' },
-    'cosmos+fire':    { name: '🌌 虚空坍缩 ×2.2', mult: 2.2, color: '#d48cff' },
-    'cosmos+lightning': { name: '🌌 虚空坍缩 ×2.2', mult: 2.2, color: '#d48cff' },
-    'cosmos+ice':     { name: '🌌 虚空坍缩 ×2.2', mult: 2.2, color: '#d48cff' },
-    'nature+fire':    { name: '🌪 炽炎扩散 ×1.5', mult: 1.5, color: '#68ffba' },
+    'fire+ice':         { name: '🔥 融化 ×2.0', mult: 2.0, color: '#ff9648' },
+    'ice+fire':         { name: '🔥 融化 ×2.0', mult: 2.0, color: '#ff9648' },
+    'fire+lightning':   { name: '💥 超载 ×1.8', mult: 1.8, color: '#ff66b0' },
+    'lightning+fire':   { name: '💥 超载 ×1.8', mult: 1.8, color: '#ff66b0' },
+    'ice+lightning':    { name: '⚡ 超导 ×1.6', mult: 1.6, color: '#8ef0ff' },
+    'lightning+ice':    { name: '⚡ 超导 ×1.6', mult: 1.6, color: '#8ef0ff' },
+    'cosmos+fire':      { name: '🌌 虚空坍缩 ×2.2', mult: 2.2, color: '#d892ff' },
+    'cosmos+lightning': { name: '🌌 虚空坍缩 ×2.2', mult: 2.2, color: '#d892ff' },
+    'cosmos+ice':       { name: '🌌 虚空坍缩 ×2.2', mult: 2.2, color: '#d892ff' },
+    'nature+fire':      { name: '🌪 炽炎扩散 ×1.5', mult: 1.5, color: '#68ffba' },
     'nature+lightning': { name: '🌪 雷霆扩散 ×1.5', mult: 1.5, color: '#68ffba' },
-    'nature+ice':     { name: '🌪 冰霜扩散 ×1.5', mult: 1.5, color: '#68ffba' },
+    'nature+ice':       { name: '🌪 冰霜扩散 ×1.5', mult: 1.5, color: '#68ffba' },
   };
+
+  // ==================== SHADERTOY DREAMY SKY & CLOUD SEA SHADERS ====================
+  // 1) Flowing Volumetric Northern Lights Aurora Curtain (for Aurora Sanctum & Glacial Nebula!)
+  function createAuroraCurtainMat(colA, colB) {
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uColA: { value: new THREE.Color(colA) },
+        uColB: { value: new THREE.Color(colB) },
+      },
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform vec3 uColA;
+        uniform vec3 uColB;
+        varying vec2 vUv;
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float noise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
+        }
+        void main() {
+          float wave = sin(vUv.x * 12.0 + uTime * 0.45) * 0.12 + sin(vUv.x * 23.0 - uTime * 0.3) * 0.06;
+          float n1 = noise(vec2(vUv.x * 9.0 + uTime * 0.16, vUv.y * 2.5 - uTime * 0.25));
+          float n2 = noise(vec2(vUv.x * 22.0 - uTime * 0.24, vUv.y * 4.0));
+          float rays = pow(clamp(n1 * 0.65 + n2 * 0.55, 0.0, 1.0), 1.8);
+          float vertFade = smoothstep(0.0, 0.28, vUv.y + wave) * smoothstep(1.0, 0.32, vUv.y);
+          float sideFade = smoothstep(0.0, 0.16, vUv.x) * smoothstep(1.0, 0.84, vUv.x);
+          vec3 col = mix(uColA, uColB, clamp(vUv.y * 1.15 + n2 * 0.35, 0.0, 1.0));
+          float a = rays * vertFade * sideFade * 0.72;
+          if (a < 0.01) discard;
+          gl_FragColor = vec4(col * 1.35, a);
+        }
+      `,
+    });
+  }
+
+  // 2) Rolling Volumetric Sunset Cloud Sea Floor (for Crimson Cloud Sanctum!)
+  function createCloudSeaMat() {
+    return new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 } },
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        varying vec2 vUv;
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float noise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
+        }
+        float fbm(vec2 p) {
+          float v = 0.0, a = 0.5;
+          for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.05; a *= 0.5; }
+          return v;
+        }
+        void main() {
+          vec2 p = (vUv - 0.5) * 2.0;
+          float r = length(p);
+          float c1 = fbm(vUv * 8.5 + vec2(uTime * 0.03, -uTime * 0.02));
+          float c2 = fbm(vUv * 17.0 - vec2(uTime * 0.05, uTime * 0.03));
+          float dens = clamp(c1 * 0.72 + c2 * 0.42, 0.0, 1.0);
+          vec3 shadow = vec3(0.24, 0.12, 0.24);
+          vec3 mid = vec3(0.86, 0.36, 0.34);
+          vec3 lit = vec3(1.15, 0.78, 0.48);
+          vec3 col = mix(shadow, mid, smoothstep(0.25, 0.65, dens));
+          col = mix(col, lit, smoothstep(0.58, 0.92, dens));
+          float edge = smoothstep(1.0, 0.35, r);
+          gl_FragColor = vec4(col, smoothstep(0.18, 0.65, dens) * edge * 0.92);
+        }
+      `,
+    });
+  }
+
+  // 3) Glowing Starry Sky Dome Backup (shown instantly while 360° HDRI loads, blends seamlessly!)
+  function createDreamySkyDomeMat(topCol, horCol, botCol) {
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uTop: { value: new THREE.Color(topCol) },
+        uHor: { value: new THREE.Color(horCol) },
+        uBot: { value: new THREE.Color(botCol) },
+      },
+      side: THREE.BackSide,
+      depthWrite: false,
+      vertexShader: `
+        varying vec3 vDir;
+        void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+      `,
+      fragmentShader: `
+        uniform vec3 uTop;
+        uniform vec3 uHor;
+        uniform vec3 uBot;
+        varying vec3 vDir;
+        void main() {
+          float y = vDir.y;
+          vec3 col = y >= 0.0 ? mix(uHor, uTop, pow(y, 0.58)) : mix(uHor, uBot, pow(-y, 0.65));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+  }
 
   class MagicSanctumWorld {
     constructor(renderer, audio, callbacks = {}) {
@@ -126,369 +270,574 @@
       this.cb = callbacks;
 
       this.scene = new THREE.Scene();
-      this.scene.fog = new THREE.FogExp2(0xaad2ef, 0.0038);
+      this.scene.fog = new THREE.FogExp2(0x091326, 0.0042);
 
       this.elapsed = 0;
       this.timeFrozen = false;
       this.shakeMag = 0;
-      this.weatherIdx = 0;
-      this.cityMixer = null;
-      this.cityAction = null;
-      this.cityClipDur = 4.0;
-      this.cityAnimTime = 0;
-      this.cityGroup = null;
-      this.cityCenter = new THREE.Vector3(0, 7.5, -14);
+      this.realmIdx = 0;
+      this.realmTime = 0;
       this.cityReady = false;
+      this.cityCenter = new THREE.Vector3(0, 10, -24);
 
-      // Real-Asset VFX Engines
-      this.particles = new window.MagicVFXAtlas.PooledParticleEngine(this.scene);
-      this.flipbooks = new window.FlipbookVFXEngine(this.scene, 56);
+      // Photorealistic Cinema GPU Particle & Shader VFX Engine (ZERO pixel art!)
+      this.vfx = new window.CinematicVFXEngine(this.scene);
       this.fct = new window.MagicVFXAtlas.FloatingCombatText();
-
-      // Active Shadertoy FX (Black Holes & Fire Slashes)
-      this.shaderFx = [];
-
-      // Shared Kenney textures for HUD/Beacon/Sigils
       this.magicTex = new THREE.TextureLoader().load('assets/vfx/magic_05.png');
       this.glowTexGold = new THREE.TextureLoader().load('assets/vfx/spark_06.png');
 
-      // Time-Scrub state (damped horizontal slide controls BOTH Littlest Tokyo tram/turbine AND Spirit Targets!)
-      this.timeScrub = {
-        active: false,
-        progress: 1.0,
-        targetProgress: 1.0,
-        lastTickAt: 0,
-      };
+      // Shared HDRI & GLB Caches so switching between all 5 Realms is INSTANT after first load!
+      this._hdrCache = {};
+      this._glbCache = {};
+      this._pmrem = new THREE.PMREMGenerator(this.renderer);
+      this._pmrem.compileEquirectangularShader();
+      this._rgbe = THREE.RGBELoader ? new THREE.RGBELoader() : null;
+      if (this._rgbe) this._rgbe.setDataType(THREE.HalfFloatType);
 
-      // Interactive Floating Arcane Spirit Targets around Littlest Tokyo
+      // Time-Scrub state
+      this.timeScrub = { active: false, progress: 1.0, targetProgress: 1.0, lastTickAt: 0 };
+
+      // Interactive Floating Iridescent Crystal Energy Targets
       this.targets = [];
       this.grabbedTarget = null;
-      this.trial = {
-        active: false,
-        wave: 1,
-        maxWaves: 3,
-        score: 0,
-        combo: 0,
-        maxCombo: 0,
-        reactions: 0,
-        comboTimer: 0,
-      };
+      this.trial = { active: false, wave: 1, maxWaves: 3, score: 0, combo: 0, maxCombo: 0, reactions: 0, comboTimer: 0 };
 
-      this._setupLightingAndEnvironment();
-      this._setupSkyAndOcean();
-      this._loadLittlestTokyo();
-      this._spawnArcaneTargets(false);
+      this._setupLights();
+      this._setupAmbientDreamParticles();
+      this._setupSharedWater();
+
+      // Container for currently active Realm's unique 3D setpieces (monuments, aurora curtains, cloud sea, floating rings, crystal spires)
+      this.realmGroup = new THREE.Group();
+      this.scene.add(this.realmGroup);
+      this.realmAnimated = [];
+
+      // Load Realm 0 immediately!
+      this.loadRealm(0, true);
+      this._spawnCrystalTargets(false);
     }
 
-    _setupLightingAndEnvironment() {
-      this.hemiLight = new THREE.HemisphereLight(0x8cc8ff, 0x50625a, 0.85);
+    _setupLights() {
+      this.hemiLight = new THREE.HemisphereLight(0x4ca8d8, 0x10182b, 0.85);
       this.scene.add(this.hemiLight);
 
-      this.sunLight = new THREE.DirectionalLight(0xfff3dc, 1.45);
-      this.sunLight.position.set(36, 48, 28);
+      this.sunLight = new THREE.DirectionalLight(0x82ffe0, 1.35);
+      this.sunLight.position.set(28, 42, -35);
       this.scene.add(this.sunLight);
 
-      // Soft cool rim light so Littlest Tokyo's anime facades always have studio depth
-      this.rimLight = new THREE.DirectionalLight(0x84b8ff, 0.55);
-      this.rimLight.position.set(-34, 22, -32);
+      this.rimLight = new THREE.DirectionalLight(0xa47cff, 0.65);
+      this.rimLight.position.set(-34, 24, 24);
       this.scene.add(this.rimLight);
-
-      // Build crisp PMREM studio environment map for LittlestTokyo PBR materials
-      if (window.PBRKit && window.PBRKit.buildSceneEnvMap) {
-        try {
-          this.scene.environment = window.PBRKit.buildSceneEnvMap(this.renderer, {
-            zenith: '#4c94e8',
-            horizon: '#e8d8c2',
-            ground: '#2b3e52',
-          });
-        } catch (_) {}
-      }
     }
 
-    _setupSkyAndOcean() {
-      // 1) Three.js Official Preetham Physical Sky (Sky.js)
-      this.sunVec = new THREE.Vector3();
-      if (THREE.Sky) {
-        this.sky = new THREE.Sky();
-        this.sky.scale.setScalar(1000);
-        this.scene.add(this.sky);
+    // 2,000 Ultra-Fine Drifting Dreamy Ambient Particles (Fireflies / Golden Embers / Sakura Light / Cyber Rain / Snowflakes)
+    _setupAmbientDreamParticles() {
+      const count = 2000;
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const sz  = new Float32Array(count);
+      const ph  = new Float32Array(count);
+      for (let i = 0; i < count; i++) {
+        pos[i * 3]     = (Math.random() - 0.5) * 140;
+        pos[i * 3 + 1] = 0.5 + Math.random() * 52;
+        pos[i * 3 + 2] = -20 + (Math.random() - 0.5) * 140;
+        sz[i] = 0.6 + Math.random() * 1.9;
+        ph[i] = Math.random() * Math.PI * 2;
       }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('aColor',   new THREE.BufferAttribute(col, 3));
+      geo.setAttribute('aSize',    new THREE.BufferAttribute(sz, 1));
+      geo.setAttribute('aPhase',   new THREE.BufferAttribute(ph, 1));
 
-      // 2) Three.js Official Real-Time Mirror Reflective Ocean (Water.js + waternormals.jpg)
-      const waterNormals = new THREE.TextureLoader().load('assets/env/waternormals.jpg', (t) => {
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 1.4) },
+        },
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        vertexShader: `
+          attribute vec3 aColor;
+          attribute float aSize;
+          attribute float aPhase;
+          uniform float uTime;
+          uniform float uPixelRatio;
+          varying vec3 vColor;
+          varying float vTwinkle;
+          void main() {
+            vColor = aColor;
+            vTwinkle = 0.45 + 0.55 * sin(uTime * 2.1 + aPhase);
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            gl_PointSize = clamp(aSize * uPixelRatio * (260.0 / max(2.0, -mv.z)), 0.0, 28.0);
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: `
+          varying vec3 vColor;
+          varying float vTwinkle;
+          void main() {
+            vec2 p = (gl_PointCoord - 0.5) * 2.0;
+            float r = length(p);
+            if (r > 1.0) discard;
+            float g = exp(-r * r * 6.5) * vTwinkle;
+            vec3 c = mix(vColor, vec3(1.0), g * 0.45);
+            gl_FragColor = vec4(c * 1.25 * g, g);
+          }
+        `,
+      });
+      this.ambientPoints = new THREE.Points(geo, mat);
+      this.ambientPoints.frustumCulled = false;
+      this.scene.add(this.ambientPoints);
+      this.ambientData = { count, pos, col, ph, geo, mat };
+    }
+
+    _tintAmbientParticles(c1Hex, c2Hex) {
+      const c1 = new THREE.Color(c1Hex);
+      const c2 = new THREE.Color(c2Hex);
+      const tmp = new THREE.Color();
+      const { count, col, geo } = this.ambientData;
+      for (let i = 0; i < count; i++) {
+        tmp.copy(c1).lerp(c2, Math.random());
+        col[i * 3] = tmp.r; col[i * 3 + 1] = tmp.g; col[i * 3 + 2] = tmp.b;
+      }
+      geo.attributes.aColor.needsUpdate = true;
+    }
+
+    _setupSharedWater() {
+      const normals = new THREE.TextureLoader().load('assets/env/waternormals.jpg', (t) => {
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
       });
       if (THREE.Water) {
-        this.water = new THREE.Water(new THREE.PlaneGeometry(680, 680), {
+        this.water = new THREE.Water(new THREE.PlaneGeometry(520, 520), {
           textureWidth: 256,
           textureHeight: 256,
-          waterNormals,
-          sunDirection: new THREE.Vector3(0.5, 0.6, 0.5),
-          sunColor: 0xffeed0,
-          waterColor: 0x165e84,
-          distortionScale: 2.2,
+          waterNormals: normals,
+          sunDirection: new THREE.Vector3(0.4, 0.5, -0.7),
+          sunColor: 0x82ffe0,
+          waterColor: 0x061428,
+          distortionScale: 1.4,
           fog: true,
         });
         this.water.rotation.x = -Math.PI * 0.5;
         this.water.position.y = -0.2;
         this.scene.add(this.water);
       }
-
-      this.applyWeather(0, true);
     }
 
-    _loadLittlestTokyo() {
-      this.cb.onWorldProgress?.(1, 4, '正在加载 Three.js 精品场景 LittlestTokyo...');
-      const loader = window.PBRKit?.getGLTFLoader?.();
-      if (!loader) {
-        this.cb.onWorldProgress?.(4, 4, '场景就绪');
+    _loadCachedGLB(url, onLoad) {
+      if (this._glbCache[url]) {
+        onLoad(this._glbCache[url].clone());
         return;
       }
-
-      loader.load(
-        'assets/scenes/LittlestTokyo.glb',
-        (gltf) => {
-          const model = gltf.scene;
-          // Measure raw bounding box & normalize cleanly to ~42m wide hero diorama above the ocean!
-          model.updateMatrixWorld(true);
-          const rawBox = new THREE.Box3().setFromObject(model);
-          const rawSize = new THREE.Vector3();
-          const rawCenter = new THREE.Vector3();
-          rawBox.getSize(rawSize);
-          rawBox.getCenter(rawCenter);
-
-          const maxDim = Math.max(rawSize.x, rawSize.y, rawSize.z) || 1;
-          const targetSpan = 36.0;
-          const sc = targetSpan / maxDim;
-
-          const holder = new THREE.Group();
-          model.scale.setScalar(sc);
-          model.position.set(
-            -rawCenter.x * sc,
-            -rawBox.min.y * sc,
-            -rawCenter.z * sc
-          );
-
-          // Enhance materials lightly for crisp ACES daylight / twilight readability
-          model.traverse((obj) => {
-            if (obj.isMesh && obj.material) {
-              const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-              mats.forEach((m) => {
-                if (m.envMapIntensity !== undefined) m.envMapIntensity = 0.72;
-                m.needsUpdate = true;
-              });
-            }
-          });
-
-          holder.add(model);
-          holder.position.set(0, 0.3, -14);
-          holder.rotation.y = -0.32; // Iconic 3/4 streetcar & shop-sign showcase angle!
-          this.scene.add(holder);
-          this.cityGroup = holder;
-
-          // Measure final world center for targeting & framing
-          holder.updateMatrixWorld(true);
-          const worldBox = new THREE.Box3().setFromObject(holder);
-          worldBox.getCenter(this.cityCenter);
-          this.cityRadius = worldBox.getSize(new THREE.Vector3()).length() * 0.42;
-
-          // Activate Littlest Tokyo's built-in tram & wind turbine animation!
-          if (gltf.animations && gltf.animations.length > 0) {
-            this.cityMixer = new THREE.AnimationMixer(model);
-            this.cityAction = this.cityMixer.clipAction(gltf.animations[0]);
-            this.cityClipDur = gltf.animations[0].duration || 4.0;
-            this.cityAction.play();
-          }
-
-          this.cityReady = true;
-          this.cb.onWorldProgress?.(4, 4, '浮空秘境加载完成');
-        },
-        (xhr) => {
-          if (xhr && xhr.total > 0) {
-            const p = Math.min(3.8, 1 + (xhr.loaded / xhr.total) * 2.8);
-            this.cb.onWorldProgress?.(p, 4, `正在加载实景建筑 ${Math.round((xhr.loaded / xhr.total) * 100)}%`);
-          }
-        },
-        (err) => {
-          console.error('Failed to load LittlestTokyo.glb:', err);
-          this.cb.onWorldProgress?.(4, 4, '场景加载异常，已降级启动');
-        }
-      );
+      const loader = window.PBRKit?.getGLTFLoader?.();
+      if (!loader) return;
+      loader.load(url, (gltf) => {
+        this._glbCache[url] = gltf.scene;
+        onLoad(gltf.scene.clone());
+      }, undefined, () => {});
     }
 
-    _spawnArcaneTargets(isTrialWave = false) {
-      // Clear previous targets cleanly
+    _applyRealmHDRI(realm, onDone) {
+      if (this._hdrCache[realm.hdr]) {
+        const cached = this._hdrCache[realm.hdr];
+        this.scene.environment = cached.env;
+        this.scene.background = cached.bg;
+        if (onDone) onDone();
+        return;
+      }
+      if (!this._rgbe) { if (onDone) onDone(); return; }
+      this._rgbe.load(realm.hdr, (tex) => {
+        tex.mapping = THREE.EquirectangularReflectionMapping;
+        const envRT = this._pmrem.fromEquirectangular(tex);
+        this._hdrCache[realm.hdr] = { env: envRT.texture, bg: tex };
+        if (MAGIC_REALMS[this.realmIdx].id === realm.id) {
+          this.scene.environment = envRT.texture;
+          this.scene.background = tex;
+        }
+        if (onDone) onDone();
+      }, undefined, () => { if (onDone) onDone(); });
+    }
+
+    _clearRealmGroup() {
+      while (this.realmGroup.children.length > 0) {
+        const ch = this.realmGroup.children[0];
+        this.realmGroup.remove(ch);
+      }
+      this.realmAnimated = [];
+    }
+
+    // ==================== BUILD EACH OF THE 5 DREAMY PHOTOREALISTIC REALMS ====================
+    loadRealm(idx, silent = false) {
+      this.realmIdx = ((idx % MAGIC_REALMS.length) + MAGIC_REALMS.length) % MAGIC_REALMS.length;
+      const r = MAGIC_REALMS[this.realmIdx];
+      this._clearRealmGroup();
+
+      // Lighting, fog & ambient particle palette
+      this.scene.fog.color.setHex(r.fogCol);
+      this.scene.fog.density = r.fogDensity;
+      this.hemiLight.color.setHex(r.hemiSky);
+      this.hemiLight.groundColor.setHex(r.hemiGnd);
+      this.hemiLight.intensity = r.hemiInt;
+      this.sunLight.color.setHex(r.sunCol);
+      this.sunLight.intensity = r.sunInt;
+      this.sunLight.position.set(r.sunPos[0], r.sunPos[1], r.sunPos[2]);
+      if (this.renderer) this.renderer.toneMappingExposure = r.exposure;
+      this._tintAmbientParticles(r.ambientC1, r.ambientC2);
+
+      // Instant fallback sky dome while Poly Haven 360° HDRI loads
+      const skyFallback = new THREE.Mesh(
+        new THREE.SphereGeometry(480, 24, 16),
+        createDreamySkyDomeMat(r.fogCol, r.hemiSky, r.hemiGnd)
+      );
+      this.realmGroup.add(skyFallback);
+
+      if (!this.cityReady) {
+        this.cb.onWorldProgress?.(1, 4, `正在进入梦幻秘境 · ${r.name}...`);
+      }
+
+      this._applyRealmHDRI(r, () => {
+        skyFallback.visible = false;
+        if (!this.cityReady) {
+          this.cityReady = true;
+          this.cb.onWorldProgress?.(4, 4, '万界星穹已就绪');
+        }
+      });
+
+      // Build each Realm's unique photorealistic dream architecture & natural wonders!
+      if (r.id === 'aurora_sanctum') {
+        // REALM 1: 🌌 极光星渊 · 银河镜湖 + 巨龙神坛 + 实时极光幕布!
+        if (this.water) {
+          this.water.visible = true;
+          this.water.material.uniforms.waterColor.value.setHex(0x051428);
+          this.water.material.uniforms.sunColor.value.setHex(0x70ffd8);
+          this.water.material.uniforms.distortionScale.value = 1.25;
+        }
+        // Flowing Volumetric Northern Lights Aurora Curtains across the starry horizon!
+        const aurMat1 = createAuroraCurtainMat(0x28ffaa, 0x7c48ff);
+        const aur1 = new THREE.Mesh(new THREE.CylinderGeometry(135, 135, 78, 48, 1, true, Math.PI * 0.65, Math.PI * 0.72), aurMat1);
+        aur1.position.set(0, 48, -10);
+        this.realmGroup.add(aur1);
+        const aurMat2 = createAuroraCurtainMat(0x38e2ff, 0xaa48ff);
+        const aur2 = new THREE.Mesh(new THREE.CylinderGeometry(115, 115, 64, 48, 1, true, Math.PI * 0.72, Math.PI * 0.62), aurMat2);
+        aur2.position.set(8, 42, -16);
+        this.realmGroup.add(aur2);
+        this.realmAnimated.push((dt, t) => { aurMat1.uniforms.uTime.value = t; aurMat2.uniforms.uTime.value = t * 1.15 + 3.0; });
+
+        // Obsidian & Gold Sacred Dais floating above the starlight lake
+        const daisMat = new THREE.MeshStandardMaterial({ color: 0x161b2a, metalness: 0.78, roughness: 0.22 });
+        const dais = new THREE.Mesh(new THREE.CylinderGeometry(12.5, 14.5, 1.4, 48), daisMat);
+        dais.position.set(0, 0.3, -24);
+        this.realmGroup.add(dais);
+
+        // Glowing Emerald Runic Ring encircling the shrine dais
+        const runicRing = new THREE.Mesh(
+          new THREE.RingGeometry(12.8, 14.0, 64),
+          new THREE.MeshBasicMaterial({ color: 0x4cffc2, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })
+        );
+        runicRing.rotation.x = -Math.PI * 0.5;
+        runicRing.position.set(0, 1.05, -24);
+        this.realmGroup.add(runicRing);
+
+        // High-res Studio Dragon Monument (DragonSculpt.glb — gleaming dark obsidian-gold PBR!)
+        const expectedId = r.id;
+        this._loadCachedGLB('assets/models/DragonSculpt.glb', (dragon) => {
+          if (MAGIC_REALMS[this.realmIdx].id !== expectedId) return;
+          dragon.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(dragon);
+          const sz = box.getSize(new THREE.Vector3());
+          const sc = 16.5 / (Math.max(sz.x, sz.y, sz.z) || 1);
+          dragon.scale.setScalar(sc);
+          const c = box.getCenter(new THREE.Vector3());
+          dragon.position.set(-c.x * sc, 1.0 - box.min.y * sc, -24 - c.z * sc);
+          dragon.rotation.y = 0.25;
+          const statueMat = new THREE.MeshStandardMaterial({
+            color: 0x26324a, metalness: 0.88, roughness: 0.22, emissive: 0x0b2e34, emissiveIntensity: 0.55,
+          });
+          dragon.traverse((o) => { if (o.isMesh) o.material = statueMat; });
+          this.realmGroup.add(dragon);
+        });
+      } else if (r.id === 'crimson_clouds') {
+        // REALM 2: 🌅 绯红云海 · 黄金天穹圣殿 (NO OCEAN — Rolling Volumetric Sunset Cloud Sea!)
+        if (this.water) this.water.visible = false;
+        const cloudMat = createCloudSeaMat();
+        const cloudSea = new THREE.Mesh(new THREE.PlaneGeometry(460, 460), cloudMat);
+        cloudSea.rotation.x = -Math.PI * 0.5;
+        cloudSea.position.y = -2.0;
+        this.realmGroup.add(cloudSea);
+        const cloudSea2 = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), cloudMat);
+        cloudSea2.rotation.x = -Math.PI * 0.5;
+        cloudSea2.position.y = -5.5;
+        cloudSea2.rotation.z = 1.4;
+        this.realmGroup.add(cloudSea2);
+
+        // Grand Obsidian-Gold Floating Sanctum Floor & Rotating Celestial Astrolabe Rings!
+        const platMat = new THREE.MeshStandardMaterial({ color: 0x221826, metalness: 0.72, roughness: 0.25 });
+        const plat = new THREE.Mesh(new THREE.CylinderGeometry(16, 12, 1.8, 48), platMat);
+        plat.position.set(0, 0.2, -24);
+        this.realmGroup.add(plat);
+
+        const goldMat = new THREE.MeshStandardMaterial({
+          color: 0xffc864, metalness: 0.94, roughness: 0.16, emissive: 0x6b2c0a, emissiveIntensity: 0.65,
+        });
+        const ring1 = new THREE.Mesh(new THREE.TorusGeometry(19.5, 0.35, 16, 96), goldMat);
+        const ring2 = new THREE.Mesh(new THREE.TorusGeometry(15.0, 0.28, 16, 80), goldMat);
+        const ring3 = new THREE.Mesh(new THREE.TorusGeometry(10.5, 0.22, 16, 64), goldMat);
+        ring1.position.set(0, 14, -24);
+        ring2.position.set(0, 14, -24);
+        ring3.position.set(0, 14, -24);
+        this.realmGroup.add(ring1, ring2, ring3);
+
+        // Floating golden sun-core inside the astrolabe
+        const core = new THREE.Mesh(
+          new THREE.OctahedronGeometry(2.4, 2),
+          new THREE.MeshBasicMaterial({ color: 0xffe4a0 })
+        );
+        core.position.set(0, 14, -24);
+        this.realmGroup.add(core);
+
+        this.realmAnimated.push((dt, t) => {
+          cloudMat.uniforms.uTime.value = t;
+          ring1.rotation.set(0.55 + t * 0.16, t * 0.22, 0.2);
+          ring2.rotation.set(-0.4 - t * 0.24, t * 0.18, 0.8);
+          ring3.rotation.set(t * 0.35, -t * 0.28, 0.4);
+          core.rotation.y = t * 0.6;
+          core.position.y = 14 + Math.sin(t * 1.4) * 0.7;
+        });
+      } else if (r.id === 'blossom_valley') {
+        // REALM 3: 🌸 晨曦花境 · 琉璃幻镜浮台 (Mirror Crystal Sanctuary + Iridescent Spires + Pink Aurora Mist)
+        if (this.water) {
+          this.water.visible = true;
+          this.water.material.uniforms.waterColor.value.setHex(0x281c3e);
+          this.water.material.uniforms.sunColor.value.setHex(0xffc6e4);
+          this.water.material.uniforms.distortionScale.value = 0.65; // ultra-calm glass mirror!
+        }
+        const aurMat = createAuroraCurtainMat(0xff84cc, 0x7ce8ff);
+        const veil = new THREE.Mesh(new THREE.CylinderGeometry(125, 125, 62, 48, 1, true, Math.PI * 0.6, Math.PI * 0.8), aurMat);
+        veil.position.set(0, 38, -10);
+        this.realmGroup.add(veil);
+
+        // Floating Iridescent Crystal Sanctuary Monoliths arranged in a sacred circle!
+        const spireMat = new THREE.MeshStandardMaterial({
+          color: 0xffd6f2, metalness: 0.68, roughness: 0.12, emissive: 0x4c1d54, emissiveIntensity: 0.45,
+        });
+        const spires = [];
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI * 2 + 0.3;
+          const h = 11 + (i % 3) * 5;
+          const sp = new THREE.Mesh(new THREE.OctahedronGeometry(2.2, 0), spireMat);
+          sp.scale.set(0.85, h * 0.35, 0.85);
+          sp.position.set(Math.cos(ang) * 20, 6 + (i % 2) * 3.5, -24 + Math.sin(ang) * 16);
+          this.realmGroup.add(sp);
+          spires.push({ mesh: sp, baseY: sp.position.y, ph: i * 1.1 });
+        }
+        this.realmAnimated.push((dt, t) => {
+          aurMat.uniforms.uTime.value = t;
+          spires.forEach((s) => {
+            s.mesh.position.y = s.baseY + Math.sin(t * 1.1 + s.ph) * 1.1;
+            s.mesh.rotation.y = t * 0.25 + s.ph;
+          });
+        });
+      } else if (r.id === 'ion_citadel') {
+        // REALM 4: ⚡ 星港穹顶 · 未来离子核 + 湿滑赛博镜面甲板 (NO OCEAN!)
+        if (this.water) this.water.visible = false;
+        const wetTex = window.PBRKit?.createWetAsphaltTextures?.(16, 16);
+        const deckMat = new THREE.MeshStandardMaterial({
+          color: 0x161c2c,
+          map: wetTex?.map || null,
+          roughnessMap: wetTex?.roughnessMap || null,
+          metalness: 0.82,
+          roughness: 0.22,
+        });
+        const deck = new THREE.Mesh(new THREE.CircleGeometry(150, 64), deckMat);
+        deck.rotation.x = -Math.PI * 0.5;
+        deck.position.y = -0.1;
+        this.realmGroup.add(deck);
+
+        // Glowing Neon Cyber-Grid Concentric Rings on the wet deck
+        [14, 24, 38].forEach((rad, i) => {
+          const gr = new THREE.Mesh(
+            new THREE.RingGeometry(rad, rad + 0.28, 72),
+            new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x3ee4ff : 0xff4ec8, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })
+          );
+          gr.rotation.x = -Math.PI * 0.5;
+          gr.position.set(0, 0.04, -24);
+          this.realmGroup.add(gr);
+        });
+
+        // Studio Sci-Fi Hero Monument: Three.js Official PrimaryIonDrive.glb hovering in the plaza!
+        const expectedId = r.id;
+        this._loadCachedGLB('assets/models/PrimaryIonDrive.glb', (ion) => {
+          if (MAGIC_REALMS[this.realmIdx].id !== expectedId) return;
+          ion.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(ion);
+          const sz = box.getSize(new THREE.Vector3());
+          const sc = 17.0 / (Math.max(sz.x, sz.y, sz.z) || 1);
+          ion.scale.setScalar(sc);
+          const c = box.getCenter(new THREE.Vector3());
+          ion.position.set(-c.x * sc, 11.0 - c.y * sc, -24 - c.z * sc);
+          this.realmGroup.add(ion);
+          this.realmAnimated.push((dt, t) => {
+            ion.rotation.y = t * 0.28;
+            ion.position.y = (11.0 - c.y * sc) + Math.sin(t * 1.3) * 0.65;
+          });
+        });
+      } else if (r.id === 'glacial_nebula') {
+        // REALM 5: ❄️ 极夜冰原 · 冰晶神域 + 蓝紫星云幕布 (NO OCEAN — Shimmering Crystal Snow & Ice Floor!)
+        if (this.water) this.water.visible = false;
+        const snowTex = window.PBRKit?.createSnowTextures?.(14, 14);
+        const iceFloorMat = new THREE.MeshStandardMaterial({
+          color: 0x42648c,
+          map: snowTex?.map || null,
+          bumpMap: snowTex?.bumpMap || null,
+          bumpScale: 0.35,
+          metalness: 0.58,
+          roughness: 0.16,
+        });
+        const floor = new THREE.Mesh(new THREE.CircleGeometry(180, 64), iceFloorMat);
+        floor.rotation.x = -Math.PI * 0.5;
+        floor.position.y = -0.1;
+        this.realmGroup.add(floor);
+
+        // Polar Sapphire-Violet Aurora Nebula Curtain
+        const nebMat = createAuroraCurtainMat(0x52c8ff, 0xa868ff);
+        const neb = new THREE.Mesh(new THREE.CylinderGeometry(130, 130, 74, 48, 1, true, Math.PI * 0.58, Math.PI * 0.84), nebMat);
+        neb.position.set(0, 44, -10);
+        this.realmGroup.add(neb);
+
+        // Towering Glacial Diamond Crystal Spires framing the ice valley!
+        const crystalMat = new THREE.MeshStandardMaterial({
+          color: 0x9ce8ff, metalness: 0.72, roughness: 0.08, emissive: 0x164a78, emissiveIntensity: 0.55,
+        });
+        const crystals = [];
+        for (let i = 0; i < 9; i++) {
+          const ang = -Math.PI * 0.85 + (i / 8) * Math.PI * 0.7;
+          const dist = 24 + (i % 3) * 9;
+          const h = 14 + (i % 4) * 5;
+          const cr = new THREE.Mesh(new THREE.ConeGeometry(2.6 + (i % 2) * 1.1, h, 6), crystalMat);
+          cr.position.set(Math.cos(ang) * dist, h * 0.42, -14 + Math.sin(ang) * dist);
+          cr.rotation.z = (Math.random() - 0.5) * 0.25;
+          cr.rotation.x = (Math.random() - 0.5) * 0.2;
+          this.realmGroup.add(cr);
+          crystals.push(cr);
+        }
+        this.realmAnimated.push((dt, t) => { nebMat.uniforms.uTime.value = t * 0.85; });
+      }
+
+      if (!silent) {
+        this.audio?.playWeatherShift?.();
+        this.cb.onWeatherChange?.(r);
+      }
+      return r;
+    }
+
+    cycleWeather() {
+      return this.loadRealm(this.realmIdx + 1, false);
+    }
+
+    // ==================== INTERACTIVE IRIDESCENT CRYSTAL TARGETS ====================
+    _spawnCrystalTargets(isTrialWave = false) {
       this.targets.forEach((t) => {
-        if (t.flipSlot) this.flipbooks.kill(t.flipSlot);
+        if (t.group) this.scene.remove(t.group);
       });
       this.targets = [];
       this.grabbedTarget = null;
 
-      // Place sleek floating Arcane Spirit Targets around Littlest Tokyo's skyline, balconies & bay
-      // Rendered 100% by real OpenGameArt Flipbooks (wind_aura / lightning_orb / fire_seal)!
-      const count = isTrialWave ? (5 + this.trial.wave * 2) : 8;
+      const count = isTrialWave ? (6 + this.trial.wave * 2) : 8;
       const presets = [
-        { name: '炽炎灵核', flip: 'fire_seal',     tint: 0xff8a3c, aura: 'fire',      hp: 100 },
-        { name: '雷霆灵核', flip: 'lightning_orb', tint: 0x62d6ff, aura: 'lightning', hp: 110 },
-        { name: '霜华灵核', flip: 'wind_aura',     tint: 0x7eeeff, aura: 'ice',       hp: 100 },
-        { name: '虚界灵核', flip: 'void_collapse', tint: 0xc878ff, aura: 'cosmos',    hp: 130 },
-        { name: '风岚灵核', flip: 'wind_aura',     tint: 0x52ffb8, aura: 'nature',    hp: 95  },
+        { name: '炽炎星核', col: 0xff8838, hp: 110 },
+        { name: '雷霆星核', col: 0x56d8ff, hp: 120 },
+        { name: '霜华星核', col: 0x92f4ff, hp: 110 },
+        { name: '虚界星核', col: 0xc87eff, hp: 140 },
+        { name: '苍翠星核', col: 0x52ffbc, hp: 105 },
       ];
+      const coreGeo = new THREE.OctahedronGeometry(1.55, 0);
+      const ringGeo = new THREE.TorusGeometry(2.4, 0.08, 10, 48);
 
       for (let i = 0; i < count; i++) {
         const pre = presets[i % presets.length];
-        // Position floating Spirit Targets in a panoramic arc in front of & above Littlest Tokyo so ZERO are hidden behind walls!
-        const frac = count > 1 ? (i / (count - 1)) : 0.5;
+        const frac = count > 1 ? i / (count - 1) : 0.5;
         const ang = -0.35 + frac * (Math.PI + 0.7);
-        const rad = 18.5 + (i % 3) * 3.8;
-        const baseY = 8.5 + (i % 3) * 5.2;
-        const pos = new THREE.Vector3(
-          Math.cos(ang) * rad,
-          baseY,
-          -12 + Math.sin(ang) * rad * 0.78
-        );
-        const maxHp = Math.round(pre.hp * (isTrialWave ? (0.9 + this.trial.wave * 0.25) : 1.0));
-        const slot = this.flipbooks.spawn(pre.flip, pos, {
-          scale: 4.6,
-          loops: 0,
-          fps: 18,
-          tint: pre.tint,
-          gain: 1.48,
-          persistentId: `target_${i}`,
-        });
+        const rad = 18 + (i % 3) * 5.5;
+        const baseY = 7.5 + (i % 3) * 5.0;
+        const pos = new THREE.Vector3(Math.cos(ang) * rad, baseY, -18 + Math.sin(ang) * rad * 0.65);
 
+        const group = new THREE.Group();
+        group.position.copy(pos);
+
+        const crystal = new THREE.Mesh(
+          coreGeo,
+          new THREE.MeshStandardMaterial({
+            color: pre.col, metalness: 0.85, roughness: 0.1, emissive: pre.col, emissiveIntensity: 0.85,
+          })
+        );
+        const ring = new THREE.Mesh(
+          ringGeo,
+          new THREE.MeshBasicMaterial({ color: pre.col, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending })
+        );
+        const halo = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: this.glowTexGold, color: pre.col, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false,
+          })
+        );
+        halo.scale.set(6.5, 6.5, 1);
+        group.add(crystal, ring, halo);
+        this.scene.add(group);
+
+        const maxHp = Math.round(pre.hp * (isTrialWave ? (0.9 + this.trial.wave * 0.25) : 1.0));
         this.targets.push({
-          id: `target_${i}`,
+          id: `star_${i}`,
           name: pre.name,
-          flipKey: pre.flip,
-          tint: pre.tint,
+          tint: pre.col,
+          group, crystal, ring,
           pos: pos.clone(),
           homePos: pos.clone(),
           vel: new THREE.Vector3(),
           radius: 3.2,
-          hp: maxHp,
-          maxHp,
+          hp: maxHp, maxHp,
           alive: true,
-          aura: null, // Applied elemental status for Reactions!
-          auraTimer: 0,
-          bobPhase: i * 1.17,
-          orbitAng: ang,
-          orbitRad: rad,
-          orbitSpd: (i % 2 === 0 ? 1 : -1) * (isTrialWave ? 0.26 : 0.12),
-          flipSlot: slot,
-          defeatedAt: 0,
+          aura: null, auraTimer: 0,
+          bobPhase: i * 1.13,
+          orbitAng: ang, orbitRad: rad,
+          orbitSpd: (i % 2 === 0 ? 1 : -1) * (isTrialWave ? 0.25 : 0.12),
         });
       }
       this._emitTrialHud();
     }
 
-    applyWeather(idx, silent = false) {
-      this.weatherIdx = ((idx % MAGIC_WEATHERS.length) + MAGIC_WEATHERS.length) % MAGIC_WEATHERS.length;
-      const w = MAGIC_WEATHERS[this.weatherIdx];
-
-      const phi = THREE.MathUtils.degToRad(90 - w.elev);
-      const theta = THREE.MathUtils.degToRad(w.azim);
-      this.sunVec.setFromSphericalCoords(1, phi, theta);
-
-      if (this.sky) {
-        const u = this.sky.material.uniforms;
-        u.turbidity.value = w.turbidity;
-        u.rayleigh.value = w.rayleigh;
-        u.mieCoefficient.value = w.mie;
-        u.mieDirectionalG.value = w.mieG;
-        u.sunPosition.value.copy(this.sunVec);
-      }
-
-      if (this.water) {
-        const wu = this.water.material.uniforms;
-        wu.sunDirection.value.copy(this.sunVec).normalize();
-        wu.sunColor.value.setHex(w.waterSun);
-        wu.waterColor.value.setHex(w.waterCol);
-      }
-
-      this.sunLight.position.copy(this.sunVec).multiplyScalar(65);
-      this.sunLight.color.setHex(w.sunCol);
-      this.sunLight.intensity = w.sunInt;
-      this.hemiLight.color.setHex(w.hemiSky);
-      this.hemiLight.groundColor.setHex(w.hemiGnd);
-      this.hemiLight.intensity = w.hemiInt;
-      this.scene.fog.color.setHex(w.fogCol);
-      this.scene.fog.density = w.fogDensity;
-      if (this.renderer) this.renderer.toneMappingExposure = w.exposure;
-
-      if (!silent) {
-        this.audio?.playWeatherShift?.();
-        this.cb.onWeatherChange?.(w);
-      }
-      return w;
-    }
-
-    cycleWeather() {
-      return this.applyWeather(this.weatherIdx + 1, false);
-    }
-
-    // Ultra-Fast Analytical Aiming (< 0.02ms! Zero heavy GLB triangle raycasting!)
+    // Fast Analytical Aiming right into the open panoramic arena!
     raycastAim(camera, ndc) {
       const raycaster = new THREE.Raycaster();
       raycaster.setFromCamera(new THREE.Vector2(ndc.x, ndc.y), camera);
       const ray = raycaster.ray;
 
-      // 1) Check alive floating Spirit Targets first
       let hitTarget = null;
       let bestDist = Infinity;
-      const tmp = new THREE.Vector3();
       for (let i = 0; i < this.targets.length; i++) {
         const t = this.targets[i];
         if (!t.alive) continue;
-        const distToRay = ray.distanceToPoint(t.pos);
-        if (distToRay < t.radius * 1.25) {
+        if (ray.distanceToPoint(t.pos) < t.radius * 1.25) {
           const d = ray.origin.distanceTo(t.pos);
-          if (d < bestDist) {
-            bestDist = d;
-            hitTarget = t;
-          }
+          if (d < bestDist) { bestDist = d; hitTarget = t; }
         }
       }
-      if (hitTarget) {
-        return { point: hitTarget.pos.clone(), entity: hitTarget };
-      }
+      if (hitTarget) return { point: hitTarget.pos.clone(), entity: hitTarget };
 
-      // 2) Intersect with open-air hero stage plane IN FRONT of Littlest Tokyo's facade (never buried inside alleys!)
       const camDir = new THREE.Vector3();
       camera.getWorldDirection(camDir);
-      const toCam = new THREE.Vector3().subVectors(camera.position, this.cityCenter);
-      toCam.y = 0;
-      if (toCam.lengthSq() > 0.01) toCam.normalize();
-      else toCam.set(0, 0, 1);
-
-      // Anchor the spell focal stage 14m in front of cityCenter (right over the front plaza, tram street & skyline!)
-      const stageAnchor = this.cityCenter.clone().addScaledVector(toCam, 14.5);
+      const stageAnchor = new THREE.Vector3(0, 9.0, -18);
       const focalPlane = new THREE.Plane().setFromNormalAndCoplanarPoint(camDir.clone().negate(), stageAnchor);
-      const planeHit = new THREE.Vector3();
-      const gotFocal = ray.intersectPlane(focalPlane, planeHit);
-
-      const oceanPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.4);
-      const oceanHit = new THREE.Vector3();
-      const gotOcean = ray.intersectPlane(oceanPlane, oceanHit);
-
-      // Prefer ocean hit only when aiming sharply downward at nearby foreground water
-      if (gotOcean && oceanHit.distanceTo(camera.position) < 42 && (!gotFocal || oceanHit.distanceTo(camera.position) < planeHit.distanceTo(camera.position) - 4)) {
-        return { point: oceanHit, entity: null };
+      const hit = new THREE.Vector3();
+      if (ray.intersectPlane(focalPlane, hit)) {
+        hit.y = Math.max(1.2, Math.min(34, hit.y));
+        const off = hit.clone().sub(stageAnchor);
+        if (off.length() > 36) hit.copy(stageAnchor).add(off.setLength(36));
+        return { point: hit, entity: null };
       }
-      if (gotFocal) {
-        planeHit.y = Math.max(2.2, Math.min(28, planeHit.y));
-        const toA = tmp.subVectors(planeHit, stageAnchor);
-        if (toA.length() > 30) {
-          toA.setLength(30);
-          planeHit.copy(stageAnchor).add(toA);
-        }
-        return { point: planeHit, entity: null };
-      }
-      return { point: ray.origin.clone().addScaledVector(ray.direction, 26), entity: null };
+      return { point: ray.origin.clone().addScaledVector(ray.direction, 32), entity: null };
     }
 
-    // Apply Elemental Damage + Reactions to targets within radius!
-    _applySpellDamage(origin, radius, baseDamage, elementId, knockback = 12) {
+    _applySpellDamage(origin, radius, baseDamage, elementId, knockback = 14) {
       let hits = 0;
       const elMeta = MAGIC_ELEMENTS.find((e) => e.id === elementId) || MAGIC_ELEMENTS[0];
 
@@ -499,37 +848,27 @@
         if (d > radius + t.radius) continue;
 
         hits++;
-        let dmg = Math.round(baseDamage * (1 - (d / (radius + t.radius + 1)) * 0.35));
+        let dmg = Math.round(baseDamage * (1 - (d / (radius + t.radius + 1)) * 0.3));
         let reaction = null;
-
-        if (t.aura && t.aura !== elementId) {
-          const rKey = `${t.aura}+${elementId}`;
-          if (REACTIONS[rKey]) {
-            reaction = REACTIONS[rKey];
-            dmg = Math.round(dmg * reaction.mult);
-            t.aura = null;
-            t.auraTimer = 0;
-            this.trial.reactions++;
-          }
+        if (t.aura && t.aura !== elementId && REACTIONS[`${t.aura}+${elementId}`]) {
+          reaction = REACTIONS[`${t.aura}+${elementId}`];
+          dmg = Math.round(dmg * reaction.mult);
+          t.aura = null; t.auraTimer = 0;
+          this.trial.reactions++;
         }
-        if (!reaction) {
-          t.aura = elementId;
-          t.auraTimer = 6.0;
-        }
+        if (!reaction) { t.aura = elementId; t.auraTimer = 6.0; }
 
         t.hp = Math.max(0, t.hp - dmg);
-        const pushDir = t.pos.clone().sub(origin).normalize();
-        if (pushDir.lengthSq() < 0.01) pushDir.set(0, 1, 0);
-        t.vel.addScaledVector(pushDir, knockback);
+        const dir = t.pos.clone().sub(origin).normalize();
+        if (dir.lengthSq() < 0.01) dir.set(0, 1, 0);
+        t.vel.addScaledVector(dir, knockback);
 
-        // Floating Damage & Reaction Popups!
-        this.fct.spawn(t.pos, `-${dmg}`, elMeta.cssColor, dmg >= 90);
+        this.fct.spawn(t.pos, `-${dmg}`, elMeta.cssColor, dmg >= 95);
         if (reaction) {
-          this.fct.spawn(t.pos.clone().add(new THREE.Vector3(0, 1.8, 0)), reaction.name, reaction.color, true);
-          this.particles.burst(t.pos, 26, { color: elMeta.colorHex, color2: 0xffffff, speed: 16, size: 2.2, tile: window.MagicVFXAtlas.TILES.STAR, life: 0.7 });
+          this.fct.spawn(t.pos.clone().add(new THREE.Vector3(0, 2.2, 0)), reaction.name, reaction.color, true);
+          this.vfx.emitSparks(t.pos, 90, { color: elMeta.colorHex, color2: 0xffffff, speed: 24, size: 2.6, life: 0.9 });
         }
 
-        // Update Combo & Score
         this.trial.combo++;
         this.trial.maxCombo = Math.max(this.trial.maxCombo, this.trial.combo);
         this.trial.comboTimer = 4.2;
@@ -537,16 +876,11 @@
 
         if (t.hp <= 0) {
           t.alive = false;
-          t.defeatedAt = this.elapsed;
-          if (t.flipSlot) {
-            this.flipbooks.kill(t.flipSlot);
-            t.flipSlot = null;
-          }
-          // Real OpenGameArt burst on defeat!
-          this.flipbooks.spawn('smoke_burst', t.pos, { scale: 6.5, fps: 20 });
-          this.particles.burst(t.pos, 32, { color: t.tint, color2: 0xffffff, speed: 15, size: 2.1, tile: window.MagicVFXAtlas.TILES.FLARE, smoke: true });
+          t.group.visible = false;
+          this.vfx.emitSparks(t.pos, 180, { color: t.tint, color2: 0xffffff, speed: 26, size: 2.5, life: 1.2 });
+          this.vfx.spawnShockwaveRing(t.pos, { color: t.tint, rStart: 1.5, rEnd: 12, duration: 0.65, horizontal: false });
           this.audio?.playShatter?.(elementId === 'ice');
-          this.trial.score += 180;
+          this.trial.score += 200;
         }
       }
 
@@ -558,292 +892,254 @@
     }
 
     _checkWaveAdvance() {
-      const aliveCount = this.targets.filter((t) => t.alive).length;
-      if (aliveCount > 0) return;
-
+      if (this.targets.some((t) => t.alive)) return;
       if (this.trial.active) {
         if (this.trial.wave < this.trial.maxWaves) {
           this.trial.wave++;
-          this.cb.onWaveBanner?.(`⚔️ 第 ${this.trial.wave}/${this.trial.maxWaves} 波灵核降临`, '切换元素触发高额反应连携！', '#ffe682');
-          setTimeout(() => this._spawnArcaneTargets(true), 1200);
+          this.cb.onWaveBanner?.(`⚔️ 第 ${this.trial.wave}/${this.trial.maxWaves} 波星核降临`, '释放粒子终结技触发元素反应！', '#ffe682');
+          setTimeout(() => this._spawnCrystalTargets(true), 1200);
         } else {
           this.trial.active = false;
-          const rank = this.trial.score >= 3800 ? 'S' : (this.trial.score >= 2200 ? 'A' : 'B');
+          const rank = this.trial.score >= 4200 ? 'S' : (this.trial.score >= 2400 ? 'A' : 'B');
           this.cb.onTrialComplete?.({
-            rank,
-            title: '浮空秘境试炼通关！',
-            score: Math.round(this.trial.score),
-            maxCombo: this.trial.maxCombo,
-            reactions: this.trial.reactions,
-            shrinePct: 100,
+            rank, title: '万界星穹试炼通关！', score: Math.round(this.trial.score),
+            maxCombo: this.trial.maxCombo, reactions: this.trial.reactions, shrinePct: 100,
           });
         }
       } else {
-        // Free sandbox: gracefully respawn targets after 2.2s
         setTimeout(() => {
-          if (!this.trial.active && this.targets.every((t) => !t.alive)) {
-            this._spawnArcaneTargets(false);
-          }
-        }, 2200);
+          if (!this.trial.active && this.targets.every((t) => !t.alive)) this._spawnCrystalTargets(false);
+        }, 2400);
       }
     }
 
     startTrial() {
-      this.trial.active = true;
-      this.trial.wave = 1;
-      this.trial.score = 0;
-      this.trial.combo = 0;
-      this.trial.maxCombo = 0;
-      this.trial.reactions = 0;
-      this._spawnArcaneTargets(true);
-      this.cb.onWaveBanner?.('⚔️ 秘境试炼 · 第 1/3 波', '击破浮空灵核 · 触发元素反应！', '#ffcf68');
+      this.trial = { active: true, wave: 1, maxWaves: 3, score: 0, combo: 0, maxCombo: 0, reactions: 0, comboTimer: 0 };
+      this._spawnCrystalTargets(true);
+      this.cb.onWaveBanner?.('⚔️ 万界试炼 · 第 1/3 波', '粉碎浮空星核 · 触发元素反应！', '#ffcf68');
       this._emitTrialHud();
     }
 
     stopTrial() {
       this.trial.active = false;
-      this._spawnArcaneTargets(false);
+      this._spawnCrystalTargets(false);
       this._emitTrialHud();
     }
 
     _emitTrialHud() {
-      const alive = this.targets.filter((t) => t.alive).length;
       this.cb.onTrialHud?.({
-        active: this.trial.active,
-        wave: this.trial.wave,
-        maxWaves: this.trial.maxWaves,
-        alive,
-        total: this.targets.length,
-        score: Math.round(this.trial.score),
-        combo: this.trial.combo,
+        active: this.trial.active, wave: this.trial.wave, maxWaves: this.trial.maxWaves,
+        alive: this.targets.filter((t) => t.alive).length, total: this.targets.length,
+        score: Math.round(this.trial.score), combo: this.trial.combo,
       });
     }
 
-    // ==================== 100% REAL SITE-SOURCED SKILL CASTING ====================
+    // ==================== 15 COLOSSAL PHOTOREALISTIC GPU PARTICLE & SHADER SKILLS ====================
     castSkill(elementId, actionType, targetPos, cameraPos) {
-      const TILES = window.MagicVFXAtlas.TILES;
       const p = targetPos.clone();
 
-      // ---- 🔥 FIRE (OpenGameArt fire_seal + fire_inferno + fire_bomb + smoke_burst + Shadertoy Fire Slash) ----
+      // ---- 🔥 FIRE: Photorealistic Meteor & Colossal Plasma Fireball + Ember Rain ----
       if (elementId === 'fire') {
         if (actionType === 'point') {
           this.audio?.playFireball?.();
-          this.shakeMag = Math.max(this.shakeMag, 0.35);
-          this.flipbooks.spawn('fire_seal', new THREE.Vector3(p.x, Math.max(0.8, p.y - 2.0), p.z), { scale: 14.5, ground: true, spin: 1.8 });
-          this.flipbooks.spawn('fire_inferno', p, { scale: 17.5, scaleEnd: 21.0, fps: 22 });
-          this.flipbooks.spawn('smoke_burst', p.clone().add(new THREE.Vector3(0, 2.2, 0)), { scale: 14.0, delay: 0.14 });
-          this.particles.burst(p, 48, { color: 0xffaa33, color2: 0xff2800, speed: 17, size: 2.8, tile: [TILES.FIRE1, TILES.FIRE2, TILES.FLAME], smoke: true });
-          this._applySpellDamage(p, 11.0, 65, 'fire', 14);
-          return '🔥 炎印爆裂';
+          this.shakeMag = Math.max(this.shakeMag, 0.45);
+          this.vfx.flashLight(p, 0xff7722, 18, 0.95);
+          this.vfx.spawnVolumetricSphere(p, { inner: 0xffffea, mid: 0xff7e18, outer: 0xbb1a04, rStart: 2.0, rEnd: 18.0, duration: 1.25 });
+          this.vfx.spawnShockwaveRing(new THREE.Vector3(p.x, Math.max(0.4, p.y - 2.0), p.z), { color: 0xff8830, rStart: 2.5, rEnd: 30.0, duration: 0.95 });
+          this.vfx.emitSparks(p, 650, { color: 0xffe488, color2: 0xff3200, speed: 32, spread: 3.5, size: 2.6, life: 1.55, gravity: -11 });
+          this.vfx.emitSmoke(p, 55, { color: 0x5c3624, color2: 0x161214, speed: 12, spread: 5.5, size: 11, life: 2.3, alpha: 0.44 });
+          this._applySpellDamage(p, 15.0, 75, 'fire', 18);
+          return '🔥 炽炎流星';
         }
         if (actionType === 'palm') {
-          this.audio?.playMeteorStrike?.();
-          this.shakeMag = Math.max(this.shakeMag, 0.85);
-          this.cb.onImpactFrame?.('rgba(255, 118, 36, 0.38)', 210);
-          // Triple Gothicvania anime Fire Bomb dome chain + Shadertoy Fire Slash + Fire Inferno!
-          const offsets = [
-            new THREE.Vector3(0, 1.5, 0),
-            new THREE.Vector3(-8.5, 3.2, -1.5),
-            new THREE.Vector3(8.5, 3.5, 1.0),
-          ];
-          offsets.forEach((off, idx) => {
-            const ep = p.clone().add(off);
-            const dly = idx * 0.22;
-            this.flipbooks.spawn('fire_seal', new THREE.Vector3(ep.x, Math.max(0.8, ep.y - 2.5), ep.z), { scale: 18.0, ground: true, spin: 2.2, delay: dly });
-            this.flipbooks.spawn('fire_bomb', ep, { scale: 21.0, scaleEnd: 25.0, fps: 16, delay: dly });
-            this.flipbooks.spawn('fire_inferno', ep, { scale: 22.0, scaleEnd: 26.0, fps: 20, delay: dly + 0.1 });
-            this.flipbooks.spawn('smoke_burst', ep.clone().add(new THREE.Vector3(0, 3.2, 0)), { scale: 18.0, delay: dly + 0.24 });
-            setTimeout(() => {
-              this.particles.burst(ep, 50, { color: 0xffcc44, color2: 0xff2200, speed: 22, size: 3.2, tile: [TILES.FIRE1, TILES.FIRE2, TILES.FLAME], smoke: true });
-              this._applySpellDamage(ep, 14.5, 115, 'fire', 22);
-            }, dly * 1000);
+          this.audio?.playMeteorWhoosh?.();
+          const startSky = p.clone().add(new THREE.Vector3(-24, 68, -16));
+          this.vfx.spawnSacredMandala(new THREE.Vector3(p.x, Math.max(0.4, p.y - 1.5), p.z), { color: 0xff7b28, scale: 34, horizontal: true, duration: 1.6 });
+          this.vfx.spawnMeteor(startSky, p, {
+            radius: 4.8,
+            duration: 0.85,
+            onImpact: (ep) => {
+              this.audio?.playMeteorStrike?.();
+              this.shakeMag = Math.max(this.shakeMag, 1.15);
+              this.cb.onImpactFrame?.('rgba(255, 118, 32, 0.42)', 240);
+              this.vfx.flashLight(ep.clone().add(new THREE.Vector3(0, 6, 0)), 0xff6e18, 28, 1.6);
+              // Colossal 46m Volumetric Fireball Dome + Dual Shockwaves + 1,400 Fiery Ember Cascade + Mushroom Smoke!
+              this.vfx.spawnVolumetricSphere(ep, { inner: 0xfffff0, mid: 0xff7818, outer: 0xaa1402, rStart: 4.0, rEnd: 29.0, duration: 1.9, riseSpeed: 4.2 });
+              this.vfx.spawnShockwaveRing(new THREE.Vector3(ep.x, Math.max(0.4, ep.y - 1.5), ep.z), { color: 0xffaa44, rStart: 4.0, rEnd: 48.0, duration: 1.35 });
+              this.vfx.spawnShockwaveRing(ep, { color: 0xff5a18, rStart: 3.0, rEnd: 38.0, duration: 1.1, horizontal: false });
+              this.vfx.emitSparks(ep, 1150, { color: 0xffea94, color2: 0xff2800, speed: 46, spread: 6.0, size: 3.1, life: 2.1, gravity: -12, upBias: 0.55 });
+              this.vfx.emitSparks(ep, 320, { color: 0xffffff, color2: 0xff9828, speed: 38, ringRadius: 6, size: 2.4, life: 1.5, gravity: -5 });
+              this.vfx.emitSmoke(ep.clone().add(new THREE.Vector3(0, 3, 0)), 110, { color: 0x6c3d28, color2: 0x161216, speed: 17, spread: 9.0, size: 15, life: 3.0, alpha: 0.48 });
+              this._applySpellDamage(ep, 26.0, 150, 'fire', 28);
+            },
           });
-          this._spawnShadertoyFireSlash(p.clone().add(new THREE.Vector3(0, 3.2, 1.5)));
-          return '☄️ 烈焰核爆';
+          return '☄️ 天外陨星 · 焚天灭世';
         }
       }
 
-      // ---- ⚡ LIGHTNING (OpenGameArt lightning_strike + lightning_orb + smoke_burst + Kenney sparks) ----
+      // ---- ⚡ LIGHTNING: 65m Multi-Branch High-Voltage 3D Thunderbolts + Rolling Storm! ----
       if (elementId === 'lightning') {
         if (actionType === 'point') {
           this.audio?.playLightning?.();
-          this.shakeMag = Math.max(this.shakeMag, 0.50);
-          this.cb.onImpactFrame?.('rgba(110, 224, 255, 0.34)', 140);
-          this.flipbooks.spawn('lightning_strike', p.clone().add(new THREE.Vector3(0, 9.5, 0)), { scale: 25.0, aspect: 0.72, upright: true, fps: 18 });
-          this.flipbooks.spawn('lightning_orb', p, { scale: 11.5, scaleEnd: 14.5, fps: 24 });
-          this.flipbooks.spawn('smoke_burst', p, { scale: 11.0, delay: 0.12, tint: 0x88b4cc });
-          this.particles.burst(p, 48, { color: 0x8ce8ff, color2: 0x2277ff, speed: 20, size: 2.8, tile: [TILES.BOLT1, TILES.BOLT2, TILES.BOLT3] });
-          this._applySpellDamage(p, 11.0, 72, 'lightning', 14);
-          return '⚡ 天罚落雷';
+          this.shakeMag = Math.max(this.shakeMag, 0.65);
+          this.cb.onImpactFrame?.('rgba(118, 224, 255, 0.36)', 150);
+          const sky = p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 14, 68, (Math.random() - 0.5) * 10));
+          this.vfx.flashLight(p.clone().add(new THREE.Vector3(0, 8, 0)), 0x62d8ff, 26, 0.75);
+          this.vfx.spawnLightningBolt(sky, p, { coreColor: 0xffffff, glowColor: 0x3ec8ff, branches: 8, jitter: 8.5, radius: 0.48, duration: 0.58 });
+          this.vfx.spawnShockwaveRing(new THREE.Vector3(p.x, Math.max(0.4, p.y - 1.0), p.z), { color: 0x6ae4ff, rStart: 2.0, rEnd: 32.0, duration: 0.9 });
+          this.vfx.emitSparks(p, 750, { color: 0xe6fbff, color2: 0x2888ff, speed: 38, spread: 3.5, size: 2.4, life: 1.35, gravity: -14, kind: 2.0 });
+          this.vfx.emitSmoke(p, 40, { color: 0x3a5268, color2: 0x121824, speed: 11, spread: 4.5, size: 10, life: 1.9, alpha: 0.34 });
+          this._applySpellDamage(p, 16.0, 82, 'lightning', 18);
+          return '⚡ 九霄神雷';
         }
         if (actionType === 'palm') {
           this.audio?.playLightning?.();
-          this.shakeMag = Math.max(this.shakeMag, 0.70);
-          this.cb.onImpactFrame?.('rgba(92, 212, 255, 0.36)', 190);
-          const alive = this.targets.filter((t) => t.alive);
-          const launchFrom = cameraPos ? cameraPos.clone().add(new THREE.Vector3(0, -1.0, -5)) : p.clone().add(new THREE.Vector3(0, 8, 8));
-          for (let i = 0; i < 5; i++) {
-            const tgt = alive.length > 0 ? alive[i % alive.length] : null;
-            const dest = tgt ? tgt.pos.clone() : p.clone().add(new THREE.Vector3((i - 2) * 6.5, (i % 2) * 4.5, (i - 2) * 2.0));
-            const start = launchFrom.clone().add(new THREE.Vector3((i - 2) * 2.2, 0.6 + (i % 2) * 1.0, 0));
-            const vel = dest.clone().sub(start).normalize().multiplyScalar(28);
-            this.flipbooks.spawn('lightning_orb', start, {
-              scale: 6.5,
-              loops: 2,
-              fps: 26,
-              delay: i * 0.11,
-              velocity: vel,
-              homing: tgt,
-              homingSpeed: 32,
-              onDone: (hitPos) => {
-                this.audio?.playLightning?.();
-                this.flipbooks.spawn('lightning_strike', hitPos.clone().add(new THREE.Vector3(0, 9.0, 0)), { scale: 23.0, aspect: 0.72, upright: true, fps: 18 });
-                this.particles.burst(hitPos, 32, { color: 0xa2f2ff, color2: 0x3388ff, speed: 18, size: 2.6, tile: [TILES.BOLT1, TILES.BOLT2] });
-                this._applySpellDamage(hitPos, 10.0, 64, 'lightning', 16);
-              },
-            });
+          this.shakeMag = Math.max(this.shakeMag, 0.95);
+          this.cb.onImpactFrame?.('rgba(96, 214, 255, 0.40)', 220);
+          // 7 Rolling Sky-Splitting Thunderbolts sweeping across a 46m wide horizon!
+          for (let i = 0; i < 7; i++) {
+            const ang = (i / 6) * Math.PI * 2;
+            const rad = i === 0 ? 0 : (11 + (i % 2) * 8);
+            const ep = p.clone().add(new THREE.Vector3(Math.cos(ang) * rad, 0, Math.sin(ang) * rad * 0.65));
+            setTimeout(() => {
+              this.audio?.playLightning?.();
+              this.shakeMag = Math.max(this.shakeMag, 0.55);
+              const sky = ep.clone().add(new THREE.Vector3((Math.random() - 0.5) * 16, 72, (Math.random() - 0.5) * 12));
+              this.vfx.flashLight(ep.clone().add(new THREE.Vector3(0, 10, 0)), 0x58d4ff, 22, 0.65);
+              this.vfx.spawnLightningBolt(sky, ep, { coreColor: 0xffffff, glowColor: 0x4cc8ff, branches: 7, jitter: 9.0, radius: 0.44, duration: 0.55 });
+              this.vfx.spawnShockwaveRing(new THREE.Vector3(ep.x, Math.max(0.4, ep.y - 1.0), ep.z), { color: 0x70e8ff, rStart: 2.5, rEnd: 28.0, duration: 0.85 });
+              this.vfx.emitSparks(ep, 260, { color: 0xffffff, color2: 0x2688ff, speed: 34, spread: 4, size: 2.3, life: 1.25, gravity: -13, kind: 2.0 });
+              this._applySpellDamage(ep, 14.0, 62, 'lightning', 16);
+            }, i * 170);
           }
-          return '🌩 雷球天阵';
+          return '🌩 雷暴天域 · 万钧雷罚';
         }
       }
 
-      // ---- ❄️ ICE (OpenGameArt ice_pillar + wind_aura frost + Kenney stars) ----
+      // ---- ❄️ ICE: Colossal Diamond-Dust Crystal Nova & 42m Swirling Blizzard Cyclone! ----
       if (elementId === 'ice') {
         if (actionType === 'point') {
           this.audio?.playIceFreeze?.();
-          this.shakeMag = Math.max(this.shakeMag, 0.30);
-          this.flipbooks.spawn('ice_pillar', p.clone().add(new THREE.Vector3(0, 8.5, 0)), { scale: 23.0, aspect: 0.82, upright: true, fps: 20, tint: 0xa8f0ff });
-          this.flipbooks.spawn('wind_aura', new THREE.Vector3(p.x, Math.max(0.8, p.y - 1.5), p.z), { scale: 13.5, ground: true, spin: -1.4, tint: 0x7ce8ff });
-          this.particles.burst(p, 44, { color: 0xd8fbff, color2: 0x4cc4ff, speed: 16, size: 2.6, tile: [TILES.STAR, TILES.FLARE] });
-          this._applySpellDamage(p, 11.0, 62, 'ice', 10);
-          return '❄️ 极寒光柱';
+          this.shakeMag = Math.max(this.shakeMag, 0.38);
+          this.vfx.flashLight(p, 0x86efff, 16, 0.9);
+          this.vfx.spawnVolumetricSphere(p, { inner: 0xffffff, mid: 0x86f0ff, outer: 0x1e6eff, rStart: 2.0, rEnd: 19.0, duration: 1.35, riseSpeed: 1.0 });
+          this.vfx.spawnShockwaveRing(new THREE.Vector3(p.x, Math.max(0.4, p.y - 1.0), p.z), { color: 0x9cf4ff, rStart: 2.5, rEnd: 32.0, duration: 1.15 });
+          this.vfx.emitSparks(p, 800, { color: 0xf0feff, color2: 0x3eb8ff, speed: 30, spread: 4.5, size: 2.5, life: 1.85, gravity: -4.5, kind: 1.0 });
+          this.vfx.emitSmoke(p, 50, { color: 0x9ad8f4, color2: 0x2e587e, speed: 12, spread: 6.0, size: 12, life: 2.2, alpha: 0.30, gravity: 0.6 });
+          this._applySpellDamage(p, 16.0, 74, 'ice', 14);
+          return '❄️ 霜星爆裂';
         }
         if (actionType === 'palm') {
           this.audio?.playIceFreeze?.();
-          this.shakeMag = Math.max(this.shakeMag, 0.65);
-          this.cb.onImpactFrame?.('rgba(130, 232, 255, 0.35)', 200);
-          this.applyWeather(4, true);
-          this.cb.onWeatherChange?.(MAGIC_WEATHERS[4]);
-          this.flipbooks.spawn('ice_pillar', p.clone().add(new THREE.Vector3(0, 10.0, 0)), { scale: 27.0, aspect: 0.85, upright: true, fps: 18, tint: 0xc2f6ff });
-          for (let i = 0; i < 6; i++) {
-            const ang = (i / 6) * Math.PI * 2;
-            const ep = p.clone().add(new THREE.Vector3(Math.cos(ang) * 10.0, 8.0, Math.sin(ang) * 7.0));
-            this.flipbooks.spawn('ice_pillar', ep, { scale: 21.0, aspect: 0.82, upright: true, fps: 20, delay: 0.1 + i * 0.08, tint: 0x90e8ff });
+          this.shakeMag = Math.max(this.shakeMag, 0.72);
+          this.cb.onImpactFrame?.('rgba(140, 236, 255, 0.38)', 220);
+          this.vfx.flashLight(p.clone().add(new THREE.Vector3(0, 12, 0)), 0x92f2ff, 22, 1.5);
+          // Colossal 42m Towering Glacial Blizzard Cyclone + Triple Expanding Frost Shockwaves!
+          this.vfx.spawnSacredMandala(new THREE.Vector3(p.x, Math.max(0.4, p.y - 1.5), p.z), { color: 0x8ef2ff, scale: 38, horizontal: true, duration: 3.0 });
+          this.vfx.spawnVortexEmitter(p, { color1: 0xf2feff, color2: 0x38b4ff, smokeColor: 0x88c8ea, radius: 26, height: 42, rate: 580, duration: 3.2, swirl: 48, lift: 16, particleSize: 2.5 });
+          for (let k = 0; k < 3; k++) {
+            setTimeout(() => {
+              this.vfx.spawnShockwaveRing(new THREE.Vector3(p.x, Math.max(0.5, p.y + k * 4.5), p.z), { color: 0xa4f6ff, rStart: 3.5, rEnd: 44.0, duration: 1.3 });
+            }, k * 240);
           }
-          this.flipbooks.spawn('wind_aura', new THREE.Vector3(p.x, Math.max(0.8, p.y - 2.0), p.z), { scale: 24.0, ground: true, spin: -1.2, tint: 0x80ecff });
-          this.particles.burst(p, 64, { color: 0xe6fdff, color2: 0x40b8ff, speed: 20, size: 3.0, tile: [TILES.STAR, TILES.MAGIC2] });
-          this._applySpellDamage(p, 16.0, 105, 'ice', 14);
-          return '🧊 冰河天瀑';
+          this._applySpellDamage(p, 24.0, 130, 'ice', 18);
+          return '🧊 绝对零度 · 极寒星暴';
         }
       }
 
-      // ---- 🌌 COSMOS / VOID (Shadertoy Relativistic Black Hole + OpenGameArt void_bolt + void_collapse) ----
+      // ---- 🌌 COSMOS: 28m Relativistic Black Hole + 52m Supernova & Cosmic Rift Meteor Shower! ----
       if (elementId === 'cosmos') {
         if (actionType === 'point') {
           this.audio?.playGravityWave?.(true);
-          this.shakeMag = Math.max(this.shakeMag, 0.55);
-          this._spawnShadertoyBlackHole(p.clone().add(new THREE.Vector3(0, 3.0, 0)));
-          return '🌌 虚式黑洞';
+          this.shakeMag = Math.max(this.shakeMag, 0.60);
+          const bhPos = p.clone().add(new THREE.Vector3(0, 4.5, 0));
+          this.vfx.flashLight(bhPos, 0xb868ff, 18, 2.6);
+          this.vfx.emitSparks(bhPos, 650, { color: 0xdc94ff, color2: 0xffd068, speed: 14, ringRadius: 24, spread: 10, size: 2.3, life: 2.4, gravity: 0, drag: 0.97 });
+          this.vfx.spawnBlackHole(bhPos, {
+            size: 28.0,
+            duration: 2.75,
+            onCollapse: (cp) => {
+              this.audio?.playMeteorStrike?.();
+              this.shakeMag = Math.max(this.shakeMag, 1.15);
+              this.cb.onImpactFrame?.('rgba(204, 118, 255, 0.44)', 240);
+              this.vfx.flashLight(cp, 0xd888ff, 28, 1.5);
+              this.vfx.spawnVolumetricSphere(cp, { inner: 0xffffff, mid: 0xd072ff, outer: 0x4810aa, rStart: 3.0, rEnd: 32.0, duration: 1.65, riseSpeed: 0 });
+              this.vfx.spawnShockwaveRing(cp, { color: 0xe298ff, rStart: 4.0, rEnd: 52.0, duration: 1.35, horizontal: false });
+              this.vfx.spawnShockwaveRing(new THREE.Vector3(cp.x, Math.max(0.5, cp.y - 4), cp.z), { color: 0xffcc68, rStart: 4.0, rEnd: 46.0, duration: 1.3 });
+              this.vfx.emitSparks(cp, 1250, { color: 0xffe6a8, color2: 0x9b42ff, speed: 48, spread: 5.0, size: 2.9, life: 2.0, gravity: -3.5, kind: 1.0 });
+              this._applySpellDamage(cp, 26.0, 165, 'cosmos', 26);
+            },
+          });
+          return '🌌 视界黑洞';
         }
         if (actionType === 'palm') {
           this.audio?.playLightning?.();
-          this.shakeMag = Math.max(this.shakeMag, 0.78);
-          this.cb.onImpactFrame?.('rgba(182, 92, 255, 0.38)', 220);
-          for (let i = 0; i < 6; i++) {
-            const ang = (i / 6) * Math.PI * 2;
-            const r = i === 0 ? 0 : 9.5;
-            const ep = p.clone().add(new THREE.Vector3(Math.cos(ang) * r, 0, Math.sin(ang) * r * 0.6));
-            const dly = i * 0.12;
-            this.flipbooks.spawn('void_bolt', ep.clone().add(new THREE.Vector3(0, 8.5, 0)), { scale: 22.0, aspect: 0.78, upright: true, fps: 18, delay: dly });
+          this.shakeMag = Math.max(this.shakeMag, 0.92);
+          this.cb.onImpactFrame?.('rgba(186, 98, 255, 0.40)', 230);
+          // Tear open a Colossal Cosmic Rift + 5 Cascading Violet Lightning & Supernova Strikes!
+          const riftCenter = p.clone().add(new THREE.Vector3(0, 18, 0));
+          this.vfx.spawnSacredMandala(riftCenter, { color: 0xd288ff, scale: 36, horizontal: false, duration: 2.4 });
+          this.vfx.emitSparks(riftCenter, 700, { color: 0xffe69c, color2: 0xaa52ff, speed: 32, spread: 18, size: 2.6, life: 1.9, gravity: -14 });
+          for (let i = 0; i < 5; i++) {
+            const ep = p.clone().add(new THREE.Vector3((i - 2) * 10.0, (i % 2) * 3.0, (i % 2 - 0.5) * 8.0));
             setTimeout(() => {
-              this.particles.burst(ep, 26, { color: 0xd888ff, color2: 0x5511cc, speed: 17, size: 2.6, tile: [TILES.MAGIC1, TILES.FLARE] });
-            }, dly * 1000);
+              this.audio?.playLightning?.();
+              this.vfx.flashLight(ep, 0xc872ff, 22, 0.8);
+              this.vfx.spawnLightningBolt(riftCenter, ep, { coreColor: 0xfff0ff, glowColor: 0xb652ff, branches: 6, jitter: 7.5, radius: 0.42, duration: 0.55 });
+              this.vfx.spawnVolumetricSphere(ep, { inner: 0xffffff, mid: 0xc268ff, outer: 0x3b0c99, rStart: 2.0, rEnd: 18.0, duration: 1.2, riseSpeed: 1 });
+              this.vfx.emitSparks(ep, 260, { color: 0xf4dcff, color2: 0x8432ff, speed: 34, size: 2.5, life: 1.4, gravity: -6 });
+              this._applySpellDamage(ep, 16.0, 72, 'cosmos', -18);
+            }, i * 190);
           }
-          this.flipbooks.spawn('void_collapse', p.clone().add(new THREE.Vector3(0, 2.5, 0)), { scale: 24.0, scaleEnd: 29.0, fps: 18, delay: 0.25 });
-          this._applySpellDamage(p, 16.5, 118, 'cosmos', -18);
-          return '🌠 深渊暗雷';
+          return '🌠 星河坍缩 · 维度裂隙';
         }
         if (actionType === 'fist') {
           this.timeFrozen = !this.timeFrozen;
           this.audio?.playTimeStop?.(this.timeFrozen);
-          this.cb.onImpactFrame?.(this.timeFrozen ? 'rgba(138, 92, 255, 0.42)' : 'rgba(92, 240, 210, 0.28)', 260);
-          this.flipbooks.spawn('wind_aura', this.cityCenter.clone(), { scale: 26, tint: this.timeFrozen ? 0xb47aff : 0x62ffd4, fps: 24 });
-          return this.timeFrozen ? '⏳ 时间静止 · 万物冻结' : '▶️ 时空恢复流动';
+          this.cb.onImpactFrame?.(this.timeFrozen ? 'rgba(138, 92, 255, 0.44)' : 'rgba(82, 248, 200, 0.30)', 260);
+          this.vfx.spawnSacredMandala(p, { color: this.timeFrozen ? 0xb878ff : 0x58ffbe, scale: 34, horizontal: false, duration: 1.8 });
+          return this.timeFrozen ? '⏳ 时间静止 · 粒子定格' : '▶️ 时空恢复流动';
         }
       }
 
-      // ---- 🌪 WIND / TIME (OpenGameArt wind_vortex + wind_aura + Sky.js Weather Shift) ----
+      // ---- 🌪 WIND / TIME: 38m Emerald-Gold Hurricane + Instant Dreamy Realm Travel! ----
       if (elementId === 'nature') {
         if (actionType === 'point') {
           this.audio?.playTornado?.();
-          this.shakeMag = Math.max(this.shakeMag, 0.28);
-          this.flipbooks.spawn('wind_vortex', p, { scale: 12.5, scaleEnd: 15.5, fps: 20, tint: 0x7effc8 });
-          this.flipbooks.spawn('wind_aura', new THREE.Vector3(p.x, Math.max(0.5, p.y - 1.2), p.z), { scale: 11.0, ground: true, spin: 2.4, tint: 0x58ffb8 });
-          this.particles.burst(p, 42, { color: 0x80ffd4, color2: 0x22cc88, speed: 16, size: 2.4, tile: [TILES.TWIRL1, TILES.TWIRL2] });
-          this._applySpellDamage(p, 10.5, 58, 'nature', 18);
-          return '🌪 双炎风旋';
+          this.shakeMag = Math.max(this.shakeMag, 0.42);
+          this.vfx.flashLight(p, 0x52ffbc, 16, 1.4);
+          this.vfx.spawnSacredMandala(new THREE.Vector3(p.x, Math.max(0.4, p.y - 1.0), p.z), { color: 0x52ffbc, scale: 32, horizontal: true, duration: 3.0 });
+          this.vfx.spawnVortexEmitter(p, { color1: 0x9cffd8, color2: 0xffe478, smokeColor: 0x3a6e64, radius: 22, height: 38, rate: 520, duration: 3.1, swirl: 52, lift: 22, particleSize: 2.4 });
+          this._applySpellDamage(p, 19.0, 80, 'nature', 22);
+          return '🌪 苍翠飓风';
         }
         if (actionType === 'palm') {
-          const w = this.cycleWeather();
-          this.flipbooks.spawn('wind_aura', this.cityCenter.clone(), { scale: 24, tint: 0x78ffd0, fps: 24 });
-          this.particles.burst(p, 48, { color: 0x8cffd8, color2: 0xffe888, speed: 18, size: 2.6, tile: [TILES.TWIRL1, TILES.MAGIC2] });
-          return `${w.icon} 天象切换 · ${w.name}`;
+          const nextRealm = this.cycleWeather();
+          this.vfx.flashLight(this.cityCenter, 0x72ffd0, 22, 1.3);
+          this.vfx.spawnSacredMandala(this.cityCenter.clone(), { color: 0x62ffc4, scale: 42, horizontal: false, duration: 2.0 });
+          this.vfx.emitSparks(this.cityCenter, 900, { color: 0xa6ffde, color2: 0xffe888, speed: 40, spread: 14, size: 2.6, life: 1.8, gravity: 0, drag: 0.96 });
+          return `${nextRealm.icon} 万界穿行 · ${nextRealm.name}`;
         }
       }
 
-      // Default Telekinesis / Energy Pulse for Fist when not Wind/Cosmos
+      // Default Telekinesis / Radial Particle Impulse
       if (actionType === 'fist') {
         this.audio?.playTelekinesisGrab?.();
-        this.flipbooks.spawn('wind_aura', p, { scale: 8.5, tint: MAGIC_ELEMENTS.find((e) => e.id === elementId)?.colorHex || 0xffffff });
-        this._applySpellDamage(p, 7.5, 38, elementId, 16);
-        return '✊ 念力冲击';
+        const col = MAGIC_ELEMENTS.find((e) => e.id === elementId)?.colorHex || 0xffffff;
+        this.vfx.spawnShockwaveRing(p, { color: col, rStart: 2, rEnd: 22, duration: 0.8, horizontal: false });
+        this.vfx.emitSparks(p, 260, { color: col, color2: 0xffffff, speed: 24, size: 2.2, life: 1.1 });
+        this._applySpellDamage(p, 12.0, 48, elementId, 18);
+        return '✊ 念力震荡';
       }
       return '';
     }
 
-    // ---- Shadertoy #1: Relativistic Gravitational Black Hole -> Implodes into OpenGameArt void_collapse! ----
-    _spawnShadertoyBlackHole(pos) {
-      const mat = window.MagicVFXAtlas.createShadertoyBlackHoleMat();
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(18.5, 18.5), mat);
-      mesh.position.copy(pos);
-      mesh.renderOrder = 16;
-      this.scene.add(mesh);
-
-      this.shaderFx.push({
-        type: 'blackhole',
-        mesh,
-        mat,
-        pos: pos.clone(),
-        age: 0,
-        duration: 2.65,
-      });
-    }
-
-    // ---- Shadertoy #2: Domain-Warped FBM Turbulent Fire Slash ----
-    _spawnShadertoyFireSlash(pos) {
-      const mat = window.MagicVFXAtlas.createShadertoyFireSlashMat();
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(25.0, 25.0), mat);
-      mesh.position.copy(pos);
-      mesh.rotation.z = -0.55;
-      mesh.renderOrder = 17;
-      this.scene.add(mesh);
-
-      this.shaderFx.push({
-        type: 'fireslash',
-        mesh,
-        mat,
-        pos: pos.clone(),
-        age: 0,
-        duration: 0.72,
-      });
-    }
-
-    // ---- Telekinesis Grab / Hold / Gentle Place / High-Speed Throw ----
+    // ---- Telekinesis & Damped Horizontal Time-Slide ----
     tryGrabTarget(entity) {
       if (!entity || !entity.alive) return false;
       this.grabbedTarget = entity;
       this.audio?.playTelekinesisGrab?.();
-      this.flipbooks.spawn('wind_aura', entity.pos, { scale: 6.2, tint: entity.tint, fps: 24 });
+      this.vfx.spawnShockwaveRing(entity.pos, { color: entity.tint, rStart: 1.5, rEnd: 10, duration: 0.65, horizontal: false });
       return true;
     }
 
@@ -860,54 +1156,42 @@
       if (isThrow && camera) {
         const dir = new THREE.Vector3();
         camera.getWorldDirection(dir);
-        t.vel.copy(dir).multiplyScalar(32);
+        t.vel.copy(dir).multiplyScalar(36);
         this.audio?.playTelekinesisThrow?.();
-        this.flipbooks.spawn('fire_inferno', t.pos, { scale: 7.5, fps: 24, tint: t.tint });
-        this._applySpellDamage(t.pos, 6.0, 48, 'cosmos', 16);
+        this.vfx.emitSparks(t.pos, 220, { color: t.tint, color2: 0xffffff, speed: 28, size: 2.4, life: 1.0 });
+        this._applySpellDamage(t.pos, 10.0, 62, 'cosmos', 18);
       } else {
         t.homePos.copy(t.pos);
         t.vel.set(0, 0, 0);
       }
     }
 
-    // ---- Wind Horizontal Time-Slide: Smoothly Scrubs Littlest Tokyo Tram/Turbine & Restores Targets! ----
     beginTimeScrub() {
       this.timeScrub.active = true;
       this.timeScrub.progress = 0.5;
       this.timeScrub.targetProgress = 0.5;
       this.audio?.playTimeDialOpen?.();
+      this.vfx.spawnSacredMandala(new THREE.Vector3(0, 12, -16), { color: 0x52ffbc, scale: 32, horizontal: false, duration: 2.4 });
       this._emitTimeScrub(true, 0);
     }
 
     scrubTimeHorizontal(deltaX) {
       if (!this.timeScrub.active) return;
-      // Weighted damped horizontal sensitivity (1.45) for steady, controlled feel!
       const step = deltaX * 1.45;
       this.timeScrub.targetProgress = THREE.MathUtils.clamp(this.timeScrub.targetProgress + step, 0, 1);
+      this.realmTime += step * 4.5;
 
-      // Directly scrub Littlest Tokyo's built-in tram & wind turbine animation backward/forward!
-      if (this.cityMixer && this.cityAction) {
-        this.cityAnimTime = (this.cityAnimTime + step * this.cityClipDur * 1.6 + this.cityClipDur * 10) % this.cityClipDur;
-        this.cityAction.time = this.cityAnimTime;
-        this.cityMixer.update(0);
-      }
-
-      // If sliding right past 65%, revive defeated Spirit Targets with emerald wind_aura!
-      if (step > 0.008 && this.timeScrub.targetProgress > 0.62) {
+      // Revive shattered Crystal Star-Cores when sliding right!
+      if (step > 0.008 && this.timeScrub.targetProgress > 0.6) {
         const dead = this.targets.find((t) => !t.alive);
         if (dead) {
-          dead.alive = true;
-          dead.hp = dead.maxHp;
-          dead.pos.copy(dead.homePos);
-          dead.vel.set(0, 0, 0);
-          dead.flipSlot = this.flipbooks.spawn(dead.flipKey, dead.pos, {
-            scale: 3.4, loops: 0, fps: 18, tint: dead.tint, gain: 1.35, persistentId: dead.id,
-          });
-          this.flipbooks.spawn('wind_aura', dead.pos, { scale: 8.0, tint: 0x56ffba, fps: 24 });
+          dead.alive = true; dead.hp = dead.maxHp;
+          dead.pos.copy(dead.homePos); dead.vel.set(0, 0, 0);
+          dead.group.visible = true;
+          this.vfx.emitSparks(dead.pos, 200, { color: 0x58ffba, color2: 0xffe884, speed: 20, ringRadius: 6, size: 2.2, life: 1.2 });
           this.fct.spawn(dead.pos, '↺ 时光复原', '#58ffba', true);
         }
       }
-
       const now = performance.now();
       if (now - this.timeScrub.lastTickAt > 95) {
         this.timeScrub.lastTickAt = now;
@@ -925,19 +1209,15 @@
     rewindAll() {
       this.audio?.playTimeRewind?.();
       this.timeFrozen = false;
-      this._spawnArcaneTargets(this.trial.active);
-      this.flipbooks.spawn('wind_aura', this.cityCenter.clone(), { scale: 26, tint: 0x58ffba, fps: 22 });
-      this.particles.burst(this.cityCenter, 55, { color: 0x62ffba, color2: 0xffee88, speed: 18, size: 2.5, tile: window.MagicVFXAtlas.TILES.STAR });
+      this._spawnCrystalTargets(this.trial.active);
+      this.vfx.spawnSacredMandala(this.cityCenter.clone(), { color: 0x58ffba, scale: 38, horizontal: false, duration: 2.0 });
+      this.vfx.emitSparks(this.cityCenter, 650, { color: 0x62ffba, color2: 0xffee88, speed: 30, spread: 12, size: 2.5, life: 1.6 });
     }
 
     _emitTimeScrub(active, dir) {
-      const alive = this.targets.filter((t) => t.alive).length;
       this.cb.onTimeScrubUpdate?.({
-        active,
-        progress: this.timeScrub.progress,
-        dir,
-        alive,
-        total: this.targets.length,
+        active, progress: this.timeScrub.progress, dir,
+        alive: this.targets.filter((t) => t.alive).length, total: this.targets.length,
       });
     }
 
@@ -947,131 +1227,74 @@
       this.elapsed += clampedDt;
       this.shakeMag = Math.max(0, this.shakeMag - clampedDt * 1.9);
 
-      // Smooth damped Time Scrub interpolation
       if (this.timeScrub.active) {
         this.timeScrub.progress += (this.timeScrub.targetProgress - this.timeScrub.progress) * Math.min(1, clampedDt * 9);
       }
-
-      // Combo decay
       if (this.trial.comboTimer > 0) {
         this.trial.comboTimer -= clampedDt;
-        if (this.trial.comboTimer <= 0) {
-          this.trial.combo = 0;
-          this._emitTrialHud();
-        }
+        if (this.trial.comboTimer <= 0) { this.trial.combo = 0; this._emitTrialHud(); }
       }
 
-      // World simulation step (paused when Time Freeze or Time Scrub is active!)
       const simDt = (this.timeFrozen || this.timeScrub.active) ? 0 : clampedDt;
+      this.realmTime += simDt;
 
-      // 1) Littlest Tokyo built-in tram & rooftop wind turbine animation!
-      if (this.cityMixer && simDt > 0) {
-        this.cityMixer.update(simDt);
-        if (this.cityAction) this.cityAnimTime = this.cityAction.time;
+      // 1) Animate active Dream Realm setpieces (Aurora, Cloud Sea, Astrolabe Rings, Ion Drive, Crystal Spires)
+      for (let i = 0; i < this.realmAnimated.length; i++) {
+        this.realmAnimated[i](simDt, this.realmTime);
       }
 
-      // 2) Three.js Official Water.js ocean wave scroll
-      if (this.water && simDt > 0) {
-        this.water.material.uniforms.time.value += simDt * 0.62;
+      // 2) Mirror lake wave scroll (if active in current realm)
+      if (this.water && this.water.visible && simDt > 0) {
+        this.water.material.uniforms.time.value += simDt * 0.45;
       }
 
-      // 3) Subtle ambient weather particles (Snowflakes in Snow mode!)
-      if (this.weatherIdx === 4 && simDt > 0 && Math.random() < 0.45) {
-        const sp = new THREE.Vector3(
-          (Math.random() - 0.5) * 44,
-          18 + Math.random() * 10,
-          -14 + (Math.random() - 0.5) * 40
-        );
-        this.particles.burst(sp, 1, {
-          color: 0xeaf8ff, color2: 0x99d8ff, speed: 1.5, size: 1.0,
-          life: 3.4, tile: window.MagicVFXAtlas.TILES.STAR, gravity: -1.8, drag: 0.99, alpha: 0.72,
-        });
+      // 3) Drift 2,000 dreamy ambient particles gracefully through the realm
+      const r = MAGIC_REALMS[this.realmIdx];
+      this.ambientData.mat.uniforms.uTime.value = this.realmTime;
+      if (simDt > 0) {
+        const { count, pos, ph, geo } = this.ambientData;
+        for (let i = 0; i < count; i++) {
+          let x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+          x += Math.sin(this.realmTime * 0.4 + ph[i]) * r.ambientSwirl * simDt * 3.0;
+          y += r.ambientRise * simDt;
+          z += Math.cos(this.realmTime * 0.35 + ph[i]) * r.ambientSwirl * simDt * 3.0;
+          if (y > 54) y = 0.6;
+          if (y < 0.4) y = 52;
+          pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+        }
+        geo.attributes.position.needsUpdate = true;
       }
 
-      // 4) Update floating Arcane Spirit Targets
+      // 4) Update floating Iridescent Crystal Star-Cores
       for (let i = 0; i < this.targets.length; i++) {
         const t = this.targets[i];
         if (!t.alive) continue;
-        if (t.auraTimer > 0) {
-          t.auraTimer -= simDt;
-          if (t.auraTimer <= 0) t.aura = null;
-        }
+        if (t.auraTimer > 0) { t.auraTimer -= simDt; if (t.auraTimer <= 0) t.aura = null; }
         if (t !== this.grabbedTarget && simDt > 0) {
           t.orbitAng += t.orbitSpd * simDt;
           const desired = new THREE.Vector3(
             Math.cos(t.orbitAng) * t.orbitRad,
-            t.homePos.y + Math.sin(this.elapsed * 1.6 + t.bobPhase) * 1.1,
-            -14 + Math.sin(t.orbitAng) * t.orbitRad * 0.85
+            t.homePos.y + Math.sin(this.realmTime * 1.5 + t.bobPhase) * 1.2,
+            -18 + Math.sin(t.orbitAng) * t.orbitRad * 0.65
           );
           t.pos.addScaledVector(t.vel, simDt);
           t.vel.multiplyScalar(Math.pow(0.88, simDt * 60));
           t.pos.lerp(desired, Math.min(1, simDt * 1.4));
         }
-        if (t.flipSlot && t.flipSlot.active) {
-          t.flipSlot.mesh.position.copy(t.pos);
-        }
+        t.group.position.copy(t.pos);
+        t.crystal.rotation.y = this.realmTime * 1.1 + t.bobPhase;
+        t.crystal.rotation.x = Math.sin(this.realmTime * 0.8 + t.bobPhase) * 0.35;
+        t.ring.rotation.set(this.realmTime * 0.9, this.realmTime * 1.3, t.bobPhase);
       }
 
-      // 5) Update Shadertoy FX (Relativistic Black Holes & Fire Slashes)
-      for (let i = this.shaderFx.length - 1; i >= 0; i--) {
-        const fx = this.shaderFx[i];
-        fx.age += clampedDt;
-        fx.mat.uniforms.uTime.value = fx.age;
-        if (camera) fx.mesh.quaternion.copy(camera.quaternion);
-
-        if (fx.type === 'blackhole') {
-          const p = fx.age / fx.duration;
-          const sc = p < 0.18 ? (p / 0.18) : (p > 0.85 ? (1 - p) / 0.15 : 1.0);
-          fx.mesh.scale.setScalar(Math.max(0.05, sc));
-          fx.mat.uniforms.uAlpha.value = Math.min(1, sc * 1.2);
-
-          // Gravitational pull on nearby targets!
-          for (let j = 0; j < this.targets.length; j++) {
-            const t = this.targets[j];
-            if (!t.alive) continue;
-            const d = t.pos.distanceTo(fx.pos);
-            if (d < 22 && d > 1.2) {
-              const pull = fx.pos.clone().sub(t.pos).normalize().multiplyScalar(18 * clampedDt);
-              t.vel.add(pull);
-            }
-          }
-
-          if (fx.age >= fx.duration) {
-            // Supernova collapse using real OpenGameArt void_collapse + smoke_burst!
-            this.scene.remove(fx.mesh);
-            fx.mesh.geometry.dispose();
-            fx.mat.dispose();
-            this.shaderFx.splice(i, 1);
-
-            this.audio?.playMeteorStrike?.();
-            this.shakeMag = Math.max(this.shakeMag, 0.85);
-            this.cb.onImpactFrame?.('rgba(202, 118, 255, 0.42)', 220);
-            this.flipbooks.spawn('void_collapse', fx.pos, { scale: 18.0, scaleEnd: 22.0, fps: 20 });
-            this.flipbooks.spawn('smoke_burst', fx.pos, { scale: 13.0, delay: 0.12 });
-            this.particles.burst(fx.pos, 55, { color: 0xe299ff, color2: 0xffaa44, speed: 22, size: 2.6, tile: window.MagicVFXAtlas.TILES.STAR, smoke: true });
-            this._applySpellDamage(fx.pos, 15.0, 140, 'cosmos', 22);
-          }
-        } else if (fx.type === 'fireslash') {
-          const p = fx.age / fx.duration;
-          fx.mesh.scale.setScalar(0.75 + p * 0.65);
-          fx.mat.uniforms.uAlpha.value = Math.max(0, 1 - p * p);
-          if (fx.age >= fx.duration) {
-            this.scene.remove(fx.mesh);
-            fx.mesh.geometry.dispose();
-            fx.mat.dispose();
-            this.shaderFx.splice(i, 1);
-          }
-        }
-      }
-
-      // 6) Update Real OpenGameArt Flipbooks, Kenney Pooled Particles & Floating Combat Text
-      this.flipbooks.update(simDt > 0 ? simDt : clampedDt * 0.05, camera);
-      this.particles.update(simDt > 0 ? simDt : clampedDt * 0.05);
+      // 5) Step Colossal Photorealistic GPU Particle & Shader VFX + Floating Combat Text!
+      this.vfx.update(simDt, camera);
       this.fct.update(clampedDt, camera);
     }
   }
 
   window.MAGIC_ELEMENTS = MAGIC_ELEMENTS;
-  window.MAGIC_WEATHERS = MAGIC_WEATHERS;
+  window.MAGIC_WEATHERS = MAGIC_REALMS;
+  window.MAGIC_REALMS = MAGIC_REALMS;
   window.MagicSanctumWorld = MagicSanctumWorld;
 })();
