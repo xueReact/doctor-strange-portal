@@ -1,8 +1,10 @@
-// High-Precision Dual-Hand Grimoire & Pen-Wand Gesture Engine
-// LEFT HAND: Palm Front <-> Back Flip Page-Turn Detector
-//   - 正面 -> 反面 (Palm facing you -> Back of hand facing you) = 往后翻一页 (Next Spell Page)
-//   - 反面 -> 正面 (Back of hand -> Palm facing you)            = 往前翻一页 (Previous Spell Page)
-// RIGHT HAND: Pen-Holding Wand Grip + Forward-Poke ("握笔往前一点") Cast Detector!
+// High-Precision Dual-Hand Grimoire & Pen-Wand Gesture Engine (v2 - Ultra-Reliable)
+// LEFT HALF OF CAMERA: Left Hand Palm Front <-> Back Flip Page-Turn Detector
+//   - 正面 -> 反面 (Palm facing camera -> Back of hand facing camera) = 往后翻一页 (Next Spell Page)
+//   - 反面 -> 正面 (Back of hand -> Palm facing camera)               = 往前翻一页 (Previous Spell Page)
+//   - Preserves palm state across 1400ms edge-on occlusion during flip & immune to MediaPipe handedness label flips!
+// RIGHT HALF OF CAMERA: Right Hand Pen-Holding Wand Aim + Forward-Poke ("握笔往前一点") Cast Detector
+//   - Tuned for real pen-holding occlusion (minDetectionConfidence 0.48), relative depth scale surge, 3D Z thrust & crisp wand tap!
 (function () {
   const HAND_CONNECTIONS = [
     [0, 1], [1, 2], [2, 3], [3, 4],
@@ -56,9 +58,14 @@
 
   function dist2D(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 
-  // Tilt-invariant signed palm orientation for mirrored LEFT HAND:
-  // Positive (> +0.24) = PALM FRONT facing viewer (正面)
-  // Negative (< -0.24) = BACK OF HAND facing viewer (反面)
+  // Robust 3-bone palm size metric (much smoother than single wrist->middle distance!)
+  function palmScale(lm) {
+    return (dist2D(lm[0], lm[9]) + dist2D(lm[0], lm[5]) + dist2D(lm[0], lm[17])) / 3 + 1e-6;
+  }
+
+  // Tilt-invariant signed palm orientation for mirrored LEFT HAND (lm.x = 1 - raw.x):
+  // Positive (> +0.14) = PALM FRONT facing camera (正面: index knuckle is right of pinky knuckle)
+  // Negative (< -0.14) = BACK OF HAND facing camera (反面: index knuckle is left of pinky knuckle)
   function computeLeftPalmFace(lm) {
     const ux = lm[9].x - lm[0].x;
     const uy = lm[9].y - lm[0].y;
@@ -68,37 +75,45 @@
     // Screen-space right perpendicular to finger-up vector (when up=(0,-1), right=(+1,0))
     const rx = -nuy;
     const ry = nux;
-    const vx = lm[5].x - lm[17].x;
-    const vy = lm[5].y - lm[17].y;
-    return (vx * rx + vy * ry) / uLen;
+
+    // Combine knuckle span (index MCP 5 - pinky MCP 17) + thumb-side cue (thumb CMC/MCP 2 - pinky MCP 17)
+    const vx1 = lm[5].x - lm[17].x;
+    const vy1 = lm[5].y - lm[17].y;
+    const knuckleProj = (vx1 * rx + vy1 * ry) / uLen;
+
+    const vx2 = lm[2].x - lm[17].x;
+    const vy2 = lm[2].y - lm[17].y;
+    const thumbProj = (vx2 * rx + vy2 * ry) / uLen;
+
+    return knuckleProj * 0.72 + thumbProj * 0.28;
   }
 
-  // Detect whether Right Hand is in a natural pen-holding / wand-holding grip!
-  // Recognizes tripod pen-grip (thumb+index/middle near shaft), pinch grip, or closed wand grip!
+  // Natural Pen/Wand Grip Detector:
+  // Works reliably with real pens (tripod grip, fist wand grip, pencil pinch, pointing) even under partial occlusion!
+  // Only returns holding=false if all 5 fingers are splayed wide open flat like a stop sign.
   function detectPenWandGrip(lm) {
-    const sc = dist2D(lm[0], lm[9]) + 1e-6;
+    const sc = palmScale(lm);
     const dThumbIndex = dist2D(lm[4], lm[8]) / sc;
-    const dThumbMid   = dist2D(lm[4], lm[12]) / sc;
-    const dIndexMid   = dist2D(lm[8], lm[12]) / sc;
-    const ringCurl    = dist2D(lm[16], lm[0]) / (dist2D(lm[14], lm[0]) + 1e-6);
-    const pinkyCurl   = dist2D(lm[20], lm[0]) / (dist2D(lm[18], lm[0]) + 1e-6);
+    const idxExt = dist2D(lm[8], lm[0]) / (dist2D(lm[6], lm[0]) + 1e-6);
+    const midExt = dist2D(lm[12], lm[0]) / (dist2D(lm[10], lm[0]) + 1e-6);
+    const rngExt = dist2D(lm[16], lm[0]) / (dist2D(lm[14], lm[0]) + 1e-6);
+    const pnkExt = dist2D(lm[20], lm[0]) / (dist2D(lm[18], lm[0]) + 1e-6);
 
-    const isTripodPen = (dThumbIndex < 0.62 || dThumbMid < 0.65) && (ringCurl < 1.18 || pinkyCurl < 1.18);
-    const isFistWand  = (ringCurl < 1.08 && pinkyCurl < 1.08);
-    const isPointWand = dIndexMid > 0.25 && ringCurl < 1.12;
-    const holding = isTripodPen || isFistWand || isPointWand;
+    const isWideOpenStopPalm =
+      dThumbIndex > 0.85 && idxExt > 1.24 && midExt > 1.24 && rngExt > 1.22 && pnkExt > 1.20;
+    const holding = !isWideOpenStopPalm;
 
-    // Estimated virtual wand tip point extending slightly forward from index/thumb pen pinch!
+    // Estimated virtual wand tip extending cleanly forward from index/thumb pen grip
     const gripX = (lm[4].x + lm[8].x) * 0.5;
     const gripY = (lm[4].y + lm[8].y) * 0.5;
     const dirX = lm[8].x - lm[5].x;
     const dirY = lm[8].y - lm[5].y;
     const tipEst = {
-      x: gripX + dirX * 0.65,
-      y: gripY + dirY * 0.65,
-      z: (lm[8].z + lm[4].z) * 0.5,
+      x: gripX + dirX * 0.62,
+      y: gripY + dirY * 0.62,
+      z: lm[8].z, // Index fingertip relative depth drops strongly negative on forward poke!
     };
-    return { holding, isTripodPen, tipEst, scale: sc };
+    return { holding, tipEst, scale: sc };
   }
 
   class GrimoireGestureEngine {
@@ -116,17 +131,22 @@
       this.busy = false;
       this.lastInfer = 0;
 
-      // Left-Hand Palm Front <-> Back State Machine
+      // Left-Hand Palm Front <-> Back Flip State Machine (with 1400ms edge-on occlusion memory!)
       this.leftFaceState = null;       // 'front' | 'back' | null
       this.leftCandState = null;
       this.leftCandSince = 0;
+      this.lastLeftFaceVal = 0;
+      this.lastLeftSeenMs = 0;
       this.lastPageTurnMs = 0;
       this.turnFlashUntil = 0;
       this.turnFlashText = '';
 
-      // Right-Hand Pen-Wand Tracking & Forward-Poke ("往前一点") State
+      // Right-Hand Pen-Wand Tracking & Forward-Poke ("握笔往前一点") State
+      this.lastRightSeenMs = 0;
+      this.rightHoldGraceUntil = 0;
       this.smoothTip = null;
       this.prevTip = null;
+      this.smoothSpeed = 0;
       this.baseScale = null;
       this.prevScale = null;
       this.baseZ = null;
@@ -134,6 +154,7 @@
       this.lastPokeMs = 0;
       this.pokeArmed = true;
       this.pokeFlashUntil = 0;
+      this.lastPokeMeter = 0;
     }
 
     async start() {
@@ -169,7 +190,8 @@
 
         this.canvas.width = 320;
         this.canvas.height = 240;
-        this.cb.onStatus?.('loading', '正在加载高精度手势模型...');
+        this.cb.onStatus?.('loading', '正在加载手势模型...');
+        this.cb.onLabel?.('⏳ 正在加载手势识别...');
 
         const primaryBase = await ensureMediaPipeLoaded();
         const bases = [primaryBase, ...MP_CDNS.filter((b) => b !== primaryBase)];
@@ -180,8 +202,9 @@
             inst.setOptions({
               maxNumHands: 2,
               modelComplexity: 1,
-              minDetectionConfidence: 0.72,
-              minTrackingConfidence: 0.68,
+              // Lower thresholds so pen-occluded right hand & flipping edge-on left hand NEVER drop out!
+              minDetectionConfidence: 0.48,
+              minTrackingConfidence: 0.45,
             });
             inst.onResults((r) => this._onResults(r));
             if (typeof inst.initialize === 'function') {
@@ -195,12 +218,13 @@
         if (!ok) throw new Error('手势识别初始化失败');
 
         this.active = true;
-        this.cb.onStatus?.('live', '双手魔杖追踪在线');
+        this.cb.onStatus?.('live', '双手识别已就绪：左手正反翻页 · 右手握笔前点施法');
+        this.cb.onLabel?.('左手翻掌翻页 | 右手握笔前点');
 
         const loop = async () => {
           if (!this.active) return;
           const now = performance.now();
-          if (!this.busy && this.video.readyState >= 2 && now - this.lastInfer >= 30) {
+          if (!this.busy && this.video.readyState >= 2 && now - this.lastInfer >= 28) {
             this.busy = true;
             this.lastInfer = now;
             try { await this.hands.send({ image: this.video }); } catch (_) {}
@@ -225,19 +249,27 @@
       if (this.stream) { this.stream.getTracks().forEach((t) => t.stop()); this.stream = null; }
       this.video.srcObject = null;
       this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-      this._resetTrackers();
+      this._resetAll();
       this.cb.onStatus?.('off', '摄像头已关闭');
     }
 
-    _resetTrackers() {
+    _resetAll() {
       this.leftFaceState = null;
       this.leftCandState = null;
+      this.lastLeftSeenMs = 0;
+      this.lastRightSeenMs = 0;
+      this._resetRightOnly();
+    }
+
+    _resetRightOnly() {
       this.smoothTip = null;
       this.prevTip = null;
+      this.smoothSpeed = 0;
       this.baseScale = null;
       this.prevScale = null;
       this.baseZ = null;
       this.prevZ = null;
+      this.lastPokeMeter = 0;
     }
 
     _drawOverlay(leftLm, rightLm, rightGrip, now) {
@@ -245,10 +277,21 @@
       const w = this.canvas.width, h = this.canvas.height;
       ctx.clearRect(0, 0, w, h);
 
+      // Subtle center divider separating Left Book Zone & Right Wand Zone
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 224, 152, 0.22)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5, 6);
+      ctx.lineTo(w * 0.5, h - 26);
+      ctx.stroke();
+      ctx.restore();
+
       const drawHand = (lm, strokeCol, tipCol) => {
         if (!lm) return;
         ctx.strokeStyle = strokeCol;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
         HAND_CONNECTIONS.forEach(([a, b]) => {
           ctx.beginPath();
           ctx.moveTo(lm[a].x * w, lm[a].y * h);
@@ -258,70 +301,102 @@
         [4, 8, 12, 16, 20].forEach((idx) => {
           ctx.fillStyle = tipCol;
           ctx.beginPath();
-          ctx.arc(lm[idx].x * w, lm[idx].y * h, idx === 4 || idx === 8 ? 4 : 2.5, 0, Math.PI * 2);
+          ctx.arc(lm[idx].x * w, lm[idx].y * h, idx === 4 || idx === 8 ? 4.2 : 2.6, 0, Math.PI * 2);
           ctx.fill();
         });
       };
 
-      // Left Hand (Emerald when Front, Amber when Back!)
+      // Left Hand Skeleton + Live Front/Back Orientation Bar
       if (leftLm) {
         const isFront = this.leftFaceState === 'front';
-        drawHand(leftLm, isFront ? 'rgba(84,255,190,0.92)' : 'rgba(255,196,86,0.92)', isFront ? '#7effd2' : '#ffe284');
+        const isBack  = this.leftFaceState === 'back';
+        drawHand(leftLm, isFront ? 'rgba(84,255,190,0.95)' : (isBack ? 'rgba(255,186,68,0.95)' : 'rgba(220,235,255,0.8)'), isFront ? '#7effd2' : '#ffe284');
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 11px sans-serif';
-        ctx.fillText(isFront ? '左·正面' : (this.leftFaceState === 'back' ? '左·反面' : '左·翻书'), leftLm[0].x * w - 18, leftLm[0].y * h + 14);
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText(isFront ? '左·正面' : (isBack ? '左·反面' : '左·翻转中'), Math.max(4, leftLm[0].x * w - 22), Math.min(h - 30, leftLm[0].y * h + 16));
+
+        // Mini Front <-> Back visual indicator bar at top-left
+        const bx = 8, by = 8, bw = 112, bh = 7;
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        ctx.fillRect(bx, by, bw, bh);
+        const norm = Math.max(-1, Math.min(1, this.lastLeftFaceVal / 0.55));
+        const dotX = bx + bw * (0.5 - norm * 0.46); // Left=正面, Right=反面
+        ctx.fillStyle = isFront ? '#54ffbe' : '#ffba44';
+        ctx.beginPath();
+        ctx.arc(dotX, by + bh * 0.5, 4.5, 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      // Right Hand + Glowing Virtual Pen/Wand Shaft Extension!
+      // Right Hand Skeleton + Glowing Virtual Pen-Wand + Live Poke Impulse Bar
       if (rightLm) {
         const fired = now < this.pokeFlashUntil;
-        drawHand(rightLm, fired ? '#ffffff' : 'rgba(92,222,255,0.92)', fired ? '#ffe484' : '#80f0ff');
-        if (rightGrip && rightGrip.holding) {
+        const holding = rightGrip && (rightGrip.holding || now < this.rightHoldGraceUntil);
+        drawHand(rightLm, fired ? '#ffffff' : 'rgba(92,222,255,0.95)', fired ? '#ffe484' : '#80f0ff');
+        if (holding) {
           const gx = ((rightLm[4].x + rightLm[8].x) * 0.5) * w;
           const gy = ((rightLm[4].y + rightLm[8].y) * 0.5) * h;
           const tx = rightGrip.tipEst.x * w;
           const ty = rightGrip.tipEst.y * h;
-          ctx.strokeStyle = fired ? '#fff2a0' : '#ffba48';
-          ctx.lineWidth = fired ? 4.5 : 3;
+          ctx.strokeStyle = fired ? '#fff4a8' : '#ffbe48';
+          ctx.lineWidth = fired ? 5 : 3.2;
           ctx.beginPath();
           ctx.moveTo(gx, gy);
           ctx.lineTo(tx, ty);
           ctx.stroke();
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
-          ctx.arc(tx, ty, fired ? 7 : 4.5, 0, Math.PI * 2);
+          ctx.arc(tx, ty, fired ? 7.5 : 4.5, 0, Math.PI * 2);
           ctx.fill();
         }
+        // Mini Forward-Poke meter at top-right
+        const bx = w - 120, by = 8, bw = 112, bh = 7;
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.fillStyle = fired ? '#ffe878' : '#58dcff';
+        ctx.fillRect(bx, by, bw * Math.min(1, this.lastPokeMeter), bh);
       }
     }
 
     _onResults(results) {
       const rawHands = results.multiHandLandmarks || [];
-      const handedness = results.multiHandedness || [];
       const now = performance.now();
 
+      // Expire state memories ONLY after generous grace timeouts (never on a single dropped mid-flip frame!)
+      if (now - this.lastLeftSeenMs > 1400) {
+        this.leftFaceState = null;
+        this.leftCandState = null;
+      }
+      if (now - this.lastRightSeenMs > 550) {
+        this._resetRightOnly();
+      }
+
       if (rawHands.length === 0) {
-        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-        this._resetTrackers();
-        this.cb.onLabel?.('等待双手入镜');
+        this._drawOverlay(null, null, null, now);
+        if (now < this.turnFlashUntil) this.cb.onLabel?.(this.turnFlashText);
+        else if (now < this.pokeFlashUntil) this.cb.onLabel?.('✨ 魔杖施法！');
+        else this.cb.onLabel?.('左手翻掌翻页 | 右手握笔前点');
         return;
       }
 
-      const items = rawHands.map((hand, idx) => {
+      // Mirror X into selfie space (0 = left edge of screen, 1 = right edge of screen)
+      const items = rawHands.map((hand) => {
         const lm = hand.map((p) => ({ x: 1 - p.x, y: p.y, z: p.z }));
-        const mpLabel = handedness[idx]?.label || '';
-        return { lm, mpLabel, wristX: lm[0].x };
+        const cx = (lm[0].x + lm[9].x) * 0.5;
+        return { lm, cx };
       });
 
+      // Screen-position-anchored hand assignment (100% immune to MediaPipe handedness flipping during palm rotation!)
       let leftLm = null, rightLm = null;
       if (items.length >= 2) {
-        items.sort((a, b) => a.wristX - b.wristX);
+        items.sort((a, b) => a.cx - b.cx);
         leftLm = items[0].lm;
         rightLm = items[1].lm;
       } else {
         const single = items[0];
-        const isPhysLeft = single.mpLabel === 'Right' || (!single.mpLabel && single.wristX < 0.48);
-        if (isPhysLeft) leftLm = single.lm;
+        const recentLeft = now - this.lastLeftSeenMs < 450 && now - this.lastRightSeenMs > 450;
+        const recentRight = now - this.lastRightSeenMs < 450 && now - this.lastLeftSeenMs > 450;
+        const splitX = recentLeft ? 0.58 : (recentRight ? 0.42 : 0.50);
+        if (single.cx < splitX) leftLm = single.lm;
         else rightLm = single.lm;
       }
 
@@ -329,25 +404,27 @@
 
       // 1) LEFT HAND -> Palm Front <-> Back Flip Page-Turn Detector!
       if (leftLm) {
+        this.lastLeftSeenMs = now;
         const face = computeLeftPalmFace(leftLm);
-        const rawSide = face > 0.24 ? 'front' : (face < -0.24 ? 'back' : null);
+        this.lastLeftFaceVal = face;
+        const rawSide = face > 0.14 ? 'front' : (face < -0.14 ? 'back' : null);
 
         if (rawSide) {
           if (rawSide !== this.leftCandState) {
             this.leftCandState = rawSide;
             this.leftCandSince = now;
-          } else if (now - this.leftCandSince >= 95) {
-            if (this.leftFaceState && this.leftFaceState !== rawSide && now - this.lastPageTurnMs > 520) {
+          } else if (now - this.leftCandSince >= 55) {
+            if (this.leftFaceState && this.leftFaceState !== rawSide && now - this.lastPageTurnMs > 450) {
               this.lastPageTurnMs = now;
               if (this.leftFaceState === 'front' && rawSide === 'back') {
                 // 正面 -> 反面 = 往后翻一页!
                 this.turnFlashText = '📖 往后翻页 →';
-                this.turnFlashUntil = now + 700;
+                this.turnFlashUntil = now + 750;
                 this.cb.onPageTurn?.(+1);
               } else if (this.leftFaceState === 'back' && rawSide === 'front') {
                 // 反面 -> 正面 = 往前翻一页!
                 this.turnFlashText = '📖 ← 往前翻页';
-                this.turnFlashUntil = now + 700;
+                this.turnFlashUntil = now + 750;
                 this.cb.onPageTurn?.(-1);
               }
             }
@@ -355,74 +432,82 @@
           }
         }
         if (now < this.turnFlashUntil) tags.push(this.turnFlashText);
-        else tags.push(this.leftFaceState === 'front' ? '左·正面' : (this.leftFaceState === 'back' ? '左·反面' : '左·翻书中'));
-      } else {
-        this.leftFaceState = null;
-        this.leftCandState = null;
+        else tags.push(this.leftFaceState === 'front' ? '左·正面' : (this.leftFaceState === 'back' ? '左·反面' : '左·翻转中'));
       }
 
       // 2) RIGHT HAND -> Pen-Holding Wand Aim + Forward-Poke ("握笔往前一点") Detector!
       let rightGrip = null;
       if (rightLm) {
+        this.lastRightSeenMs = now;
         rightGrip = detectPenWandGrip(rightLm);
+        if (rightGrip.holding) this.rightHoldGraceUntil = now + 900;
+        const effectivelyHolding = rightGrip.holding || now < this.rightHoldGraceUntil;
+
         const rawTip = rightGrip.tipEst;
         const sc = rightGrip.scale;
 
         if (!this.smoothTip) {
           this.smoothTip = { x: rawTip.x, y: rawTip.y, z: rawTip.z };
           this.prevTip   = { x: rawTip.x, y: rawTip.y, z: rawTip.z };
+          this.smoothSpeed = 0;
           this.baseScale = sc;
           this.prevScale = sc;
           this.baseZ = rawTip.z;
           this.prevZ = rawTip.z;
         } else {
           this.prevTip = { ...this.smoothTip };
-          this.smoothTip.x += (rawTip.x - this.smoothTip.x) * 0.36;
-          this.smoothTip.y += (rawTip.y - this.smoothTip.y) * 0.36;
-          this.smoothTip.z += (rawTip.z - this.smoothTip.z) * 0.42;
+          this.smoothTip.x += (rawTip.x - this.smoothTip.x) * 0.42;
+          this.smoothTip.y += (rawTip.y - this.smoothTip.y) * 0.42;
+          this.smoothTip.z += (rawTip.z - this.smoothTip.z) * 0.48;
 
-          // Map right-hand pen position cleanly onto screen NDC aim
           const aimNdc = {
-            x: THREE.MathUtils.clamp((this.smoothTip.x - 0.56) * 2.1, -0.95, 0.95),
-            y: THREE.MathUtils.clamp(-(this.smoothTip.y - 0.50) * 1.85, -0.85, 0.85),
+            x: THREE.MathUtils.clamp((this.smoothTip.x - 0.62) * 2.35, -0.95, 0.95),
+            y: THREE.MathUtils.clamp(-(this.smoothTip.y - 0.50) * 1.95, -0.85, 0.85),
           };
-          this.cb.onWandAim?.(aimNdc, rightGrip.holding);
+          this.cb.onWandAim?.(aimNdc, effectivelyHolding);
 
-          // Forward Poke ("拿着笔往前一点") Multi-Signal Impulse Detector:
-          // Signal A: Sudden forward depth thrust (hand gets closer to webcam -> scale surges + z drops!)
-          const scaleSurge = sc - this.baseScale;
-          const scaleVel   = sc - this.prevScale;
-          const dzImpulse  = this.prevZ - this.smoothTip.z; // positive when poking forward toward camera!
-          // Signal B: Crisp forward-downward wand tap / flick
-          const tipSpeed   = Math.hypot(this.smoothTip.x - this.prevTip.x, this.smoothTip.y - this.prevTip.y);
+          // Multi-signal Forward Poke ("拿着笔往前一点") Detector:
+          const relSurge = (sc - this.baseScale) / Math.max(this.baseScale, 0.02);
+          const relVel   = (sc - this.prevScale) / Math.max(this.baseScale, 0.02);
+          const zPush    = this.baseZ - this.smoothTip.z;   // positive when fingertip thrusts toward webcam!
+          const zVel     = this.prevZ - this.smoothTip.z;
+          const tipSpeed = Math.hypot(this.smoothTip.x - this.prevTip.x, this.smoothTip.y - this.prevTip.y);
+          const speedAcc = tipSpeed - this.smoothSpeed;
 
-          // Slowly adapt baseline scale & z when hand is calm
-          this.baseScale += (sc - this.baseScale) * 0.14;
-          this.baseZ += (this.smoothTip.z - this.baseZ) * 0.16;
+          // Visual feedback meter (0..1) so user can see poke sensitivity live
+          this.lastPokeMeter = Math.max(
+            0,
+            Math.min(1, Math.max(relSurge / 0.068, zPush / 0.032, tipSpeed / 0.042))
+          );
+
+          // Slow baseline EMA so gentle pokes are NEVER eaten before triggering!
+          this.baseScale += (sc - this.baseScale) * 0.05;
+          this.baseZ += (this.smoothTip.z - this.baseZ) * 0.06;
+          this.smoothSpeed += (tipSpeed - this.smoothSpeed) * 0.25;
           this.prevScale = sc;
           this.prevZ = this.smoothTip.z;
 
-          // Re-arm once hand settles back
-          if (scaleSurge < 0.008 && tipSpeed < 0.025) {
+          // Auto re-arm reliably once settled OR after 650ms (never gets stuck locked!)
+          if ((relSurge < 0.032 && tipSpeed < 0.020) || now - this.lastPokeMs > 650) {
             this.pokeArmed = true;
           }
 
           const isForwardPoke =
-            (scaleSurge > 0.017 && scaleVel > 0.005) ||
-            (dzImpulse > 0.022 && scaleVel > 0.002) ||
-            (tipSpeed > 0.056 && this.smoothTip.y > this.prevTip.y - 0.01);
+            (relSurge > 0.062 && relVel > 0.010) ||
+            (zPush > 0.030 && zVel > 0.007) ||
+            (tipSpeed > 0.038 && speedAcc > 0.015);
 
-          if (rightGrip.holding && this.pokeArmed && isForwardPoke && now - this.lastPokeMs > 540) {
+          if (effectivelyHolding && this.pokeArmed && isForwardPoke && now - this.lastPokeMs > 420) {
             this.lastPokeMs = now;
             this.pokeArmed = false;
-            this.pokeFlashUntil = now + 420;
+            this.pokeFlashUntil = now + 450;
+            // Re-center baseline right after cast so next poke triggers cleanly too!
+            this.baseScale = sc;
+            this.baseZ = this.smoothTip.z;
             this.cb.onWandCast?.(aimNdc);
           }
         }
-        tags.push(now < this.pokeFlashUntil ? '✨ 魔杖施法！' : (rightGrip.holding ? '右·持杖就绪' : '右·请握笔'));
-      } else {
-        this.smoothTip = null;
-        this.baseScale = null;
+        tags.push(now < this.pokeFlashUntil ? '✨ 魔杖施法！' : (effectivelyHolding ? '右·持杖就绪' : '右·请握笔'));
       }
 
       this._drawOverlay(leftLm, rightLm, rightGrip, now);

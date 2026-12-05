@@ -114,7 +114,7 @@ html, body {
   position: fixed;
   right: 16px;
   bottom: 78px;
-  width: 210px;
+  width: 260px;
   z-index: 22;
   background: rgba(10, 10, 18, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.22);
@@ -128,7 +128,7 @@ html, body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 5px 9px;
+  padding: 5px 10px;
   font-family: "Segoe UI", "PingFang SC", sans-serif;
   font-size: 11px;
   color: #fff2cc;
@@ -137,7 +137,7 @@ html, body {
 .cam-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #777; margin-right: 6px; }
 .cam-dot.live { background: #3ef28c; box-shadow: 0 0 8px #3ef28c; }
 .cam-dot.loading { background: #ffae32; box-shadow: 0 0 8px #ffae32; }
-.cam-stage { position: relative; width: 210px; height: 156px; background: #0a0912; }
+.cam-stage { position: relative; width: 260px; height: 195px; background: #0a0912; }
 #webcam-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); opacity: 0.78; }
 #hand-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #gesture-tag {
