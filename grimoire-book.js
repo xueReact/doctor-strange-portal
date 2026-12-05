@@ -547,14 +547,12 @@
         });
       });
 
-      // Ornate Leather Spine Cradle beneath the open book
+      // Ornate Leather Spine Cradle tucked cleanly behind the vertical spine crease (never pokes through parchment!)
       const spineMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.055, 0.055, PAGE_HEIGHT * 1.03, 14, 1, false, 0, Math.PI),
+        new THREE.CylinderGeometry(0.042, 0.042, PAGE_HEIGHT * 1.02, 12),
         new THREE.MeshStandardMaterial({ color: 0x2a1412, roughness: 0.65, metalness: 0.22 })
       );
-      spineMesh.rotation.z = Math.PI * 0.5;
-      spineMesh.rotation.y = Math.PI * 0.5;
-      spineMesh.position.set(0, 0, -0.02);
+      spineMesh.position.set(0, 0, -0.055);
       this.bookPivot.add(spineMesh);
 
       // Snap initial bone poses cleanly so Spread 1 is already gracefully open on frame 1!
