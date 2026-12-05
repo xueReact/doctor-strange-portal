@@ -463,12 +463,47 @@
         cm.depthTest = true;
         cm.depthWrite = true;
         cm.side = THREE.DoubleSide;
-        cm.color = new THREE.Color(cfg.colors.bodyTint);
-        cm.emissive = new THREE.Color(cfg.colors.emissiveWarm);
-        cm.emissiveIntensity = 1.05;
-        cm.roughness = 0.36;
-        cm.metalness = 0.12;
+        cm.color = new THREE.Color(0xffffff);
+        cm.emissive = new THREE.Color(0xff4206);
+        cm.emissiveIntensity = 0.65;
+        cm.roughness = 0.34;
+        cm.metalness = 0.18;
         cm.blending = THREE.NormalBlending;
+        // True Pure Red-Gold Fire Phoenix Shader Remap: converts every feather pixel (removing all green/pink from source texture!)
+        // into a blazing Deep Crimson -> Scarlet Flame -> Molten Imperial Gold fire gradient + Golden Fresnel Wing-Rim Glow!
+        cm.userData.uFireGlow = { value: 1.0 };
+        cm.onBeforeCompile = (shader) => {
+          shader.uniforms.uFireGlow = cm.userData.uFireGlow;
+          shader.fragmentShader = 'uniform float uFireGlow;\n' + shader.fragmentShader;
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <map_fragment>',
+            `
+            #include <map_fragment>
+            {
+              float plumLum = clamp(dot(diffuseColor.rgb, vec3(0.32, 0.56, 0.12)), 0.0, 1.0);
+              vec3 cDeepRed  = vec3(0.46, 0.02, 0.005);
+              vec3 cCrimson  = vec3(0.98, 0.16, 0.015);
+              vec3 cGold     = vec3(1.00, 0.78, 0.18);
+              vec3 fireCol   = mix(cDeepRed, cCrimson, smoothstep(0.08, 0.50, plumLum));
+              fireCol        = mix(fireCol, cGold, smoothstep(0.48, 0.92, plumLum));
+              diffuseColor.rgb = fireCol;
+            }
+            `
+          );
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <emissivemap_fragment>',
+            `
+            #include <emissivemap_fragment>
+            {
+              float fRim = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.0);
+              float lumE = clamp(dot(diffuseColor.rgb, vec3(0.4, 0.5, 0.1)), 0.0, 1.0);
+              vec3 rimCol = mix(vec3(1.0, 0.24, 0.02), vec3(1.0, 0.84, 0.26), smoothstep(0.25, 0.85, lumE + fRim * 0.5));
+              totalEmissiveRadiance = rimCol * (0.48 + lumE * 0.65 + fRim * 1.15) * uFireGlow;
+            }
+            `
+          );
+        };
+        cm.customProgramCacheKey = () => 'phoenix_pure_red_gold_v2';
         clonedMats.push(cm);
         return cm;
       });
@@ -559,6 +594,7 @@
         for (let i = 0; i < clonedMats.length; i++) {
           clonedMats[i].opacity = a;
           clonedMats[i].emissiveIntensity = emissiveMult;
+          if (clonedMats[i].userData?.uFireGlow) clonedMats[i].userData.uFireGlow.value = emissiveMult;
           clonedMats[i].depthWrite = a > 0.65;
         }
       },

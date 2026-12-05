@@ -604,7 +604,7 @@
         new THREE.CylinderGeometry(0.045, 0.045, PAGE_HEIGHT * 1.02, 12),
         new THREE.MeshStandardMaterial({ color: 0x26120e, roughness: 0.86, metalness: 0.08 })
       );
-      spineMesh.position.set(0, 0, -0.068);
+      spineMesh.position.set(-0.068, 0, 0);
       this.bookPivot.add(spineMesh);
 
       for (let step = 0; step < 32; step++) this.update(0.05, 0);
@@ -663,9 +663,18 @@
         turningTime = Math.sin(turningTime * Math.PI);
 
         let targetRotation = opened ? -Math.PI / 2 : Math.PI / 2;
-        targetRotation += THREE.MathUtils.degToRad(sh.number * 0.55);
+        // True physical book stack ordering in bookPivot space (+X faces viewer, +Z is left, -Z is right):
+        // Top open left page (delayedPage-1) and top open right page (delayedPage) sit at stackDepth = 0 (closest to viewer).
+        const stackDepth = opened ? Math.max(0, (this.delayedPage - 1) - sh.number) : Math.max(0, sh.number - this.delayedPage);
+        // Subtle natural page-stack fan angle so deeper pages tuck slightly behind (-X)
+        targetRotation += THREE.MathUtils.degToRad((opened ? -1 : 1) * stackDepth * 0.28);
 
-        sh.mesh.position.z = -sh.number * PAGE_DEPTH + this.delayedPage * PAGE_DEPTH;
+        // Stack strictly along bookPivot X (-X = deeper behind top pages, +X = lift turning page cleanly toward viewer)
+        const targetX = -stackDepth * PAGE_DEPTH * 2.2 + turningTime * PAGE_DEPTH * 5.5;
+        sh.group.position.x += (targetX - sh.group.position.x) * Math.min(1, clampedDt * 20);
+        sh.group.position.z = 0;
+        sh.mesh.position.z = 0;
+        sh.mesh.renderOrder = turningTime > 0.05 ? 25 : Math.max(1, 20 - stackDepth);
 
         const bones = sh.bones;
         for (let i = 0; i < bones.length; i++) {

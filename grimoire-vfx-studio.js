@@ -185,37 +185,41 @@
     return geo;
   }
 
-  // 2b) Sculpted Faceted Glacial Crystal Obelisk Geometry (chiseled hexagonal prism + sharp crystalline crown!)
-  function createCrystalObeliskGeo(radius, height) {
-    const geo = new THREE.CylinderGeometry(radius * 0.72, radius * 1.08, height, 6, 4, false);
+  // 2b) Sculpted Faceted Irregular Glacial Crystal Geometry (flat-shaded diamond facets, NEVER smooth plastic cones!)
+  function createCrystalObeliskGeo(radius, height, seed = 1) {
+    const raw = new THREE.CylinderGeometry(radius * 0.58, radius * 1.02, height, 6, 4, false);
+    const geo = raw.toNonIndexed(); // Hard flat-shaded crystal facets!
+    raw.dispose();
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
       const hn = Math.max(0, Math.min(1, (y + height * 0.5) / height));
-      // Chiseled waist swell at 35% height tapering cleanly to a razor-sharp crystal spire above 70%!
-      const profile = hn > 0.70 ? Math.max(0.02, 1.0 - ((hn - 0.70) / 0.30) * 0.98) : (0.95 + Math.sin(hn * Math.PI) * 0.25);
-      pos.setXYZ(i, x * profile, y + height * 0.5, z * profile);
+      const ang = Math.atan2(z, x);
+      const asym = 0.85 + 0.25 * Math.sin(ang * 2.0 + seed * 1.7);
+      const profile = hn > 0.68
+        ? Math.max(0.015, 1.0 - ((hn - 0.68) / 0.32) * 0.985)
+        : (0.92 + Math.sin(hn * Math.PI) * 0.22);
+      pos.setXYZ(i, x * profile * asym, y + height * 0.5, z * profile * asym);
     }
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
     return geo;
   }
 
-  // 2c) Fresnel Translucent Glacial Crystal Shader (deep sapphire interior + blazing cyan-white faceted rim!)
-  function createGlacialCrystalMat(tex) {
+  // 2c) True Glassy Refractive Glacial Ice Shader (Pierre Glass.png + FractalNoise_1 + Transparent Core + Diamond Specular!)
+  function createGlacialCrystalMat(glassTex, noiseTex) {
     return new THREE.ShaderMaterial({
       uniforms: {
-        uTex:   { value: tex },
+        uGlass: { value: glassTex },
+        uNoise: { value: noiseTex },
         uTime:  { value: 0 },
-        uAlpha: { value: 0.94 },
-        uDeep:  { value: new THREE.Color(0x09366e) },
-        uMid:   { value: new THREE.Color(0x28b8f0) },
-        uRim:   { value: new THREE.Color(0xd8fcff) },
+        uAlpha: { value: 1.0 },
       },
       transparent: true,
       depthTest: true,
-      depthWrite: true,
-      side: THREE.FrontSide,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.NormalBlending,
       vertexShader: `
         varying vec2 vUv;
         varying vec3 vNormalV;
@@ -229,29 +233,176 @@
         }
       `,
       fragmentShader: `
-        uniform sampler2D uTex;
+        uniform sampler2D uGlass;
+        uniform sampler2D uNoise;
         uniform float uTime;
         uniform float uAlpha;
-        uniform vec3 uDeep;
-        uniform vec3 uMid;
-        uniform vec3 uRim;
         varying vec2 vUv;
         varying vec3 vNormalV;
         varying vec3 vViewDir;
         void main() {
-          float fres = pow(1.0 - abs(dot(normalize(vNormalV), normalize(vViewDir))), 2.1);
-          vec4 ts = texture2D(uTex, vec2(vUv.x * 1.5, fract(vUv.y - uTime * 0.15)));
-          float vein = max(ts.r, max(ts.g, ts.b)) * ts.a;
-          float tipGlow = smoothstep(0.55, 0.98, vUv.y);
-          vec3 col = mix(uDeep, uMid, clamp(0.28 + vein * 0.55 + tipGlow * 0.45, 0.0, 1.0));
-          col = mix(col, uRim, clamp(fres * 1.15 + tipGlow * 0.38, 0.0, 1.0));
-          gl_FragColor = vec4(col * (1.05 + fres * 0.55), uAlpha);
+          vec3 N = normalize(vNormalV);
+          vec3 V = normalize(vViewDir);
+          float ndotv = abs(dot(N, V));
+          float fres = pow(1.0 - ndotv, 2.4);
+
+          // Crisp crystalline diamond specular glints from twin moon/arcane light directions
+          vec3 H1 = normalize(normalize(vec3(0.4, 0.8, 0.5)) + V);
+          vec3 H2 = normalize(normalize(vec3(-0.6, 0.5, 0.6)) + V);
+          float spec = pow(max(dot(N, H1), 0.0), 72.0) * 1.4 + pow(max(dot(N, H2), 0.0), 48.0) * 0.9;
+
+          // Internal frozen fracture veins (Pierre Glass + FractalNoise)
+          vec4 g = texture2D(uGlass, vUv * 1.8);
+          vec4 n = texture2D(uNoise, vec2(vUv.x * 2.2, fract(vUv.y * 1.6 - uTime * 0.08)));
+          float crack = pow(max(g.r, g.g) * n.r, 0.85);
+          float tipFrost = smoothstep(0.62, 0.98, vUv.y);
+
+          vec3 colDeep  = vec3(0.05, 0.24, 0.56);
+          vec3 colFrost = vec3(0.32, 0.84, 1.00);
+          vec3 colEdge  = vec3(0.92, 0.99, 1.00);
+
+          vec3 col = mix(colDeep, colFrost, clamp(0.22 + crack * 0.72 + tipFrost * 0.45, 0.0, 1.0));
+          col = mix(col, colEdge, clamp(fres * 1.1 + spec * 0.85, 0.0, 1.0));
+          // True translucent glass ice: see-through interior (0.30) + opaque bright crystal facet edges (0.94)!
+          float alpha = clamp((0.26 + fres * 0.72 + crack * 0.28 + spec * 0.45) * uAlpha, 0.0, 0.95);
+          gl_FragColor = vec4(col * (1.05 + spec * 0.65), alpha);
         }
       `,
     });
   }
 
-  // 2d) Multi-Chromatic Volumetric Northern Lights Aurora Curtain Shader (Emerald -> Cyan -> Violet -> Magenta, ZERO hard box edges!)
+  // 2d) Custom High-Craft GLSL Staring Abyssal Demon Eye Shader (Dilating Slit Pupil + Swirling Crimson-Violet Iris!)
+  function createAbyssalEyeCoreMat(noiseTex) {
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uNoise: { value: noiseTex },
+        uTime:  { value: 0 },
+        uAlpha: { value: 1.0 },
+        uOpen:  { value: 1.0 },
+        uFlare: { value: 0.0 },
+      },
+      transparent: true,
+      depthTest: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.NormalBlending,
+      vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform sampler2D uNoise;
+        uniform float uTime;
+        uniform float uAlpha;
+        uniform float uOpen;
+        uniform float uFlare;
+        varying vec2 vUv;
+
+        void main() {
+          vec2 p = (vUv - 0.5) * 2.0;
+          // Almond demon-eye silhouette controlled smoothly by uOpen (opens wide -> snaps shut before implosion!)
+          float arch = (1.0 - p.x * p.x) * max(0.03, uOpen * 0.76);
+          float eyelid = abs(p.y) - arch;
+          if (eyelid > 0.14 || abs(p.x) > 0.98) discard;
+
+          float r = length(p * vec2(1.0, 1.15));
+          float ang = atan(p.y, p.x);
+          float n1 = texture2D(uNoise, vec2(fract(ang / 6.283 + uTime * 0.12), fract(r * 1.4 - uTime * 0.35))).r;
+          float n2 = texture2D(uNoise, vec2(fract(p.x * 1.2 + uTime * 0.2), fract(p.y * 1.2 - uTime * 0.18))).r;
+
+          // Pitch-black vertical cat/demon slit pupil that subtly breathes & scans!
+          float scanX = sin(uTime * 3.2) * 0.07;
+          vec2 pp = p - vec2(scanX, 0.0);
+          float slitW = 0.065 + 0.025 * sin(uTime * 6.0) + uFlare * 0.08;
+          float slit = smoothstep(slitW, slitW + 0.04, abs(pp.x) / max(0.05, 1.0 - pp.y * pp.y * 3.8));
+          float pupilMask = (abs(pp.y) < 0.44) ? slit : 1.0;
+
+          // Swirling crimson-magenta burning iris fibres + dark abyssal sclera
+          float irisRing = smoothstep(0.56, 0.36, r) * smoothstep(0.10, 0.22, r);
+          float irisRim  = exp(-abs(r - 0.46) * 18.0);
+          vec3 sclera = mix(vec3(0.04, 0.01, 0.09), vec3(0.28, 0.04, 0.46), n2);
+          vec3 iris   = mix(vec3(0.75, 0.04, 0.38), vec3(1.55, 0.32, 0.92), n1);
+          iris = mix(iris, vec3(1.8, 0.92, 0.55), clamp(irisRim * 0.9 + uFlare * 0.8, 0.0, 1.0));
+
+          vec3 col = mix(sclera, iris, irisRing);
+          // Pitch black demon slit pupil!
+          col = mix(vec3(0.01, 0.0, 0.02), col, pupilMask);
+          // Burning violet-crimson eyelid edge rim
+          float lidGlow = exp(-abs(eyelid) * 18.0);
+          col += vec3(1.35, 0.22, 0.95) * lidGlow * (1.0 + uFlare);
+
+          float mask = smoothstep(0.12, -0.02, eyelid) * smoothstep(0.98, 0.78, abs(p.x));
+          float outA = clamp((mask * 0.95 + lidGlow * 0.85) * uAlpha, 0.0, 0.98);
+          if (outA < 0.02) discard;
+          gl_FragColor = vec4(col, outA);
+        }
+      `,
+    });
+  }
+
+  // 2e) Forged Divine Metallic Celestial Greatsword Builder (ZERO cartoon plastic! Real beveled steel + energy fuller!)
+  function createForgedCelestialSword(bladeTex, isGoldAccent) {
+    const g = new THREE.Group();
+
+    // Sculpted 4-facet beveled diamond-profile tapered sword blade (pointing forward along +Z!)
+    const bladeLen = 3.4;
+    const wBase = 0.16, wMid = 0.19, thick = 0.048;
+    const verts = new Float32Array([
+      // 4 diamond cross-section triangles from guard (z=0) -> mid (z=2.4) -> razor needle tip (z=3.4)
+      -wBase,0,0,   0,thick,0,    -wMid,0,2.4,   0,thick,0,    0,thick*0.85,2.4,  -wMid,0,2.4,
+       0,thick,0,   wBase,0,0,     wMid,0,2.4,   0,thick,0,    wMid,0,2.4,        0,thick*0.85,2.4,
+      -wBase,0,0,  -wMid,0,2.4,    0,-thick,0,   0,-thick,0,  -wMid,0,2.4,        0,-thick*0.85,2.4,
+       wBase,0,0,   0,-thick,0,    wMid,0,2.4,   0,-thick,0,   0,-thick*0.85,2.4, wMid,0,2.4,
+      // Razor tip pyramid
+      -wMid,0,2.4,  0,thick*0.85,2.4,   0,0,bladeLen,
+       0,thick*0.85,2.4, wMid,0,2.4,    0,0,bladeLen,
+       wMid,0,2.4,  0,-thick*0.85,2.4,  0,0,bladeLen,
+       0,-thick*0.85,2.4,-wMid,0,2.4,   0,0,bladeLen,
+    ]);
+    const bladeGeo = new THREE.BufferGeometry();
+    bladeGeo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+    bladeGeo.computeVertexNormals();
+    const steelMat = new THREE.MeshStandardMaterial({
+      color: isGoldAccent ? 0xffe4a8 : 0xdaf2ff,
+      metalness: 0.96,
+      roughness: 0.12,
+      emissive: isGoldAccent ? 0xd88814 : 0x1e88e8,
+      emissiveIntensity: 0.45,
+      flatShading: true,
+    });
+    const blade = new THREE.Mesh(bladeGeo, steelMat);
+
+    // Ornate swept winged golden crossguard & crystal pommel
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xf2c864, metalness: 0.94, roughness: 0.16, emissive: 0x7c4808, emissiveIntensity: 0.35,
+    });
+    const guardL = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.12), goldMat);
+    guardL.position.set(-0.22, 0, -0.02); guardL.rotation.y = 0.28;
+    const guardR = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.12), goldMat);
+    guardR.position.set(0.22, 0, -0.02);  guardR.rotation.y = -0.28;
+    const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.65, 8), goldMat);
+    hilt.rotation.x = Math.PI * 0.5; hilt.position.z = -0.36;
+    const pommel = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), goldMat);
+    pommel.position.z = -0.72;
+
+    // Luminous translucent energy fuller & blade aura sheath (Effekseer SwordLine glow!)
+    const auraMat = createStudioMat(bladeTex, {
+      edgeColor: isGoldAccent ? 0xd87408 : 0x0e64e8,
+      midColor: isGoldAccent ? 0xffe068 : 0x52e8ff,
+      coreColor: 0xffffff, scrollY: -3.2, gain: 1.35,
+    });
+    const auraGeo = new THREE.PlaneGeometry(0.54, 3.6);
+    auraGeo.rotateX(Math.PI * 0.5);
+    auraGeo.translate(0, 0, 1.75);
+    const aura1 = new THREE.Mesh(auraGeo, auraMat);
+    const aura2 = new THREE.Mesh(auraGeo, auraMat);
+    aura2.userData.sharedGeo = true;
+    aura2.userData.sharedMat = true;
+    aura2.rotation.z = Math.PI * 0.5;
+    aura1.renderOrder = 14; aura2.renderOrder = 14;
+
+    g.add(blade, guardL, guardR, hilt, pommel, aura1, aura2);
+    return { group: g, auraMat };
+  }
+
+  // 2f) Elegantly Framed Multi-Chromatic Volumetric Aurora Curtain Shader (Emerald -> Cyan -> Royal Violet -> Magenta!)
   function createVolumetricAuroraMat(auroraTex) {
     return new THREE.ShaderMaterial({
       uniforms: {
@@ -270,9 +421,8 @@
         void main() {
           vUv = uv;
           vec3 p = position;
-          float wave = sin(uv.x * 7.5 + uTime * 1.4) * 3.8 + cos(uv.x * 13.0 - uTime * 0.9) * 1.8;
-          p.z += wave;
-          p.y += sin(uv.x * 5.0 - uTime * 1.1) * 1.6;
+          p.z += sin(uv.x * 6.5 + uTime * 1.3) * 2.4 + cos(uv.x * 11.0 - uTime * 0.9) * 1.0;
+          p.y += sin(uv.x * 4.5 - uTime * 1.0) * 0.9;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
         }
       `,
@@ -291,31 +441,28 @@
         }
 
         void main() {
-          // Shimmering vertical magnetic curtain rays
-          float xShift = vUv.x * 16.0 + uTime * 0.65;
-          float ray1 = sin(xShift * 2.1 + noise(vec2(vUv.x * 6.0, uTime * 0.4)) * 3.5) * 0.5 + 0.5;
-          float ray2 = sin(xShift * 4.7 - uTime * 1.4) * 0.5 + 0.5;
-          vec4 ts = texture2D(uTex, vec2(fract(vUv.x * 2.4 + uTime * 0.08), vUv.y));
+          float xShift = vUv.x * 14.0 + uTime * 0.55;
+          float ray1 = sin(xShift * 2.2 + noise(vec2(vUv.x * 5.0, uTime * 0.4)) * 3.2) * 0.5 + 0.5;
+          float ray2 = sin(xShift * 4.8 - uTime * 1.3) * 0.5 + 0.5;
+          vec4 ts = texture2D(uTex, vec2(fract(vUv.x * 2.0 + uTime * 0.07), vUv.y));
           float texVal = max(ts.r, max(ts.g, ts.b)) * ts.a;
 
-          float curtain = pow(ray1 * 0.6 + ray2 * 0.4, 1.35) * (0.65 + texVal * 0.65);
-          // Smooth bottom luminous edge -> tall ethereal fade upward -> zero horizontal hard edges!
-          float vFade = smoothstep(0.0, 0.22, vUv.y) * pow(1.0 - smoothstep(0.28, 1.0, vUv.y), 1.35);
-          float hFade = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x);
+          float curtain = pow(ray1 * 0.62 + ray2 * 0.38, 1.45) * (0.6 + texVal * 0.65);
+          float vFade = smoothstep(0.0, 0.24, vUv.y) * pow(1.0 - smoothstep(0.28, 1.0, vUv.y), 1.45);
+          float hFade = smoothstep(0.0, 0.24, vUv.x) * smoothstep(1.0, 0.76, vUv.x);
 
-          // True multi-chromatic Northern Lights palette (Emerald -> Electric Cyan -> Royal Violet -> Rose Magenta!)
-          vec3 cGreen   = vec3(0.12, 1.00, 0.56);
-          vec3 cCyan    = vec3(0.16, 0.86, 1.00);
-          vec3 cViolet  = vec3(0.58, 0.24, 1.00);
-          vec3 cMagenta = vec3(1.00, 0.26, 0.74);
+          vec3 cGreen   = vec3(0.08, 0.96, 0.52);
+          vec3 cCyan    = vec3(0.14, 0.78, 1.00);
+          vec3 cViolet  = vec3(0.56, 0.18, 0.98);
+          vec3 cMagenta = vec3(0.96, 0.22, 0.68);
 
-          vec3 col = mix(cGreen, cCyan, smoothstep(0.10, 0.44, vUv.y));
-          col = mix(col, cViolet, smoothstep(0.40, 0.76, vUv.y));
-          col = mix(col, cMagenta, smoothstep(0.72, 0.96, vUv.y) * (0.5 + 0.5 * ray1));
+          vec3 col = mix(cGreen, cCyan, smoothstep(0.12, 0.44, vUv.y));
+          col = mix(col, cViolet, smoothstep(0.42, 0.74, vUv.y));
+          col = mix(col, cMagenta, smoothstep(0.70, 0.95, vUv.y) * (0.45 + 0.55 * ray1));
 
-          float alpha = clamp((0.26 + curtain * 0.72) * vFade * hFade * uAlpha, 0.0, 0.78);
+          float alpha = clamp((0.24 + curtain * 0.78) * vFade * hFade * uAlpha, 0.0, 0.82);
           if (alpha < 0.01) discard;
-          gl_FragColor = vec4(col * (1.02 + curtain * 0.36), alpha);
+          gl_FragColor = vec4(col * (1.05 + curtain * 0.35), alpha);
         }
       `,
     });
@@ -482,90 +629,57 @@
       }
     }
 
-    // ==================== I · 苍穹剑舞 (COLOSSAL ANIME/EFFEKSEER FULL-FACING TRIPLE DIMENSION SLASHES!) ====================
+    // ==================== I · 苍穹剑舞 (EFFEKSEER PIERRE SWORD-MOONLIGHT 3-COMBO SWEEPING CRESCENT ARCS!) ====================
     castCaelumSlash(start, dest, ctx) {
       ctx.audio?.playTornado?.();
       const root = new THREE.Group();
       this.scene.add(root);
       const center = dest.clone();
-      center.y = Math.max(3.6, center.y + 1.2);
+      center.y = Math.max(3.6, center.y + 1.1);
       const ground = new THREE.Vector3(dest.x, 0.36, dest.z);
 
-      // Stage 1: Crisp Glowing Effekseer MagicCircle1 Sword-Seal locking onto the target!
-      const sealMat = createStudioMat(getStudioTex('eff_MagicCircle1.png'), {
-        edgeColor: 0x0e44cc, midColor: 0x38d8ff, coreColor: 0xeaffff, spin: 2.8, gain: 1.25,
-      });
-      const seal = new THREE.Mesh(new THREE.PlaneGeometry(11, 11), sealMat);
-      seal.rotation.x = -Math.PI * 0.5;
-      seal.position.copy(ground);
-      root.add(seal);
-
-      // Stage 2: 3 COLOSSAL Camera-Facing Sculpted Bowed Crescent Slashes (12m -> 17m wide! NEVER edge-on!)
+      // 3 Razor-Sharp Physically Sweeping 180° Curved Crescent Sword Arcs (Pierre Line4 + Kenney slash_02!)
+      // Tilted ~52° facing the camera so the sweeping crescent moon silhouette is 100% razor-clear!
       const slashDefs = [
-        { delay: 0.06, rotZ:  0.64, size: 12.8, tex: 'k_slash_02.png',      inkEdge: 0x081a5c, mid: 0x26d4ff, core: 0xeaffff, riftLen: 11.5 },
-        { delay: 0.26, rotZ: -0.64, size: 14.2, tex: 'k_slash_01.png',      inkEdge: 0x380c72, mid: 0xffa030, core: 0xfff8d8, riftLen: 12.5 },
-        { delay: 0.48, rotZ:  0.04, size: 17.5, tex: 'eff_SwordLine01.png', inkEdge: 0x083882, mid: 0x48f0ff, core: 0xffffff, riftLen: 15.5 },
+        { delay: 0.04, tiltX: 0.88, tiltZ:  0.48, r: 5.2, w: 2.4, sweepStart: -1.6, sweepEnd:  1.4, tex: 'ef2_01_Pi_Line4.png', edge: 0x062478, mid: 0x18c4ff, core: 0xd8faff },
+        { delay: 0.24, tiltX: 0.88, tiltZ: -0.48, r: 6.0, w: 2.7, sweepStart:  1.6, sweepEnd: -1.4, tex: 'ef2_01_Pi_Line3.png', edge: 0x480e88, mid: 0xffa628, core: 0xfff6d2 },
+        { delay: 0.46, tiltX: 0.72, tiltZ:  0.00, r: 7.4, w: 3.3, sweepStart: -1.9, sweepEnd:  1.7, tex: 'k_slash_02.png',      edge: 0x06389c, mid: 0x38ecff, core: 0xffffff },
       ];
       const slashes = slashDefs.map((d) => {
-        const g = new THREE.Group();
-        g.position.copy(center);
+        const pivot = new THREE.Group();
+        pivot.position.copy(center);
 
-        // Bowed 3D crescent plane (curves subtly in Z so it feels volumetric!)
-        const geo = new THREE.PlaneGeometry(d.size, d.size, 12, 4);
-        const pos = geo.attributes.position;
-        for (let i = 0; i < pos.count; i++) {
-          const x = pos.getX(i);
-          pos.setZ(i, -Math.pow(x / (d.size * 0.5), 2) * 1.8);
-        }
-        geo.computeBoundingSphere();
-
-        // Layer A: Dark-ink NormalBlending backdrop shell (RealTimeVFX contrast secret so bright core pops!)
-        const darkMat = createStudioMat(getStudioTex(d.tex), {
-          edgeColor: 0x060c24, midColor: d.inkEdge, coreColor: d.inkEdge,
-          warp: 0.03, gain: 1.0, additive: false, darkMode: true,
+        const swing = new THREE.Group();
+        const geo = createCurvedSlashGeo(d.r, Math.PI * 1.05, d.w, 36);
+        // Dark-Ink Outer Shadow Blade (NormalBlending -> razor-sharp anime silhouette contrast!)
+        const inkMat = createStudioMat(getStudioTex(d.tex, true), {
+          edgeColor: 0x040818, midColor: d.edge, coreColor: d.edge,
+          scrollX: -2.0, gain: 0.95, additive: false, darkMode: true,
         });
-        const darkMesh = new THREE.Mesh(geo, darkMat);
-        darkMesh.scale.setScalar(1.08);
-        darkMesh.position.z = -0.15;
-        darkMesh.renderOrder = 13;
+        const inkMesh = new THREE.Mesh(geo, inkMat);
+        inkMesh.scale.setScalar(1.07);
+        inkMesh.position.y = -0.08;
+        inkMesh.renderOrder = 13;
 
-        // Layer B: Blazing UV-eroding crescent core!
-        const coreMat = createStudioMat(getStudioTex(d.tex), {
-          edgeColor: d.inkEdge, midColor: d.mid, coreColor: d.core,
-          warp: 0.04, gain: 1.48,
+        // Blazing Electric-Cyan / Gold Core Crescent Blade!
+        const coreMat = createStudioMat(getStudioTex(d.tex, true), {
+          edgeColor: d.edge, midColor: d.mid, coreColor: d.core,
+          scrollX: -2.8, warp: 0.025, gain: 1.32,
         });
         const coreMesh = new THREE.Mesh(geo, coreMat);
         coreMesh.userData.sharedGeo = true;
         coreMesh.renderOrder = 15;
 
-        // Layer C: Razor-sharp Dimensional Cut Scar hovering along the slice axis!
-        const scarGeo = new THREE.PlaneGeometry(d.riftLen, 0.55);
-        const scarMat = createStudioMat(getStudioTex('eff_LazerMain01.png', true), {
-          edgeColor: d.inkEdge, midColor: d.mid, coreColor: 0xffffff, scrollX: -3.2, gain: 1.45,
-        });
-        const scarMesh = new THREE.Mesh(scarGeo, scarMat);
-        scarMesh.renderOrder = 16;
-
-        g.add(darkMesh, coreMesh, scarMesh);
-        g.visible = false;
-        root.add(g);
-        return { g, darkMat, coreMat, scarMat, scarMesh, def: d, started: false };
+        swing.add(inkMesh, coreMesh);
+        pivot.add(swing);
+        pivot.visible = false;
+        root.add(pivot);
+        return { pivot, swing, inkMat, coreMat, def: d, started: false };
       });
 
-      // Stage 3: Towering Vertical Judgment Cleave Pillar + 2 Concentric Effekseer Shockwave Rings!
-      const pillarGeo = createVortexFunnelGeo(1.0, 3.2, 14.5, 22, 8);
-      const pillarMat = createStudioMat(getStudioTex('eff_LazerMain02.png', true), {
-        edgeColor: 0x0a44c8, midColor: 0x48e4ff, coreColor: 0xfff8de,
-        scrollY: -3.6, repeatX: 2.0, repeatY: 1.5, gain: 1.25,
-      });
-      const pillar = new THREE.Mesh(pillarGeo, pillarMat);
-      pillar.position.copy(ground);
-      pillar.visible = false;
-      pillar.renderOrder = 14;
-      root.add(pillar);
-
-      const ringMat = createStudioMat(getStudioTex('eff_Shock_wave_ring001.png'), {
-        edgeColor: 0x1054d8, midColor: 0x52e4ff, coreColor: 0xfff6dc, gain: 1.38,
+      // Effekseer AndrewFM Double-Shockwave Ground Cleave Ring on Finale!
+      const ringMat = createStudioMat(getStudioTex('ef2_01_An_double-shockwave.png'), {
+        edgeColor: 0x0c44cc, midColor: 0x42e4ff, coreColor: 0xfff4d4, gain: 1.35,
       });
       const ring = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), ringMat);
       ring.rotation.x = -Math.PI * 0.5;
@@ -573,338 +687,377 @@
       ring.visible = false;
       root.add(ring);
 
-      const light = new THREE.PointLight(0x4ee8ff, 3.6, 18);
+      const light = new THREE.PointLight(0x46e0ff, 3.2, 18);
       light.position.copy(center);
       root.add(light);
 
-      let finaleDone = false;
+      let finaleAt = -1;
       this._pushEffect({
-        age: 0, dur: 1.55,
+        age: 0, dur: 1.45,
         update: (dt, age, p, camera) => {
-          sealMat.uniforms.uTime.value = age;
-          const sealFade = p > 0.72 ? Math.max(0, 1 - (p - 0.72) / 0.28) : Math.min(1, age / 0.18);
-          sealMat.uniforms.uAlpha.value = sealFade * 0.85;
-          seal.scale.setScalar(0.4 + Math.min(1, age / 0.25) * 0.75);
-
           slashes.forEach((sl, idx) => {
             const loc = age - sl.def.delay;
-            if (loc < 0 || loc > 0.85) { sl.g.visible = false; return; }
+            if (loc < 0 || loc > 0.72) { sl.pivot.visible = false; return; }
             if (!sl.started) {
               sl.started = true;
-              ctx.audio?._noise?.(0.20, 'bandpass', 1700 + idx * 380, 480, 0.26, 0);
-              ctx.onShake?.(0.18 + idx * 0.05);
+              ctx.audio?._noise?.(0.18, 'bandpass', 1800 + idx * 360, 460, 0.24, 0);
+              ctx.onShake?.(0.16 + idx * 0.04);
               if (idx === 2) {
-                finaleDone = true;
-                pillar.visible = true;
+                finaleAt = age;
                 ring.visible = true;
                 ctx.onImpact?.(ground, 9.0, 0x4ee8ff);
-                ctx.vfx?.spawnScorchDecal?.(ground, { color: 0x38ccff, size: 8.8, icy: true, duration: 4.5 });
+                ctx.vfx?.spawnScorchDecal?.(ground, { color: 0x32ccff, size: 9.0, icy: true, duration: 4.5 });
               }
             }
-            sl.g.visible = true;
-            if (camera) sl.g.quaternion.copy(camera.quaternion);
-            sl.g.rotateZ(sl.def.rotZ);
-            const k = loc / 0.85;
-            // Snappy anime whip-sweep expansion across target!
-            const sweep = Math.min(1, loc / 0.14);
-            const ease = 1 - Math.pow(1 - sweep, 3);
-            sl.g.scale.set(0.25 + ease * 0.92, 0.45 + ease * 0.65, 1.0);
-            const fade = k > 0.35 ? Math.max(0, 1 - (k - 0.35) / 0.65) : 1.0;
+            sl.pivot.visible = true;
+            if (camera) {
+              sl.pivot.lookAt(camera.position.x, center.y, camera.position.z);
+              sl.pivot.rotateX(sl.def.tiltX);
+              sl.pivot.rotateZ(sl.def.tiltZ);
+            }
+            const k = loc / 0.72;
+            const swingEase = 1 - Math.pow(1 - Math.min(1, k * 2.4), 3);
+            sl.swing.rotation.y = THREE.MathUtils.lerp(sl.def.sweepStart, sl.def.sweepEnd, swingEase);
+            const fade = k > 0.40 ? Math.max(0, 1 - (k - 0.40) / 0.60) : Math.min(1, k * 6.0);
 
-            sl.darkMat.uniforms.uTime.value = loc;
-            sl.darkMat.uniforms.uAlpha.value = fade * 0.72;
-            sl.darkMat.uniforms.uDissolve.value = (1 - fade) * 0.85;
+            sl.inkMat.uniforms.uTime.value = loc;
+            sl.inkMat.uniforms.uAlpha.value = fade * 0.76;
+            sl.inkMat.uniforms.uDissolve.value = k > 0.45 ? (k - 0.45) * 1.6 : 0;
             sl.coreMat.uniforms.uTime.value = loc;
-            sl.coreMat.uniforms.uAlpha.value = fade * 0.96;
-            sl.coreMat.uniforms.uDissolve.value = (1 - fade) * 0.85;
-            sl.scarMat.uniforms.uTime.value = loc;
-            sl.scarMat.uniforms.uAlpha.value = fade * 0.92;
-            sl.scarMesh.scale.set(ease, Math.max(0.08, fade), 1);
+            sl.coreMat.uniforms.uAlpha.value = fade * 0.94;
+            sl.coreMat.uniforms.uDissolve.value = k > 0.45 ? (k - 0.45) * 1.6 : 0;
           });
 
-          if (finaleDone) {
-            const fp = Math.min(1, (age - 0.48) / 0.95);
-            const rise = Math.min(1, fp * 5.0);
-            const fade = Math.max(0, 1 - Math.pow(fp, 1.35));
-            pillarMat.uniforms.uTime.value = age;
-            pillarMat.uniforms.uAlpha.value = fade * 0.86;
-            pillarMat.uniforms.uDissolve.value = fp * 0.85;
-            pillar.scale.set(0.6 + rise * 0.55, Math.max(0.05, rise), 0.6 + rise * 0.55);
-            pillar.rotation.y = age * 3.2;
-
+          if (finaleAt >= 0) {
+            const fp = Math.min(1, (age - finaleAt) / 0.72);
             ring.scale.setScalar(2.5 + Math.pow(fp, 0.5) * 16.5);
-            ringMat.uniforms.uAlpha.value = fade * 0.92;
-            ringMat.uniforms.uDissolve.value = fp * 0.8;
-            light.intensity = 4.2 * fade;
+            ringMat.uniforms.uAlpha.value = (1 - fp) * 0.92;
+            ringMat.uniforms.uDissolve.value = fp * 0.75;
+            light.intensity = 3.8 * (1 - fp);
           }
         },
         dispose: () => disposeTree(this.scene, root),
       });
     }
 
-    // ==================== III · 圣耀天枪 (EFFEKSEER TRIPLE MAGIC-CIRCLE HYPERBEAM) ====================
+    // ==================== III · 圣耀天枪 (6-CANNON ORBITAL CONVERGING HYPERBEAM JUDGMENT!) ====================
     castSolarHyperbeam(start, dest, ctx) {
       ctx.audio?.playTimeRewind?.();
       const root = new THREE.Group();
       this.scene.add(root);
-      const dir = dest.clone().sub(start).normalize();
-      const beamLen = Math.max(8, start.distanceTo(dest));
+      const isLow = this.cfg.quality === 'low';
+      const focus = dest.clone();
+      focus.y = Math.max(2.2, focus.y + 0.6);
+      const ground = new THREE.Vector3(dest.x, 0.38, dest.z);
 
-      // Stage 1: 3 Concentric Counter-Rotating Effekseer Holy Magic Circles staged in crisp 3D depth along the firing axis!
-      const circles = [
-        { d: 3.2, sz: 2.5, tex: 'eff_MagicCircle2.png', spin: 2.4, edge: 0xc86a08, mid: 0xffd24c, core: 0xfff8dc },
-        { d: 6.2, sz: 3.4, tex: 'eff_MagicCircle5.png', spin: -1.9, edge: 0x1a78d8, mid: 0x74e8ff, core: 0xeaffff },
-        { d: 9.2, sz: 2.8, tex: 'k_twirl_01.png',       spin: 3.4, edge: 0xd88814, mid: 0xffe072, core: 0xfff8dc },
-      ].map((c) => {
-        const mat = createStudioMat(getStudioTex(c.tex), {
-          edgeColor: c.edge, midColor: c.mid, coreColor: c.core, spin: c.spin, gain: 1.15,
+      // 6 Angled Orbital Effekseer Magic-Circle Cannons positioned HIGH & WIDE around target (100% side-angle visibility!)
+      const gateOffsets = [
+        new THREE.Vector3(-12, 11,  3),
+        new THREE.Vector3( 12, 11,  3),
+        new THREE.Vector3( -9, 15, -5),
+        new THREE.Vector3(  9, 15, -5),
+        new THREE.Vector3(-14,  6, -2),
+        new THREE.Vector3( 14,  6, -2),
+      ].slice(0, isLow ? 4 : 6);
+
+      const cTex1 = getStudioTex('eff_MagicCircle2.png');
+      const cTex2 = getStudioTex('eff_MagicCircle5.png');
+      const lTex1 = getStudioTex('eff_LazerMain01.png', true);
+      const lTex2 = getStudioTex('eff_LazerMain02.png', true);
+
+      const cannons = gateOffsets.map((off, idx) => {
+        const gPos = focus.clone().add(off);
+        const dir = focus.clone().sub(gPos);
+        const len = dir.length();
+        const isGold = idx % 2 === 0;
+
+        // Rotating Effekseer Artillery Magic Circle facing directly at the focal target!
+        const gateMat = createStudioMat(isGold ? cTex1 : cTex2, {
+          edgeColor: isGold ? 0xc86408 : 0x1058d8,
+          midColor: isGold ? 0xffd24c : 0x5ce4ff,
+          coreColor: 0xfffce4, spin: isGold ? 2.4 : -2.2, gain: 1.25,
         });
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(c.sz, c.sz), mat);
-        m.position.copy(start).addScaledVector(dir, c.d);
-        m.lookAt(dest);
-        m.renderOrder = 13;
-        root.add(m);
-        return { m, mat };
-      });
+        const gate = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), gateMat);
+        gate.position.copy(gPos);
+        gate.lookAt(focus);
+        gate.renderOrder = 13;
+        root.add(gate);
 
-      // Stage 2: Effekseer Dual-Layer Scrolling Hyper-Laser Mesh (controlled saturation, zero white rectangle!)
-      const beamGroup = new THREE.Group();
-      beamGroup.position.copy(start).addScaledVector(dir, 2.2 + (beamLen - 2.0) * 0.5);
-      beamGroup.lookAt(dest);
+        // Converging Dual-Layer Effekseer Laser Beam shooting diagonally from Gate -> Focus!
+        const beamGroup = new THREE.Group();
+        beamGroup.position.copy(gPos).addScaledVector(dir, 0.5);
+        beamGroup.lookAt(focus);
 
-      const effLen = Math.max(6, beamLen - 2.0);
-      const innerGeo = new THREE.CylinderGeometry(0.34, 0.14, effLen, 16, 1, true);
-      innerGeo.rotateX(Math.PI * 0.5);
-      const innerMat = createStudioMat(getStudioTex('eff_LazerMain01.png', true), {
-        edgeColor: 0xe87810, midColor: 0xffd458, coreColor: 0xfff6d2,
-        scrollY: -5.2, repeatY: 3.0, gain: 1.12,
-      });
-      const outerGeo = new THREE.CylinderGeometry(0.76, 0.34, effLen, 16, 1, true);
-      outerGeo.rotateX(Math.PI * 0.5);
-      const outerMat = createStudioMat(getStudioTex('eff_LazerMain02.png', true), {
-        edgeColor: 0x1858d0, midColor: 0xffa828, coreColor: 0xffe694,
-        scrollY: -3.6, repeatY: 2.5, warp: 0.03, gain: 0.92,
-      });
-      const innerBeam = new THREE.Mesh(innerGeo, innerMat);
-      const outerBeam = new THREE.Mesh(outerGeo, outerMat);
-      innerBeam.renderOrder = 15;
-      outerBeam.renderOrder = 14;
-      beamGroup.add(outerBeam, innerBeam);
-      beamGroup.visible = false;
-      root.add(beamGroup);
-
-      // 4 Expanding Effekseer Sonic Wave Mach Rings pulsing along beam shaft!
-      const machRings = [];
-      for (let i = 0; i < 4; i++) {
-        const rm = createStudioMat(getStudioTex('eff_Sonic_wave_ring005.png'), {
-          edgeColor: 0xd87c12, midColor: 0xffe074, coreColor: 0xfff4cc, gain: 1.05,
+        const inGeo = new THREE.CylinderGeometry(0.24, 0.34, len, 12, 1, true);
+        inGeo.rotateX(Math.PI * 0.5);
+        const inMat = createStudioMat(lTex1, {
+          edgeColor: isGold ? 0xe0780c : 0x1470e8,
+          midColor: isGold ? 0xffe068 : 0x62ecff,
+          coreColor: 0xffffff, scrollY: -5.5, repeatY: 3.0, gain: 1.28,
         });
-        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.8), rm);
-        mesh.lookAt(dest);
-        mesh.visible = false;
-        mesh.renderOrder = 14;
-        root.add(mesh);
-        machRings.push({ mesh, mat: rm, phase: i * 0.25 });
-      }
+        const outGeo = new THREE.CylinderGeometry(0.56, 0.72, len, 12, 1, true);
+        outGeo.rotateX(Math.PI * 0.5);
+        const outMat = createStudioMat(lTex2, {
+          edgeColor: isGold ? 0xb84c08 : 0x0e44b8,
+          midColor: isGold ? 0xffae30 : 0x48c8ff,
+          coreColor: 0xfff4d0, scrollY: -3.6, repeatY: 2.2, gain: 0.92,
+        });
+        const inMesh = new THREE.Mesh(inGeo, inMat);
+        const outMesh = new THREE.Mesh(outGeo, outMat);
+        inMesh.renderOrder = 15; outMesh.renderOrder = 14;
+        beamGroup.add(outMesh, inMesh);
+        beamGroup.visible = false;
+        root.add(beamGroup);
 
-      const light = new THREE.PointLight(0xffd466, 0, 18);
-      light.position.copy(dest).add(new THREE.Vector3(0, 1.5, 0));
+        return { gate, gateMat, beamGroup, inMat, outMat, outMesh };
+      });
+
+      // Focal Convergence Supernova (Pierre Burst_2 + AndrewFM Double-Shockwave + Halo!)
+      const coreMat = createStudioMat(getStudioTex('ef2_01_Pi_Burst_2.png'), {
+        edgeColor: 0xc84808, midColor: 0xffc844, coreColor: 0xfffce4, spin: 2.6, gain: 1.38,
+      });
+      const coreBurst = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), coreMat);
+      coreBurst.position.copy(focus);
+      coreBurst.visible = false;
+      coreBurst.renderOrder = 16;
+
+      const shockMat = createStudioMat(getStudioTex('ef2_01_An_double-shockwave.png'), {
+        edgeColor: 0xd86c0c, midColor: 0xffe26c, coreColor: 0xffffff, gain: 1.35,
+      });
+      const shockRing = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), shockMat);
+      shockRing.rotation.x = -Math.PI * 0.5;
+      shockRing.position.copy(ground);
+      shockRing.visible = false;
+      root.add(coreBurst, shockRing);
+
+      const light = new THREE.PointLight(0xffd264, 0, 22);
+      light.position.copy(focus);
       root.add(light);
 
       let fired = false;
       this._pushEffect({
-        age: 0, dur: 1.65,
-        update: (dt, age) => {
-          const chargeT = 0.28, fireEnd = 0.96;
-          // Animate 3 Holy Circles across entire cast
-          circles.forEach((c, idx) => {
-            c.mat.uniforms.uTime.value = age;
-            const pop = Math.min(1, (age - idx * 0.05) / 0.22);
-            const fade = age > fireEnd ? Math.max(0, 1 - (age - fireEnd) / 0.55) : 1.0;
-            c.m.scale.setScalar(Math.max(0.01, pop * (0.85 + (age > chargeT ? 0.25 : 0))));
-            c.mat.uniforms.uAlpha.value = Math.max(0, pop * fade * 0.92);
-            c.mat.uniforms.uDissolve.value = age > fireEnd ? (1 - fade) * 0.85 : 0;
+        age: 0, dur: 1.75,
+        update: (dt, age, p, camera) => {
+          const chargeT = 0.28, fireEnd = 1.05;
+          if (camera) coreBurst.quaternion.copy(camera.quaternion);
+
+          cannons.forEach((cn, idx) => {
+            cn.gateMat.uniforms.uTime.value = age;
+            const pop = Math.min(1, (age - idx * 0.03) / 0.22);
+            const fade = age > fireEnd ? Math.max(0, 1 - (age - fireEnd) / 0.58) : 1.0;
+            cn.gate.scale.setScalar(Math.max(0.01, pop * (0.9 + (age > chargeT ? 0.2 : 0))));
+            cn.gateMat.uniforms.uAlpha.value = Math.max(0, pop * fade * 0.92);
+            cn.gateMat.uniforms.uDissolve.value = (1 - fade) * 0.85;
+
+            if (age >= chargeT) {
+              cn.beamGroup.visible = true;
+              const bt = age - chargeT;
+              const inF = Math.min(1, bt / 0.08);
+              const wScale = inF * Math.pow(fade, 0.7) * (1.0 + Math.sin(age * 32 + idx) * 0.08);
+              cn.beamGroup.scale.set(Math.max(0.02, wScale), Math.max(0.02, wScale), 1.0);
+              cn.outMesh.rotation.z = age * 4.0 * (idx % 2 === 0 ? 1 : -1);
+              cn.inMat.uniforms.uTime.value = age;
+              cn.outMat.uniforms.uTime.value = age;
+              cn.inMat.uniforms.uAlpha.value = fade * 0.95;
+              cn.outMat.uniforms.uAlpha.value = fade * 0.80;
+              cn.outMat.uniforms.uDissolve.value = (1 - fade) * 0.8;
+            }
           });
 
           if (age >= chargeT) {
             if (!fired) {
               fired = true;
+              coreBurst.visible = true;
+              shockRing.visible = true;
               ctx.audio?.playLightning?.();
-              ctx.onShake?.(0.28);
-              ctx.onImpact?.(dest, 7.8, 0xffd864);
-              ctx.vfx?.emitSparks?.(dest, 48, { color: 0xffe484, color2: 0xff6e18, speed: 14, size: 1.0, life: 0.9 });
-              ctx.vfx?.emitSmoke?.(dest, 10, { color: 0x423020, color2: 0x161214, speed: 5, size: 4.6, life: 1.3, alpha: 0.26 });
-              ctx.vfx?.spawnScorchDecal?.(new THREE.Vector3(dest.x, 0.36, dest.z), { color: 0xff9828, size: 8.2, duration: 4.6 });
+              ctx.onShake?.(0.30);
+              ctx.onImpact?.(ground, 9.2, 0xffd864);
+              ctx.vfx?.spawnScorchDecal?.(ground, { color: 0xff9828, size: 9.0, duration: 4.8 });
             }
-            beamGroup.visible = true;
-            const bt = age - chargeT;
-            const inFade = Math.min(1, bt / 0.09);
-            const outFade = age > fireEnd ? Math.max(0, 1 - (age - fireEnd) / 0.58) : 1.0;
-            const widthPulse = inFade * Math.pow(outFade, 0.7) * (1.0 + Math.sin(age * 36) * 0.08);
-            beamGroup.scale.set(Math.max(0.02, widthPulse), Math.max(0.02, widthPulse), 1.0);
-            outerBeam.rotation.z = age * 4.5;
-            innerMat.uniforms.uTime.value = age;
-            outerMat.uniforms.uTime.value = age;
-            innerMat.uniforms.uAlpha.value = outFade * 0.96;
-            outerMat.uniforms.uAlpha.value = outFade * 0.82;
-            outerMat.uniforms.uDissolve.value = (1 - outFade) * 0.8;
-            light.intensity = 4.2 * inFade * outFade;
+            const fp = Math.min(1, (age - chargeT) / (1.75 - chargeT));
+            const outF = Math.max(0, 1 - Math.pow(fp, 1.35));
+            coreMat.uniforms.uTime.value = age;
+            coreMat.uniforms.uAlpha.value = outF * 0.94;
+            coreMat.uniforms.uDissolve.value = fp * 0.82;
+            coreBurst.scale.setScalar(2.4 + Math.pow(fp, 0.45) * 7.8);
 
-            machRings.forEach((mr) => {
-              const mp = ((bt * 1.45 + mr.phase) % 1.0);
-              if (age > fireEnd + 0.15) { mr.mesh.visible = false; return; }
-              mr.mesh.visible = true;
-              mr.mesh.position.copy(start).addScaledVector(dir, 1.5 + mp * (beamLen - 1.5));
-              mr.mesh.scale.setScalar(0.55 + mp * 1.45);
-              mr.mat.uniforms.uAlpha.value = Math.sin(mp * Math.PI) * outFade * 0.88;
-            });
+            const rp = Math.min(1, (age - chargeT) / 0.72);
+            shockRing.scale.setScalar(2.5 + Math.pow(rp, 0.5) * 16.5);
+            shockMat.uniforms.uAlpha.value = (1 - rp) * 0.92;
+            shockMat.uniforms.uDissolve.value = rp * 0.8;
+            light.intensity = 4.6 * outF;
           }
         },
         dispose: () => disposeTree(this.scene, root),
       });
     }
 
-    // ==================== IV · 深渊魔眼 (REALTIMEVFX VOID PORTAL + EFFEKSEER SHADOWEYE COLLAPSE) ====================
+    // ==================== IV · 深渊魔眼 (TERRIFYING GLSL DEMON SLIT EYE + PIERRE TENTACLES + 3D RUNE GYRO + VOID IMPLOSION!) ====================
     castAbyssalEye(start, dest, ctx) {
       ctx.audio?.playGravityWave?.(true);
       const root = new THREE.Group();
       this.scene.add(root);
       const center = dest.clone();
-      center.y = Math.max(3.6, center.y + 1.4);
+      center.y = Math.max(4.6, center.y + 2.2);
       const isLow = this.cfg.quality === 'low';
 
-      // Dark NormalBlending Abyssal Fog Backdrop (grounds the purple-crimson glow with dramatic contrast!)
+      // 1) Deep Pitch-Violet Abyssal Void Shroud (NormalBlending dark grounding so the Eye looks terrifying!)
       const darkMat = createStudioMat(getStudioTex('eff_Fog001.png'), {
-        edgeColor: 0x0b0314, midColor: 0x24073d, coreColor: 0x420b68,
-        spin: -0.9, warp: 0.06, gain: 1.0, additive: false, darkMode: true,
+        edgeColor: 0x06010c, midColor: 0x1a042e, coreColor: 0x360858,
+        spin: -0.7, warp: 0.06, gain: 1.0, additive: false, darkMode: true,
       });
-      const darkDisc = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 8.5), darkMat);
+      const darkDisc = new THREE.Mesh(new THREE.PlaneGeometry(13.5, 13.5), darkMat);
       darkDisc.position.copy(center);
       darkDisc.renderOrder = 11;
 
-      // Swirling Polar Vortex Layer (Kenney twirl_02 + Effekseer MagicCircle3!)
-      const swirlMat = createStudioMat(getStudioTex('k_twirl_02.png'), {
-        edgeColor: 0x5c0ca8, midColor: 0xd03cff, coreColor: 0xff92e0, spin: 3.4, gain: 1.38,
+      // 2) 3 Tilted 3D Gyroscopic Effekseer Runic Seals orbiting the Giant Demon Eye!
+      const sealMat1 = createStudioMat(getStudioTex('eff_MagicCircle3.png'), {
+        edgeColor: 0x7210c8, midColor: 0xe048ff, coreColor: 0xffd2f4, spin: 1.5, gain: 1.28,
       });
-      const swirl = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 6.8), swirlMat);
-      swirl.position.copy(center);
-      swirl.renderOrder = 12;
+      const seal1 = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 11.5), sealMat1);
+      seal1.position.copy(center);
+      seal1.renderOrder = 12;
 
-      const sealMat = createStudioMat(getStudioTex('eff_MagicCircle3.png'), {
-        edgeColor: 0x8218d8, midColor: 0xe256ff, coreColor: 0xffd2f4, spin: -1.6, gain: 1.25,
+      const sealMat2 = createStudioMat(getStudioTex('eff_AuroraRing.png'), {
+        edgeColor: 0x9c1058, midColor: 0xff3694, coreColor: 0xffd6ec, spin: -2.2, gain: 1.32,
       });
-      const seal = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 7.6), sealMat);
-      seal.position.copy(center);
-      seal.renderOrder = 13;
+      const seal2 = new THREE.Mesh(new THREE.PlaneGeometry(10.0, 10.0), sealMat2);
+      seal2.position.copy(center);
+      seal2.rotation.x = 0.68;
+      seal2.renderOrder = 12;
 
-      // Iconic Staring Effekseer ShadowEye Core!
-      const eyeMat = createStudioMat(getStudioTex('eff_ShadowEye.png'), {
-        edgeColor: 0x9c1068, midColor: 0xff3494, coreColor: 0xffd8f0, warp: 0.02, gain: 1.55,
+      // 3) 6 Writhing Pierre Tentacle.png Shadow Tendrils radiating out around the Abyssal Eye!
+      const tendrilMat = createStudioMat(getStudioTex('ef2_01_Pi_Tentacle.png'), {
+        edgeColor: 0x38065e, midColor: 0xc228f0, coreColor: 0xff6ac8, warp: 0.06, gain: 1.25,
       });
-      const eye = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 3.8), eyeMat);
-      eye.position.copy(center);
-      eye.renderOrder = 15;
+      const tendrils = [];
+      const tCount = isLow ? 4 : 6;
+      for (let i = 0; i < tCount; i++) {
+        const tm = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 7.2), tendrilMat);
+        tm.userData.sharedMat = true;
+        tm.position.copy(center);
+        tm.renderOrder = 13;
+        root.add(tm);
+        tendrils.push({ tm, baseAng: (i / tCount) * Math.PI * 2 });
+      }
 
-      // Collapse Shockwave (Effekseer Shock_wave001)
-      const blastMat = createStudioMat(getStudioTex('eff_Shock_wave001.png'), {
-        edgeColor: 0x6214cc, midColor: 0xd858ff, coreColor: 0xffe2ff, gain: 1.5,
+      // 4) COLOSSAL 9.2m Custom GLSL Staring Abyssal Demon Eye (Animated Dilating Slit Pupil + Swirling Crimson Iris!)
+      const eyeCoreMat = createAbyssalEyeCoreMat(getStudioTex('ef2_01_Pi_FractalNoise_2.png', true));
+      const eyeMesh = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 6.8), eyeCoreMat);
+      eyeMesh.position.copy(center);
+      eyeMesh.renderOrder = 15;
+
+      // 5) Apocalyptic Collapse Shockwave (Pierre Shockwave + Burst_3!)
+      const blastMat = createStudioMat(getStudioTex('ef2_01_Pi_Shockwave.png'), {
+        edgeColor: 0x620ec8, midColor: 0xe048ff, coreColor: 0xffe4ff, gain: 1.48,
       });
       const blast = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), blastMat);
       blast.position.copy(center);
       blast.visible = false;
       blast.renderOrder = 16;
 
-      root.add(darkDisc, swirl, seal, eye, blast);
+      root.add(darkDisc, seal1, seal2, eyeMesh, blast);
 
-      // 4 Inward-Spiralling Void Energy Ribbons pulled into the Abyssal Eye!
+      // 4 Thick Inward-Pulling Abyssal Energy Ribbons!
       const ribCount = isLow ? 2 : 4;
       const ribbons = [];
       for (let i = 0; i < ribCount; i++) {
-        const rm = createStudioMat(getStudioTex('eff_Line01.png', true), {
-          edgeColor: 0x6814c8, midColor: 0xe048ff, coreColor: 0xffc6f4, scrollX: -3.5, gain: 1.35,
-        });
         ribbons.push({
-          rib: new StudioRibbon(this.scene, isLow ? 16 : 28, 0.22, rm, 14),
+          rib: new StudioRibbon(this.scene, isLow ? 16 : 30, 0.30, createStudioMat(getStudioTex('ef2_01_Pi_Line4.png', true), {
+            edgeColor: 0x6810c8, midColor: 0xe840ff, coreColor: 0xffc6f4, scrollX: -3.8, gain: 1.38,
+          }), 14),
           ang0: (i / ribCount) * Math.PI * 2,
-          elev: (i % 2 === 0 ? 1 : -1) * 1.4,
+          elev: (i % 2 === 0 ? 1 : -1) * 2.2,
         });
       }
 
-      const light = new THREE.PointLight(0xc842ff, 2.2, 16);
+      const light = new THREE.PointLight(0xd238ff, 3.4, 22);
       light.position.copy(center);
       root.add(light);
 
       let collapsed = false;
       this._pushEffect({
-        age: 0, dur: 1.65,
+        age: 0, dur: 1.95,
         update: (dt, age, p, camera) => {
-          const openEnd = 0.30, pullEnd = 1.05;
+          const openEnd = 0.32, blinkStart = 1.12, collapseAt = 1.24;
           if (camera) {
             darkDisc.quaternion.copy(camera.quaternion);
-            swirl.quaternion.copy(camera.quaternion);
-            seal.quaternion.copy(camera.quaternion);
-            eye.quaternion.copy(camera.quaternion);
+            seal1.quaternion.copy(camera.quaternion);
+            eyeMesh.quaternion.copy(camera.quaternion);
             blast.quaternion.copy(camera.quaternion);
           }
+          seal2.rotation.y = age * 1.8;
+          seal2.rotation.z = age * 1.3;
 
           darkMat.uniforms.uTime.value = age;
-          swirlMat.uniforms.uTime.value = age;
-          sealMat.uniforms.uTime.value = age;
-          eyeMat.uniforms.uTime.value = age;
+          sealMat1.uniforms.uTime.value = age;
+          sealMat2.uniforms.uTime.value = age;
+          tendrilMat.uniforms.uTime.value = age;
+          eyeCoreMat.uniforms.uTime.value = age;
 
-          if (age < pullEnd) {
+          if (age < collapseAt) {
             const grow = Math.min(1, age / openEnd);
             const ease = 1 - Math.pow(1 - grow, 3);
-            const pulse = 1.0 + Math.sin(age * 12) * 0.04;
-            darkDisc.scale.setScalar(ease * pulse);
-            swirl.scale.setScalar(ease * (1.05 - Math.max(0, (age - openEnd) / 0.75) * 0.22));
-            seal.scale.setScalar(ease * 1.02);
-            eye.scale.set(ease * pulse, ease * (0.2 + 0.8 * ease) * pulse, 1);
-            darkMat.uniforms.uAlpha.value = ease * 0.86;
-            swirlMat.uniforms.uAlpha.value = ease * 0.92;
-            sealMat.uniforms.uAlpha.value = ease * 0.78;
-            eyeMat.uniforms.uAlpha.value = ease * 0.96;
+            const blinkP = age > blinkStart ? (age - blinkStart) / (collapseAt - blinkStart) : 0;
 
-            // Spiral ribbons pulled smoothly from outer orbit into the eye!
-            const pullP = Math.max(0, (age - 0.12) / (pullEnd - 0.12));
+            darkDisc.scale.setScalar(ease * (1.0 - blinkP * 0.3));
+            seal1.scale.setScalar(ease * (1.04 - blinkP * 0.35));
+            seal2.scale.setScalar(ease);
+            eyeCoreMat.uniforms.uOpen.value = ease * (1.0 - blinkP * 0.96);
+            eyeCoreMat.uniforms.uFlare.value = blinkP;
+            eyeCoreMat.uniforms.uAlpha.value = ease;
+            darkMat.uniforms.uAlpha.value = ease * 0.88;
+            sealMat1.uniforms.uAlpha.value = ease * 0.86;
+            sealMat2.uniforms.uAlpha.value = ease * 0.80;
+            tendrilMat.uniforms.uAlpha.value = ease * 0.82 * (1 - blinkP * 0.6);
+
+            tendrils.forEach((td, i) => {
+              if (camera) td.tm.quaternion.copy(camera.quaternion);
+              const a = td.baseAng + age * 0.65 + Math.sin(age * 4 + i) * 0.14;
+              td.tm.rotateZ(a);
+              td.tm.scale.setScalar(ease * (0.95 + Math.sin(age * 6 + i) * 0.1));
+            });
+
+            const pullP = Math.max(0, (age - 0.12) / (collapseAt - 0.12));
             ribbons.forEach((rb) => {
-              const r = 6.2 * (1 - pullP * 0.86);
+              const r = 8.4 * (1 - pullP * 0.88);
               const a = rb.ang0 + age * 4.8;
               _v0.set(center.x + Math.cos(a) * r, center.y + Math.sin(a * 1.4) * rb.elev * (1 - pullP * 0.7), center.z + Math.sin(a) * r);
-              rb.rib.push(_v0, dt, 0.01);
-              rb.rib.rebuild(camera, age, ease * 0.9, 1.0);
+              rb.rib.push(_v0, dt, 0.009);
+              rb.rib.rebuild(camera, age, ease * 0.92, 1.0);
             });
           } else {
             if (!collapsed) {
               collapsed = true;
               blast.visible = true;
               ctx.audio?.playMeteorStrike?.();
-              ctx.onShake?.(0.32);
-              ctx.onImpact?.(dest, 9.2, 0xc848ff);
-              ctx.vfx?.emitSparks?.(center, isLow ? 22 : 48, { color: 0xf088ff, color2: 0x4810a8, speed: 16, size: 1.0, life: 0.95, gravity: -2 });
-              ctx.vfx?.emitSmoke?.(center, isLow ? 5 : 12, { color: 0x260c3a, color2: 0x0b0512, speed: 6, size: 5.0, life: 1.35, alpha: 0.34 });
+              ctx.onShake?.(0.36);
+              ctx.onImpact?.(dest, 10.5, 0xc848ff);
+              ctx.vfx?.emitSmoke?.(center, isLow ? 5 : 10, { color: 0x240a3a, color2: 0x0a0412, speed: 6, size: 6.0, life: 1.4, alpha: 0.36 });
             }
-            const cp = (age - pullEnd) / (1.65 - pullEnd);
-            const shrink = Math.max(0, 1 - cp * 2.4);
+            const cp = (age - collapseAt) / (1.95 - collapseAt);
+            const shrink = Math.max(0, 1 - cp * 2.8);
             darkDisc.scale.setScalar(shrink);
-            swirl.scale.setScalar(shrink);
-            seal.scale.setScalar(shrink);
-            eye.scale.setScalar(shrink * 1.3);
-            blast.scale.setScalar(2.5 + Math.pow(cp, 0.5) * 14.5);
-            blastMat.uniforms.uAlpha.value = Math.pow(1 - cp, 1.4) * 0.95;
+            seal1.scale.setScalar(shrink);
+            seal2.scale.setScalar(shrink);
+            eyeMesh.scale.setScalar(shrink);
+            tendrilMat.uniforms.uAlpha.value = shrink * 0.7;
+            blast.scale.setScalar(3.5 + Math.pow(cp, 0.45) * 18.5);
+            blastMat.uniforms.uAlpha.value = Math.pow(1 - cp, 1.35) * 0.96;
             blastMat.uniforms.uDissolve.value = cp * 0.85;
-            light.intensity = 4.6 * Math.pow(1 - cp, 2.0);
-            ribbons.forEach((rb) => rb.rib.rebuild(camera, age, Math.max(0, 1 - cp * 2.2), 0.7));
+            light.intensity = 5.2 * Math.pow(1 - cp, 2.0);
+            ribbons.forEach((rb) => rb.rib.rebuild(camera, age, Math.max(0, 1 - cp * 2.5), 0.7));
           }
         },
         dispose: () => {
           ribbons.forEach((rb) => rb.rib.dispose());
+          tendrilMat.dispose();
           disposeTree(this.scene, root);
         },
       });
     }
 
-    // ==================== V · 雷神裁决 (EFFEKSEER MULTI-BOLT PLASMA THUNDERSTORM) ====================
+    // ==================== V · 雷神裁决 (OVERWHELMING 14-BOLT PIERRE THUNDERSTORM + 3D BRANCHING ARCS!) ====================
     castMjolnirTempest(start, dest, ctx) {
       ctx.audio?.playLightning?.();
       const root = new THREE.Group();
@@ -912,102 +1065,122 @@
       const isLow = this.cfg.quality === 'low';
       const ground = new THREE.Vector3(dest.x, 0.38, dest.z);
 
-      // Sky MagicCircle1 Storm Seal overhead + ElectricBall charge at wand tip!
-      const skySealMat = createStudioMat(getStudioTex('eff_MagicCircle1.png'), {
-        edgeColor: 0x1048d8, midColor: 0x52c8ff, coreColor: 0xf4fcff, spin: 2.6, gain: 1.35,
+      // 1) Brooding Dark Stormcloud Vortex Canopy + 3 Flashing Electric MagicCircle1 Seals Overhead!
+      const cloudMat = createStudioMat(getStudioTex('ef2_01_Pi_Smoke_Lighting.png'), {
+        edgeColor: 0x081028, midColor: 0x162c5e, coreColor: 0x4aa8ff, spin: 0.65, gain: 1.05, additive: false,
       });
-      const skySeal = new THREE.Mesh(new THREE.PlaneGeometry(11, 11), skySealMat);
+      const cloud = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), cloudMat);
+      cloud.rotation.x = -Math.PI * 0.5;
+      cloud.position.set(ground.x, 16.8, ground.z);
+      root.add(cloud);
+
+      const skySealMat = createStudioMat(getStudioTex('eff_MagicCircle1.png'), {
+        edgeColor: 0x1048d8, midColor: 0x56d0ff, coreColor: 0xf4fcff, spin: 2.8, gain: 1.35,
+      });
+      const skySeal = new THREE.Mesh(new THREE.PlaneGeometry(15, 15), skySealMat);
       skySeal.rotation.x = -Math.PI * 0.5;
-      skySeal.position.set(ground.x, 16.5, ground.z);
+      skySeal.position.set(ground.x, 16.4, ground.z);
       root.add(skySeal);
 
-      const orbMat = createStudioMat(getStudioTex('eff_ElectricBall.png'), {
-        edgeColor: 0x1866f0, midColor: 0x6ce2ff, coreColor: 0xffffff, spin: 5.0, gain: 1.45,
-      });
-      const orb = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), orbMat);
-      orb.position.copy(start);
-      root.add(orb);
-
-      // 5 Cross-Billboard Effekseer Thunder01 / Thunder10 Plasma Bolts slamming down sequentially!
-      const boltCount = isLow ? 3 : 5;
+      // 2) 14 Staggered Multi-Layered Effekseer Lightning Pillars (Pierre Thunder_Bold + Thunder_Thin + NextSoft Thunder01/10!)
+      const boltTexList = ['ef2_01_Pi_Thunder_Bold.png', 'eff_Thunder01.png', 'ef2_01_Pi_Thunder_Thin.png', 'eff_Thunder10.png'];
+      const boltCount = isLow ? 8 : 14;
       const bolts = [];
       for (let i = 0; i < boltCount; i++) {
-        const ang = (i / boltCount) * Math.PI * 2;
-        const rad = i === 0 ? 0 : (2.4 + (i % 2) * 1.6);
+        const isFinale = i === boltCount - 1;
+        const ang = (i / Math.max(1, boltCount - 1)) * Math.PI * 2 + (i % 3) * 0.4;
+        const rad = (i === 0 || isFinale) ? 0 : (2.2 + (i % 4) * 2.1);
         const bx = ground.x + Math.cos(ang) * rad;
         const bz = ground.z + Math.sin(ang) * rad;
         const bg = new THREE.Group();
-        bg.position.set(bx, 8.4, bz);
-        const mat = createStudioMat(getStudioTex(i % 2 === 0 ? 'eff_Thunder01.png' : 'eff_Thunder10.png', true), {
-          edgeColor: 0x1852e8, midColor: 0x58d4ff, coreColor: 0xffffff,
-          scrollY: -4.2, repeatY: 1.4, warp: 0.03, gain: 1.52,
+        bg.position.set(bx, 8.6, bz);
+        const isGoldAccent = isFinale || i % 5 === 0;
+        const mat = createStudioMat(getStudioTex(boltTexList[i % boltTexList.length], true), {
+          edgeColor: isGoldAccent ? 0xc8740c : 0x1048e8,
+          midColor: isGoldAccent ? 0xffe066 : 0x52d4ff,
+          coreColor: 0xffffff,
+          scrollY: -5.2, repeatY: 1.5, warp: 0.03, gain: 1.55,
         });
-        // Crossed twin vertical planes so lightning pillar looks crisp 3D from every angle!
-        const p1 = new THREE.Mesh(new THREE.PlaneGeometry(i === 0 ? 3.2 : 2.2, 16.5), mat);
-        const p2 = new THREE.Mesh(new THREE.PlaneGeometry(i === 0 ? 3.2 : 2.2, 16.5), mat);
+        const w = isFinale ? 4.8 : (i === 0 ? 3.4 : 2.1);
+        const p1 = new THREE.Mesh(new THREE.PlaneGeometry(w, 17.0), mat);
+        const p2 = new THREE.Mesh(new THREE.PlaneGeometry(w, 17.0), mat);
         p2.rotation.y = Math.PI * 0.5;
         bg.add(p1, p2);
         bg.visible = false;
         bg.renderOrder = 15;
         root.add(bg);
 
-        const ringMat = createStudioMat(getStudioTex('eff_Shock_wave_ring001.png'), {
-          edgeColor: 0x1860e8, midColor: 0x72e4ff, coreColor: 0xffffff, gain: 1.4,
-        });
-        const ring = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), ringMat);
-        ring.rotation.x = -Math.PI * 0.5;
-        ring.position.set(bx, 0.38, bz);
-        ring.visible = false;
-        root.add(ring);
+        let ring = null, ringMat = null;
+        if (i % 3 === 0 || isFinale) {
+          ringMat = createStudioMat(getStudioTex(isFinale ? 'ef2_01_An_double-shockwave.png' : 'eff_Shock_wave_ring001.png'), {
+            edgeColor: 0x1656e8, midColor: isGoldAccent ? 0xffe078 : 0x6ce4ff, coreColor: 0xffffff, gain: 1.38,
+          });
+          ring = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), ringMat);
+          ring.rotation.x = -Math.PI * 0.5;
+          ring.position.set(bx, 0.40, bz);
+          ring.visible = false;
+          root.add(ring);
+        }
 
-        bolts.push({ bg, mat, ring, ringMat, pos: new THREE.Vector3(bx, 0.5, bz), delay: 0.18 + i * 0.11, hit: false });
+        bolts.push({
+          bg, mat, ring, ringMat, isFinale,
+          pos: new THREE.Vector3(bx, 0.5, bz),
+          delay: isFinale ? 0.88 : (0.10 + i * 0.062),
+          hit: false,
+        });
       }
 
-      const light = new THREE.PointLight(0x64d4ff, 0, 20);
-      light.position.set(ground.x, 3.0, ground.z);
+      const light = new THREE.PointLight(0x64d4ff, 0, 24);
+      light.position.set(ground.x, 4.0, ground.z);
       root.add(light);
 
       this._pushEffect({
-        age: 0, dur: 1.45,
-        update: (dt, age, p, camera) => {
+        age: 0, dur: 1.75,
+        update: (dt, age) => {
+          cloudMat.uniforms.uTime.value = age;
           skySealMat.uniforms.uTime.value = age;
-          orbMat.uniforms.uTime.value = age;
-          if (camera) orb.quaternion.copy(camera.quaternion);
-          const sealA = age < 0.2 ? age / 0.2 : Math.max(0, 1 - (age - 0.8) / 0.6);
-          skySealMat.uniforms.uAlpha.value = sealA * 0.85;
-          skySeal.scale.setScalar(0.5 + Math.min(1, age / 0.25) * 0.65);
-          orbMat.uniforms.uAlpha.value = Math.max(0, 1 - age / 0.35);
+          const sealA = age < 0.16 ? age / 0.16 : Math.max(0, 1 - (age - 1.15) / 0.55);
+          cloudMat.uniforms.uAlpha.value = sealA * 0.82;
+          skySealMat.uniforms.uAlpha.value = sealA * 0.88;
+          skySeal.scale.setScalar(0.5 + Math.min(1, age / 0.22) * 0.65);
 
           let peakLight = 0;
           bolts.forEach((b, idx) => {
             const loc = age - b.delay;
-            if (loc < 0 || loc > 0.45) { b.bg.visible = false; }
+            const life = b.isFinale ? 0.56 : 0.36;
+            if (loc < 0 || loc > life) { b.bg.visible = false; }
             else {
               b.bg.visible = true;
               if (!b.hit) {
                 b.hit = true;
-                b.ring.visible = true;
-                if (idx === 0) {
-                  ctx.onShake?.(0.28);
-                  ctx.onImpact?.(ground, 8.2, 0x5cc4ff);
-                  ctx.vfx?.spawnScorchDecal?.(ground, { color: 0x4ad4ff, size: 8.0, icy: true, duration: 4.5 });
+                if (b.ring) b.ring.visible = true;
+                // Spawn real 3D jagged branching sky arcs on every 2nd bolt + finale!
+                if (idx % 2 === 0 || b.isFinale) {
+                  ctx.vfx?.spawnLightningBolt?.(
+                    b.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 4, 16.5, (Math.random() - 0.5) * 4)),
+                    b.pos,
+                    { coreColor: 0xeefaff, glowColor: 0x2698ff, branches: b.isFinale ? 5 : 2, jitter: 3.4, radius: b.isFinale ? 0.18 : 0.10, duration: 0.32 }
+                  );
                 }
-                ctx.vfx?.emitSparks?.(b.pos, 18, { color: 0xe6fbff, color2: 0x2688ff, speed: 14, size: 0.9, life: 0.65, kind: 2.0 });
-                ctx.vfx?.emitSmoke?.(b.pos, 3, { color: 0x1c2a44, color2: 0x0c1018, speed: 4, size: 3.6, life: 1.0, alpha: 0.22 });
+                if (idx === 0 || b.isFinale) {
+                  ctx.audio?.playLightning?.();
+                  ctx.onShake?.(b.isFinale ? 0.34 : 0.20);
+                  ctx.onImpact?.(ground, b.isFinale ? 10.5 : 8.0, 0x5cc4ff);
+                  ctx.vfx?.spawnScorchDecal?.(ground, { color: 0x4ad4ff, size: 9.2, icy: true, duration: 4.5 });
+                }
               }
-              const k = loc / 0.45;
-              // Crisp stepped strobe flicker like authentic Effekseer lightning!
-              const strobe = k < 0.3 ? 1.0 : (Math.sin(loc * 55) > -0.2 ? (1 - k) * 1.2 : 0.25);
-              b.mat.uniforms.uTime.value = Math.floor(loc * 24) * 0.08;
+              const k = loc / life;
+              const strobe = k < 0.3 ? 1.0 : (Math.sin(loc * 62) > -0.2 ? (1 - k) * 1.25 : 0.22);
+              b.mat.uniforms.uTime.value = Math.floor(loc * 26) * 0.08;
               b.mat.uniforms.uAlpha.value = Math.min(1, strobe);
-              b.bg.rotation.y = idx * 0.9 + Math.floor(loc * 18) * 0.6;
-              peakLight = Math.max(peakLight, 4.4 * (1 - k));
+              b.bg.rotation.y = idx * 0.9 + Math.floor(loc * 20) * 0.65;
+              peakLight = Math.max(peakLight, (b.isFinale ? 5.2 : 3.6) * (1 - k));
             }
-            if (b.hit) {
-              const rp = Math.min(1, Math.max(0, age - b.delay) / 0.55);
-              b.ring.scale.setScalar(1.4 + Math.pow(rp, 0.55) * (idx === 0 ? 11.5 : 6.2));
-              b.ringMat.uniforms.uAlpha.value = (1 - rp) * 0.88;
-              b.ringMat.uniforms.uDissolve.value = rp * 0.7;
+            if (b.hit && b.ring) {
+              const rp = Math.min(1, Math.max(0, age - b.delay) / 0.58);
+              b.ring.scale.setScalar(1.6 + Math.pow(rp, 0.5) * (b.isFinale ? 16.5 : 7.2));
+              b.ringMat.uniforms.uAlpha.value = (1 - rp) * 0.90;
+              b.ringMat.uniforms.uDissolve.value = rp * 0.75;
             }
           });
           light.intensity = peakLight;
@@ -1016,7 +1189,7 @@
       });
     }
 
-    // ==================== VI · 霜月冰狱 (SCULPTED FRESNEL GLACIAL CRYSTAL CATHEDRAL + FROZEN NOVA DOME!) ====================
+    // ==================== VI · 霜月冰狱 (GLASSY REFRACTIVE CHISELED CRYSTAL CATHEDRAL — ZERO PLASTIC!) ====================
     castGlacialCathedral(start, dest, ctx) {
       ctx.audio?.playIceFreeze?.();
       const root = new THREE.Group();
@@ -1024,25 +1197,28 @@
       const isLow = this.cfg.quality === 'low';
       const ground = new THREE.Vector3(dest.x, 0.36, dest.z);
 
-      // Stage 1: Colossal 20m Counter-Rotating Frost Mandala (Effekseer MagicCircle5 + Kenney twirl_01)
+      // Stage 1: Crisp 19m Effekseer Frost Mandala + Cold Mist Layer
       const sealMat = createStudioMat(getStudioTex('eff_MagicCircle5.png'), {
-        edgeColor: 0x0a54a8, midColor: 0x52dcff, coreColor: 0xe6feff, spin: 0.9, gain: 1.35,
+        edgeColor: 0x0a54a8, midColor: 0x52dcff, coreColor: 0xe6feff, spin: 0.9, gain: 1.32,
       });
-      const seal = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), sealMat);
+      const seal = new THREE.Mesh(new THREE.PlaneGeometry(19, 19), sealMat);
       seal.rotation.x = -Math.PI * 0.5;
       seal.position.copy(ground);
       root.add(seal);
 
-      const haloMat = createStudioMat(getStudioTex('eff_AuroraRing.png'), {
-        edgeColor: 0x1668d8, midColor: 0x72f0ff, coreColor: 0xffffff, spin: -1.6, gain: 1.28,
+      const haloMat = createStudioMat(getStudioTex('ef2_01_Pi_Halo.png'), {
+        edgeColor: 0x1668d8, midColor: 0x7ef2ff, coreColor: 0xffffff, spin: -1.6, gain: 1.25,
       });
-      const crownHalo = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), haloMat);
+      const crownHalo = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), haloMat);
       crownHalo.rotation.x = -Math.PI * 0.5;
-      crownHalo.position.set(ground.x, 9.2, ground.z);
+      crownHalo.position.set(ground.x, 8.8, ground.z);
       root.add(crownHalo);
 
-      // Stage 2: 15 Sculpted Beveled Glacial Crystal Obelisks with Fresnel Rim Shader (ZERO plain cones!)
-      const crystalMat = createGlacialCrystalMat(getStudioTex('eff_Crystal001.png', true));
+      // Stage 2: 15 Chiseled Flat-Shaded Translucent Glass-Ice Crystals (Pierre Glass.png + FractalNoise_1!)
+      const crystalMat = createGlacialCrystalMat(
+        getStudioTex('ef2_01_Pi_Glass.png', true),
+        getStudioTex('ef2_01_Pi_FractalNoise_1.png', true)
+      );
       const spireCount = isLow ? 9 : 15;
       const spires = [];
       for (let i = 0; i < spireCount; i++) {
@@ -1051,38 +1227,27 @@
         const ringN = isInner ? 6 : Math.max(1, spireCount - 7);
         const idxInRing = isInner ? (i - 1) : (i - 7);
         const ang = (idxInRing / ringN) * Math.PI * 2 + (isInner ? 0.25 : 0.65);
-        const rad = isCenter ? 0 : (isInner ? 3.4 : 6.4);
-        const h = isCenter ? 11.8 : (isInner ? (7.4 + (i % 2) * 1.4) : (4.8 + (i % 3) * 0.9));
-        const r = isCenter ? 1.55 : (isInner ? 0.95 : 0.72);
+        const rad = isCenter ? 0 : (isInner ? 3.2 : 6.0);
+        const h = isCenter ? 10.6 : (isInner ? (6.8 + (i % 2) * 1.4) : (4.5 + (i % 3) * 0.9));
+        const r = isCenter ? 1.45 : (isInner ? 0.88 : 0.66);
 
-        const geo = createCrystalObeliskGeo(r, h);
+        const geo = createCrystalObeliskGeo(r, h, i + 1);
         const mesh = new THREE.Mesh(geo, crystalMat);
         mesh.userData.sharedMat = true;
         mesh.position.set(ground.x + Math.cos(ang) * rad, 0.22, ground.z + Math.sin(ang) * rad);
         if (!isCenter) {
-          mesh.rotation.z = -Math.cos(ang) * (isInner ? 0.24 : 0.42);
-          mesh.rotation.x = Math.sin(ang) * (isInner ? 0.24 : 0.42);
+          mesh.rotation.z = -Math.cos(ang) * (isInner ? 0.26 : 0.44);
+          mesh.rotation.x = Math.sin(ang) * (isInner ? 0.26 : 0.44);
         }
         mesh.scale.set(1, 0.01, 1);
-        mesh.renderOrder = 11;
+        mesh.renderOrder = 12;
         root.add(mesh);
-        spires.push({ mesh, delay: isCenter ? 0.12 : (isInner ? 0.18 + idxInRing * 0.03 : 0.30 + idxInRing * 0.025) });
+        spires.push({ mesh, delay: isCenter ? 0.12 : (isInner ? 0.18 + idxInRing * 0.03 : 0.28 + idxInRing * 0.025) });
       }
 
-      // Stage 3: Expanding Translucent Frozen Nova Hemisphere Dome + Shatter Shockwave Ring!
-      const domeGeo = new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.52);
-      const domeMat = createStudioMat(getStudioTex('k_twirl_02.png', true), {
-        edgeColor: 0x0a56b8, midColor: 0x5ae4ff, coreColor: 0xe6feff,
-        scrollX: 0.8, scrollY: -0.6, repeatX: 2.0, gain: 1.15,
-      });
-      const dome = new THREE.Mesh(domeGeo, domeMat);
-      dome.position.copy(ground);
-      dome.visible = false;
-      dome.renderOrder = 13;
-      root.add(dome);
-
-      const shatterRingMat = createStudioMat(getStudioTex('eff_Shock_wave001.png'), {
-        edgeColor: 0x1874e8, midColor: 0x7ef4ff, coreColor: 0xffffff, gain: 1.4,
+      // Stage 3: Crystalline Shatter Shockwave Ring (Pierre Shockwave)
+      const shatterRingMat = createStudioMat(getStudioTex('ef2_01_Pi_Shockwave.png'), {
+        edgeColor: 0x1470e8, midColor: 0x86f6ff, coreColor: 0xffffff, gain: 1.38,
       });
       const shatterRing = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), shatterRingMat);
       shatterRing.rotation.x = -Math.PI * 0.5;
@@ -1090,8 +1255,8 @@
       shatterRing.visible = false;
       root.add(shatterRing);
 
-      const light = new THREE.PointLight(0x70e8ff, 3.6, 20);
-      light.position.set(ground.x, 4.2, ground.z);
+      const light = new THREE.PointLight(0x78ecff, 3.4, 20);
+      light.position.set(ground.x, 4.0, ground.z);
       root.add(light);
 
       let erupted = false, shattered = false;
@@ -1101,31 +1266,22 @@
           sealMat.uniforms.uTime.value = age;
           haloMat.uniforms.uTime.value = age;
           crystalMat.uniforms.uTime.value = age;
-          domeMat.uniforms.uTime.value = age;
 
           const sp = Math.min(1, age / 0.24);
           const endFade = age > 1.70 ? Math.max(0, 1 - (age - 1.70) / 0.65) : 1.0;
           seal.scale.setScalar(0.25 + Math.pow(sp, 0.55) * 0.85);
-          sealMat.uniforms.uAlpha.value = sp * endFade * 0.92;
+          sealMat.uniforms.uAlpha.value = sp * endFade * 0.90;
           sealMat.uniforms.uDissolve.value = (1 - endFade) * 0.85;
 
           crownHalo.scale.setScalar(0.35 + Math.pow(sp, 0.6) * 0.78);
-          haloMat.uniforms.uAlpha.value = sp * endFade * 0.82;
+          haloMat.uniforms.uAlpha.value = sp * endFade * 0.85;
 
           if (!erupted && age >= 0.20) {
             erupted = true;
-            dome.visible = true;
             ctx.audio?.playShatter?.(true);
-            ctx.onShake?.(0.26);
+            ctx.onShake?.(0.24);
             ctx.onImpact?.(ground, 9.2, 0x7ef2ff);
-            ctx.vfx?.emitSmoke?.(ground, isLow ? 4 : 8, { color: 0x72cff2, color2: 0x163858, speed: 5.5, size: 5.5, life: 1.5, alpha: 0.24 });
-          }
-
-          if (dome.visible) {
-            const dp = Math.min(1, (age - 0.20) / 0.65);
-            dome.scale.setScalar(2.0 + Math.pow(dp, 0.5) * 9.5);
-            domeMat.uniforms.uAlpha.value = Math.sin(Math.min(1, dp * 3) * Math.PI * 0.5) * (1 - dp) * 0.75;
-            domeMat.uniforms.uDissolve.value = dp * 0.8;
+            ctx.vfx?.emitSmoke?.(ground, isLow ? 4 : 8, { color: 0x72cff2, color2: 0x163858, speed: 5.5, size: 5.5, life: 1.5, alpha: 0.26 });
           }
 
           spires.forEach((s) => {
@@ -1135,7 +1291,7 @@
             const ease = 1 - Math.pow(1 - grow, 3);
             s.mesh.scale.set(1, Math.max(0.01, ease), 1);
           });
-          crystalMat.uniforms.uAlpha.value = 0.94 * endFade;
+          crystalMat.uniforms.uAlpha.value = endFade;
 
           if (!shattered && age >= 1.68) {
             shattered = true;
@@ -1148,7 +1304,7 @@
             shatterRingMat.uniforms.uAlpha.value = (1 - shp) * 0.92;
             shatterRingMat.uniforms.uDissolve.value = shp * 0.8;
           }
-          light.intensity = 3.6 * sp * endFade;
+          light.intensity = 3.4 * sp * endFade;
         },
         dispose: () => {
           crystalMat.dispose();
@@ -1157,7 +1313,7 @@
       });
     }
 
-    // ==================== VII · 万剑星河 (EFFEKSEER MAGIC-CIRCLE GATES + REAL 3D SWORDS + RIBBON TRAILS) ====================
+    // ==================== VII · 万剑星河 (FORGED DIVINE METALLIC CELESTIAL GREATSWORD BARRAGE — ZERO PLASTIC!) ====================
     castAstralSwordDomain(start, dest, ctx) {
       ctx.audio?.playTimeRewind?.();
       const root = new THREE.Group();
@@ -1167,72 +1323,55 @@
       const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
       const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
       const up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
-      const fanCenter = cam.position.clone().addScaledVector(fwd, 6.2).addScaledVector(up, 1.3);
+      const fanCenter = cam.position.clone().addScaledVector(fwd, 6.8).addScaledVector(up, 1.5);
 
-      const count = isLow ? 6 : 10;
+      const count = isLow ? 7 : 12;
       const swords = [];
       const gateTex = getStudioTex('eff_MagicCircle2.png');
-      const trailTex = getStudioTex('eff_Line01.png', true);
+      const bladeTex = getStudioTex('ef2_01_Pi_Line5.png', true);
+      const trailTex = getStudioTex('ef2_01_Pi_Line3.png', true);
 
       for (let i = 0; i < count; i++) {
-        const a = ((i / Math.max(1, count - 1)) - 0.5) * Math.PI * 1.1;
-        const r = 3.1 + (i % 2) * 0.95;
+        const a = ((i / Math.max(1, count - 1)) - 0.5) * Math.PI * 1.16;
+        const r = 3.6 + (i % 2) * 1.1;
         const gatePos = fanCenter.clone()
           .addScaledVector(right, Math.sin(a) * r)
           .addScaledVector(up, Math.cos(a) * r * 0.68);
-        const landPos = dest.clone().add(new THREE.Vector3((Math.random() - 0.5) * 6.8, 0.4, (Math.random() - 0.5) * 6.8));
+        const landPos = dest.clone().add(new THREE.Vector3((Math.random() - 0.5) * 7.2, 0.4, (Math.random() - 0.5) * 7.2));
 
-        // Glowing Effekseer Golden-Cyan Portal Gate behind each sword!
         const gateMat = createStudioMat(gateTex, {
-          edgeColor: 0xc8740c, midColor: 0xffe26c, coreColor: 0xffffff, spin: (i % 2 === 0 ? 2.4 : -2.4), gain: 1.38,
+          edgeColor: 0xc8740c, midColor: 0xffe26c, coreColor: 0xffffff, spin: (i % 2 === 0 ? 2.6 : -2.6), gain: 1.38,
         });
-        const gate = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), gateMat);
+        const gate = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), gateMat);
         gate.position.copy(gatePos);
         gate.lookAt(landPos);
         gate.scale.setScalar(0.01);
         root.add(gate);
 
-        const sw = new THREE.Group();
-        if (ctx.swordPrototype) {
-          const clone = ctx.swordPrototype.clone(true);
-          clone.rotation.x = Math.PI * 0.5;
-          clone.traverse((o) => {
-            if (o.isMesh && o.material) {
-              o.userData.sharedGeo = true; // Never dispose shared prototype geometry!
-              o.material = o.material.clone();
-              o.material.emissive = new THREE.Color(i % 2 === 0 ? 0xffc842 : 0x4ce2ff);
-              o.material.emissiveIntensity = 0.85;
-            }
-          });
-          sw.add(clone);
-        } else {
-          const blade = new THREE.Mesh(
-            new THREE.ConeGeometry(0.16, 2.8, 4),
-            new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffe47c : 0x72ecff })
-          );
-          blade.rotation.x = Math.PI * 0.5;
-          sw.add(blade);
-        }
+        // Razor-Sharp Forged Metallic Steel & Energy Divine Greatsword!
+        const forged = createForgedCelestialSword(bladeTex, i % 2 === 0);
+        const sw = forged.group;
         sw.position.copy(gatePos);
         sw.lookAt(landPos);
         sw.scale.setScalar(0.01);
         root.add(sw);
 
         const ribMat = createStudioMat(trailTex, {
-          edgeColor: i % 2 === 0 ? 0xd87c10 : 0x1688e8,
-          midColor: i % 2 === 0 ? 0xffe47c : 0x62ecff,
-          coreColor: 0xffffff, scrollX: -4.0, gain: 1.4,
+          edgeColor: i % 2 === 0 ? 0xd87c10 : 0x1278e8,
+          midColor: i % 2 === 0 ? 0xffe47c : 0x5cecff,
+          coreColor: 0xffffff, scrollX: -4.2, gain: 1.4,
         });
-        const ribbon = new StudioRibbon(this.scene, isLow ? 12 : 20, 0.14, ribMat, 13);
+        const ribbon = new StudioRibbon(this.scene, isLow ? 14 : 24, 0.22, ribMat, 13);
 
-        swords.push({ gate, gateMat, sw, ribbon, gatePos, landPos, launchAt: 0.34 + i * 0.065, hit: false });
+        swords.push({ gate, gateMat, sw, auraMat: forged.auraMat, ribbon, gatePos, landPos, launchAt: 0.34 + i * 0.055, hit: false });
       }
 
       this._pushEffect({
-        age: 0, dur: 2.25,
+        age: 0, dur: 2.35,
         update: (dt, age, p, camera) => {
           swords.forEach((s, idx) => {
             s.gateMat.uniforms.uTime.value = age;
+            s.auraMat.uniforms.uTime.value = age;
             const gPop = Math.min(1, age / 0.22);
             const gFade = age > s.launchAt + 0.18 ? Math.max(0, 1 - (age - s.launchAt - 0.18) / 0.32) : 1.0;
             s.gate.scale.setScalar(Math.max(0.01, gPop * gFade));
@@ -1240,24 +1379,23 @@
 
             if (age < s.launchAt) {
               const emerge = Math.min(1, age / 0.28);
-              s.sw.scale.setScalar(Math.max(0.01, emerge * 0.95));
-              s.sw.position.copy(s.gatePos).addScaledVector(s.landPos.clone().sub(s.gatePos).normalize(), emerge * 0.9);
+              s.sw.scale.setScalar(Math.max(0.01, emerge * 1.05));
+              s.sw.position.copy(s.gatePos).addScaledVector(s.landPos.clone().sub(s.gatePos).normalize(), emerge * 1.1);
               s.sw.lookAt(s.landPos);
             } else {
-              const flyT = Math.min(1, (age - s.launchAt) / 0.24);
+              const flyT = Math.min(1, (age - s.launchAt) / 0.22);
               s.sw.position.lerpVectors(s.gatePos, s.landPos, flyT * flyT);
               if (flyT < 1) {
-                s.ribbon.push(s.sw.position, dt, 0.008);
+                s.ribbon.push(s.sw.position, dt, 0.007);
                 s.ribbon.rebuild(camera, age, 0.95, 1.0);
               } else {
-                const post = (age - s.launchAt - 0.24);
+                const post = (age - s.launchAt - 0.22);
                 s.ribbon.rebuild(camera, age, Math.max(0, 1 - post * 2.4), 0.7);
                 if (!s.hit) {
                   s.hit = true;
                   if (idx % 2 === 0) ctx.audio?.playShatter?.(true);
-                  if (idx === 0) ctx.onShake?.(0.22);
-                  ctx.onImpact?.(s.landPos, 4.4, 0xffe274);
-                  ctx.vfx?.emitSparks?.(s.landPos, 16, { color: 0xfff0a0, color2: 0x48d8ff, speed: 10, size: 0.85, life: 0.65 });
+                  if (idx === 0) ctx.onShake?.(0.24);
+                  ctx.onImpact?.(s.landPos, 4.6, 0xffe274);
                 }
                 if (p > 0.82) s.sw.scale.setScalar(Math.max(0.01, (1 - p) / 0.18));
               }
@@ -1619,24 +1757,23 @@
       });
     }
 
-    // ==================== X · 极光星陨 (TRUE MULTI-CHROMATIC VOLUMETRIC AURORA DOME + ASTRAL COMET PILLARS!) ====================
+    // ==================== X · 极光星陨 (ELEGANTLY FRAMED MULTI-CHROMATIC AURORA RIBBONS + ASTRAL COMET PILLARS!) ====================
     castAstralisAurora(start, dest, ctx) {
       ctx.audio?.playTimeRewind?.();
       const root = new THREE.Group();
       this.scene.add(root);
       const isLow = this.cfg.quality === 'low';
 
-      // 1) 4 Sweeping Volumetric Multi-Chromatic Northern Lights Curtains (Emerald -> Cyan -> Violet -> Magenta!)
-      const auroraTex = getStudioTex('eff_Aurora.png', true);
+      // 1) 3 Elegantly Framed S-Curved Multi-Chromatic Northern Lights Ribbons (100% visible inside viewport, ZERO washout!)
+      const auroraTex = getStudioTex('ef2_01_An_aurora01.png', true);
       const curtainDefs = [
-        { x: 0,  y: 13.5, z: -22, w: 62, h: 19, ry:  0.08 },
-        { x: -6, y: 15.5, z: -15, w: 54, h: 17, ry:  0.34 },
-        { x:  6, y: 16.0, z: -14, w: 54, h: 17, ry: -0.32 },
-        { x:  0, y: 19.5, z: -10, w: 46, h: 15, ry:  0.00 },
-      ].slice(0, isLow ? 2 : 4);
+        { x:  0, y: 10.6, z: -20, w: 26, h: 7.4, ry:  0.10 },
+        { x: -5, y: 12.2, z: -17, w: 22, h: 6.4, ry:  0.26 },
+        { x:  5, y: 12.6, z: -16, w: 22, h: 6.4, ry: -0.24 },
+      ].slice(0, isLow ? 2 : 3);
 
       const curtains = curtainDefs.map((c) => {
-        const geo = new THREE.PlaneGeometry(c.w, c.h, 40, 6);
+        const geo = new THREE.PlaneGeometry(c.w, c.h, 36, 5);
         const mat = createVolumetricAuroraMat(auroraTex);
         const m = new THREE.Mesh(geo, mat);
         m.position.set(c.x, c.y, c.z);
@@ -1646,56 +1783,55 @@
         return { m, mat };
       });
 
-      // 2) Colossal 26m Overhead Astral Galaxy Portal (Effekseer MagicCircle5 + AuroraRing!)
+      // 2) Crisp 11m Overhead Astral Galaxy Portal cleanly framed beneath the Aurora!
       const gateMat = createStudioMat(getStudioTex('eff_MagicCircle5.png'), {
-        edgeColor: 0x5c22e8, midColor: 0x38f0ff, coreColor: 0xe6fff8, spin: 0.7, gain: 1.32,
+        edgeColor: 0x5c22e8, midColor: 0x38f0ff, coreColor: 0xe6fff8, spin: 0.75, gain: 1.25,
       });
-      const gate = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), gateMat);
+      const gate = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 11.5), gateMat);
       gate.rotation.x = -Math.PI * 0.5;
-      gate.position.set(dest.x, 19.5, dest.z - 2);
+      gate.position.set(dest.x, 12.8, Math.min(-10, dest.z));
       root.add(gate);
 
       const ringPortalMat = createStudioMat(getStudioTex('eff_AuroraRing.png'), {
-        edgeColor: 0x8e28e8, midColor: 0x48ffd8, coreColor: 0xffffff, spin: -1.2, gain: 1.35,
+        edgeColor: 0x8e28e8, midColor: 0x48ffd8, coreColor: 0xffffff, spin: -1.3, gain: 1.28,
       });
-      const ringPortal = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), ringPortalMat);
+      const ringPortal = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 9.2), ringPortalMat);
       ringPortal.rotation.x = -Math.PI * 0.5;
-      ringPortal.position.set(dest.x, 19.2, dest.z - 2);
+      ringPortal.position.set(dest.x, 12.6, Math.min(-10, dest.z));
       root.add(ringPortal);
 
-      // 3) 6 Colossal Sculpted Astral Comet Lances + Prismatic Aurora Ribbons + Towering 11m Impact Light Pillars!
+      // 3) 6 Sleek Sculpted Astral Comet Lances + Prismatic Aurora Ribbons + Tidy 6.8m Impact Pillars!
       const lanceCount = isLow ? 4 : 6;
-      const lineTex = getStudioTex('eff_LazerMain01.png', true);
+      const lineTex = getStudioTex('ef2_01_Pi_Line4.png', true);
       const beamTex = getStudioTex('eff_LazerMain02.png', true);
       const shockTex = getStudioTex('eff_Shock_wave_ring001.png');
       const lances = [];
 
       for (let i = 0; i < lanceCount; i++) {
         const ang = (i / lanceCount) * Math.PI * 2;
-        const rad = i === 0 ? 0 : (4.2 + (i % 2) * 3.2);
+        const rad = i === 0 ? 0 : (3.4 + (i % 2) * 2.4);
         const sEnd = new THREE.Vector3(dest.x + Math.cos(ang) * rad, 0.38, dest.z + Math.sin(ang) * rad);
-        const sStart = sEnd.clone().add(new THREE.Vector3(-8 + (i % 3) * 4, 21, -7));
+        const sStart = new THREE.Vector3(dest.x + Math.cos(ang) * 3.5, 13.0, Math.min(-10, dest.z) + Math.sin(ang) * 2.5);
 
-        const lanceGeo = new THREE.CylinderGeometry(0.06, 0.36, 5.2, 8, 1, true);
+        const lanceGeo = new THREE.CylinderGeometry(0.05, 0.24, 3.6, 8, 1, true);
         lanceGeo.rotateX(Math.PI * 0.5);
         const lanceMat = createStudioMat(beamTex, {
           edgeColor: i % 2 === 0 ? 0x6224f0 : 0x10a888,
           midColor: i % 2 === 0 ? 0x42f0ff : 0x58ffd2,
-          coreColor: 0xffffff, scrollY: -4.0, gain: 1.45,
+          coreColor: 0xffffff, scrollY: -4.0, gain: 1.38,
         });
         const lanceMesh = new THREE.Mesh(lanceGeo, lanceMat);
         lanceMesh.visible = false;
         lanceMesh.renderOrder = 15;
         root.add(lanceMesh);
 
-        const rib = new StudioRibbon(this.scene, isLow ? 16 : 28, 0.34, createStudioMat(lineTex, {
-          edgeColor: 0x7228f0, midColor: 0x48ffe2, coreColor: 0xffffff, scrollX: -3.6, gain: 1.38,
+        const rib = new StudioRibbon(this.scene, isLow ? 14 : 24, 0.22, createStudioMat(lineTex, {
+          edgeColor: 0x7228f0, midColor: 0x48ffe2, coreColor: 0xffffff, scrollX: -3.6, gain: 1.32,
         }), 14);
 
-        // Towering 11m Vertical Aurora Impact Light Pillar!
-        const pilGeo = createVortexFunnelGeo(0.85, 2.4, 11.5, 16, 6);
+        const pilGeo = createVortexFunnelGeo(0.65, 1.8, 6.8, 16, 6);
         const pilMat = createStudioMat(auroraTex, {
-          edgeColor: 0x5e22e8, midColor: 0x38f0ff, coreColor: 0x86ffe8, scrollY: -2.2, repeatY: 1.5, gain: 1.35,
+          edgeColor: 0x5e22e8, midColor: 0x38f0ff, coreColor: 0x86ffe8, scrollY: -2.0, repeatY: 1.4, gain: 1.25,
         });
         const pilMesh = new THREE.Mesh(pilGeo, pilMat);
         pilMesh.position.copy(sEnd);
@@ -1704,7 +1840,7 @@
         root.add(pilMesh);
 
         const rMat = createStudioMat(shockTex, {
-          edgeColor: 0x6828f0, midColor: 0x54ffe4, coreColor: 0xffffff, gain: 1.38,
+          edgeColor: 0x6828f0, midColor: 0x54ffe4, coreColor: 0xffffff, gain: 1.32,
         });
         const rMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), rMat);
         rMesh.rotation.x = -Math.PI * 0.5;
@@ -1712,67 +1848,67 @@
         rMesh.visible = false;
         root.add(rMesh);
 
-        lances.push({ lanceMesh, lanceMat, rib, pilMesh, pilMat, rMesh, rMat, sStart, sEnd, delay: 0.22 + i * 0.18, hit: false, hitAt: 0 });
+        lances.push({ lanceMesh, lanceMat, rib, pilMesh, pilMat, rMesh, rMat, sStart, sEnd, delay: 0.22 + i * 0.16, hit: false, hitAt: 0 });
       }
 
-      const light = new THREE.PointLight(0x48ffe2, 3.2, 24);
-      light.position.set(dest.x, 6.0, dest.z);
+      const light = new THREE.PointLight(0x48ffe2, 2.8, 22);
+      light.position.set(dest.x, 5.5, dest.z);
       root.add(light);
 
       this._pushEffect({
-        age: 0, dur: 3.1,
+        age: 0, dur: 2.9,
         update: (dt, age, p, camera) => {
           const env = Math.sin(Math.min(1, p) * Math.PI);
           curtains.forEach((c) => {
             c.mat.uniforms.uTime.value = age;
-            c.mat.uniforms.uAlpha.value = env * 0.64;
+            c.mat.uniforms.uAlpha.value = env * 0.62;
           });
           gateMat.uniforms.uTime.value = age;
-          gateMat.uniforms.uAlpha.value = env * 0.90;
+          gateMat.uniforms.uAlpha.value = env * 0.86;
           ringPortalMat.uniforms.uTime.value = age;
-          ringPortalMat.uniforms.uAlpha.value = env * 0.92;
-          const gp = 0.4 + Math.min(1, age / 0.35) * 0.65;
+          ringPortalMat.uniforms.uAlpha.value = env * 0.90;
+          const gp = 0.4 + Math.min(1, age / 0.32) * 0.65;
           gate.scale.setScalar(gp);
           ringPortal.scale.setScalar(gp);
 
           lances.forEach((l, idx) => {
             const loc = age - l.delay;
             if (loc < 0) return;
-            const k = Math.min(1, loc / 0.38);
+            const k = Math.min(1, loc / 0.36);
             if (k < 1) {
               l.lanceMesh.visible = true;
               l.lanceMesh.position.lerpVectors(l.sStart, l.sEnd, k);
               l.lanceMesh.lookAt(l.sEnd);
               l.lanceMat.uniforms.uTime.value = age;
               l.rib.push(l.lanceMesh.position, dt, 0.008);
-              l.rib.rebuild(camera, age, 0.95, 1.0);
+              l.rib.rebuild(camera, age, 0.92, 1.0);
             } else {
               l.lanceMesh.visible = false;
-              const post = loc - 0.38;
+              const post = loc - 0.36;
               l.rib.rebuild(camera, age, Math.max(0, 1 - post * 2.2), 0.7);
               if (!l.hit) {
                 l.hit = true;
                 l.hitAt = age;
                 l.pilMesh.visible = true;
                 l.rMesh.visible = true;
-                if (idx === 0) ctx.onShake?.(0.24);
-                ctx.onImpact?.(l.sEnd, 5.5, 0x58ffe0);
+                if (idx === 0) ctx.onShake?.(0.22);
+                ctx.onImpact?.(l.sEnd, 5.2, 0x58ffe0);
               }
-              const pp = Math.min(1, (age - l.hitAt) / 0.95);
+              const pp = Math.min(1, (age - l.hitAt) / 0.92);
               const rise = Math.min(1, pp * 5.0);
               const pf = Math.max(0, 1 - Math.pow(pp, 1.3));
               l.pilMat.uniforms.uTime.value = age;
-              l.pilMat.uniforms.uAlpha.value = pf * 0.88;
+              l.pilMat.uniforms.uAlpha.value = pf * 0.84;
               l.pilMat.uniforms.uDissolve.value = pp * 0.82;
-              l.pilMesh.scale.set(0.55 + rise * 0.55, Math.max(0.05, rise), 0.55 + rise * 0.55);
-              l.pilMesh.rotation.y = age * 2.5 + idx;
+              l.pilMesh.scale.set(0.55 + rise * 0.52, Math.max(0.05, rise), 0.55 + rise * 0.52);
+              l.pilMesh.rotation.y = age * 2.4 + idx;
 
-              l.rMesh.scale.setScalar(1.8 + Math.pow(pp, 0.5) * 9.5);
-              l.rMat.uniforms.uAlpha.value = pf * 0.90;
+              l.rMesh.scale.setScalar(1.6 + Math.pow(pp, 0.5) * 7.8);
+              l.rMat.uniforms.uAlpha.value = pf * 0.88;
               l.rMat.uniforms.uDissolve.value = pp * 0.8;
             }
           });
-          light.intensity = 3.4 * env;
+          light.intensity = 2.8 * env;
         },
         dispose: () => {
           lances.forEach((l) => l.rib.dispose());
