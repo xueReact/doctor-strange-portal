@@ -1,6 +1,7 @@
 // Realistic 3D SkinnedMesh Bending Page-Turn Grimoire Book (ZERO Specular Glare + 10 Signature AAA Spells!)
 // Core 30-segment Bone-Rigged Curved Paper Physics ported from open-source wass08/r3f-animated-book-slider-final
 (function () {
+  // Ordered strictly from Entry-Tier Apprentice Magic (I) up to Forbidden God-Tier Ultimate (X)
   const GRIMOIRE_SPELLS = [
     {
       id: 'slash',
@@ -15,40 +16,40 @@
       pageRightTitle: '剑舞法阵 · 壹',
     },
     {
-      id: 'phoenix',
+      id: 'sakura',
       num: 'II',
-      name: '凤凰涅槃',
-      latin: 'PHOENIX ASCENSION',
-      colorHex: 0xff8c2b,
-      cssColor: '#ff9638',
-      inkMain: '#8e2408',
-      inkAccent: '#d66814',
-      pageLeftTitle: '赤金凤翼秘卷',
-      pageRightTitle: '涅槃法阵 · 贰',
+      name: '绯樱梦域',
+      latin: 'SAKURA VORTEX',
+      colorHex: 0xff8ec8,
+      cssColor: '#ff9ad0',
+      inkMain: '#8a1e52',
+      inkAccent: '#d44c8a',
+      pageLeftTitle: '千华绯樱风漩卷',
+      pageRightTitle: '樱梦法阵 · 贰',
     },
     {
-      id: 'hyperbeam',
+      id: 'emerald',
       num: 'III',
-      name: '圣耀天枪',
-      latin: 'SOLAR HYPERBEAM',
-      colorHex: 0xffd864,
-      cssColor: '#ffe078',
-      inkMain: '#784e08',
-      inkAccent: '#cc9218',
-      pageLeftTitle: '三重圣阵光子炮',
-      pageRightTitle: '圣耀法阵 · 叁',
+      name: '龙卷星璇',
+      latin: 'EMERALD NOVA VORTEX',
+      colorHex: 0x42ffb2,
+      cssColor: '#52ffba',
+      inkMain: '#0e5842',
+      inkAccent: '#1ca676',
+      pageLeftTitle: '双螺旋翡翠星璇',
+      pageRightTitle: '星璇法阵 · 叁',
     },
     {
-      id: 'abyss',
+      id: 'glacial',
       num: 'IV',
-      name: '深渊魔眼',
-      latin: 'ABYSSAL SINGULARITY',
-      colorHex: 0xc848ff,
-      cssColor: '#d260ff',
-      inkMain: '#4c0f6e',
-      inkAccent: '#a822c8',
-      pageLeftTitle: '虚空凝视坍缩录',
-      pageRightTitle: '深渊法阵 · 肆',
+      name: '霜月冰狱',
+      latin: 'GLACIAL CATHEDRAL',
+      colorHex: 0x7ef2ff,
+      cssColor: '#8cf4ff',
+      inkMain: '#145676',
+      inkAccent: '#28a6cc',
+      pageLeftTitle: '极寒晶塔冰封录',
+      pageRightTitle: '霜月法阵 · 肆',
     },
     {
       id: 'thunder',
@@ -63,56 +64,44 @@
       pageRightTitle: '雷罚法阵 · 伍',
     },
     {
-      id: 'glacial',
+      id: 'hyperbeam',
       num: 'VI',
-      name: '霜月冰狱',
-      latin: 'GLACIAL CATHEDRAL',
-      colorHex: 0x7ef2ff,
-      cssColor: '#8cf4ff',
-      inkMain: '#145676',
-      inkAccent: '#28a6cc',
-      pageLeftTitle: '极寒晶塔冰封录',
-      pageRightTitle: '霜月法阵 · 陆',
+      name: '圣耀天枪',
+      latin: 'SOLAR HYPERBEAM',
+      colorHex: 0xffd864,
+      cssColor: '#ffe078',
+      inkMain: '#784e08',
+      inkAccent: '#cc9218',
+      pageLeftTitle: '六阵合束圣光炮',
+      pageRightTitle: '圣耀法阵 · 陆',
+    },
+    {
+      id: 'phoenix',
+      num: 'VII',
+      name: '凤凰涅槃',
+      latin: 'PHOENIX ASCENSION',
+      colorHex: 0xff8c2b,
+      cssColor: '#ff9638',
+      inkMain: '#8e2408',
+      inkAccent: '#d66814',
+      pageLeftTitle: '赤金凤翼秘卷',
+      pageRightTitle: '涅槃法阵 · 柒',
     },
     {
       id: 'swords',
-      num: 'VII',
+      num: 'VIII',
       name: '万剑星河',
       latin: 'ASTRAL SWORD DOMAIN',
       colorHex: 0xffe274,
       cssColor: '#ffe888',
       inkMain: '#6e4908',
       inkAccent: '#c48d18',
-      pageLeftTitle: '王之财宝星河剑阵',
-      pageRightTitle: '剑域法阵 · 柒',
-    },
-    {
-      id: 'sakura',
-      num: 'VIII',
-      name: '绯樱梦域',
-      latin: 'SAKURA VORTEX',
-      colorHex: 0xff8ec8,
-      cssColor: '#ff9ad0',
-      inkMain: '#8a1e52',
-      inkAccent: '#d44c8a',
-      pageLeftTitle: '千华绯樱风漩卷',
-      pageRightTitle: '樱梦法阵 · 捌',
-    },
-    {
-      id: 'emerald',
-      num: 'IX',
-      name: '龙卷星璇',
-      latin: 'EMERALD NOVA VORTEX',
-      colorHex: 0x42ffb2,
-      cssColor: '#52ffba',
-      inkMain: '#0e5842',
-      inkAccent: '#1ca676',
-      pageLeftTitle: '双螺旋翡翠星璇',
-      pageRightTitle: '星璇法阵 · 玖',
+      pageLeftTitle: '王之财宝圣剑阵',
+      pageRightTitle: '剑域法阵 · 捌',
     },
     {
       id: 'aurora',
-      num: 'X',
+      num: 'IX',
       name: '极光星陨',
       latin: 'ASTRALIS AURORA',
       colorHex: 0x58ffe0,
@@ -120,16 +109,28 @@
       inkMain: '#124a5e',
       inkAccent: '#28a496',
       pageLeftTitle: '天幕极光圣矢雨',
-      pageRightTitle: '极光法阵 · 拾',
+      pageRightTitle: '极光法阵 · 玖',
+    },
+    {
+      id: 'abyss',
+      num: 'X',
+      name: '深渊魔眼',
+      latin: 'ABYSSAL SINGULARITY',
+      colorHex: 0xc848ff,
+      cssColor: '#d260ff',
+      inkMain: '#4c0f6e',
+      inkAccent: '#a822c8',
+      pageLeftTitle: '虚空凝视坍缩录',
+      pageRightTitle: '深渊法阵 · 拾',
     },
   ];
 
-  // Exact open-source Wawa Sensei SkinnedMesh curved paper physics constants
-  const EASING_FACTOR = 0.44;
-  const EASING_FACTOR_FOLD = 0.28;
+  // Tuned SkinnedMesh curved paper physics (turning sheet ALWAYS arches forward +X above both stacks!)
+  const EASING_FACTOR = 0.32;
+  const EASING_FACTOR_FOLD = 0.24;
   const INSIDE_CURVE_STRENGTH = 0.19;
   const OUTSIDE_CURVE_STRENGTH = 0.055;
-  const TURNING_CURVE_STRENGTH = 0.11;
+  const TURNING_CURVE_STRENGTH = 0.048;
 
   const PAGE_WIDTH = 1.24;
   const PAGE_HEIGHT = 1.66;
@@ -659,7 +660,7 @@
           sh.turnedAt = now;
           sh.lastOpened = opened;
         }
-        let turningTime = Math.min(480, now - sh.turnedAt) / 480;
+        let turningTime = Math.min(420, now - sh.turnedAt) / 420;
         turningTime = Math.sin(turningTime * Math.PI);
 
         let targetRotation = opened ? -Math.PI / 2 : Math.PI / 2;
@@ -669,12 +670,12 @@
         // Subtle natural page-stack fan angle so deeper pages tuck slightly behind (-X)
         targetRotation += THREE.MathUtils.degToRad((opened ? -1 : 1) * stackDepth * 0.28);
 
-        // Stack strictly along bookPivot X (-X = deeper behind top pages, +X = lift turning page cleanly toward viewer)
-        const targetX = -stackDepth * PAGE_DEPTH * 2.2 + turningTime * PAGE_DEPTH * 5.5;
-        sh.group.position.x += (targetX - sh.group.position.x) * Math.min(1, clampedDt * 20);
+        // Stack strictly along bookPivot X (-X = deeper behind top pages, +X = lift turning page cleanly IN FRONT of both stacks)
+        const targetX = -stackDepth * PAGE_DEPTH * 2.4 + turningTime * PAGE_DEPTH * 8.0;
+        sh.group.position.x += (targetX - sh.group.position.x) * Math.min(1, clampedDt * 24);
         sh.group.position.z = 0;
         sh.mesh.position.z = 0;
-        sh.mesh.renderOrder = turningTime > 0.05 ? 25 : Math.max(1, 20 - stackDepth);
+        sh.mesh.renderOrder = turningTime > 0.02 ? 30 : Math.max(1, 20 - stackDepth);
 
         const bones = sh.bones;
         for (let i = 0; i < bones.length; i++) {
@@ -683,9 +684,11 @@
           const outsideCurveIntensity = i >= 8 ? Math.cos(i * 0.3 + 0.09) : 0;
           const turningIntensity = Math.sin((i * Math.PI) / bones.length) * turningTime;
 
+          // CRITICAL SIGN: SUBTRACT turning curve so turning sheet ALWAYS arches FORWARD (+X toward reader)
+          // instead of bending past ±90° behind the resting page stack!
           const rotationAngle =
             INSIDE_CURVE_STRENGTH * insideCurveIntensity * targetRotation -
-            OUTSIDE_CURVE_STRENGTH * outsideCurveIntensity * targetRotation +
+            OUTSIDE_CURVE_STRENGTH * outsideCurveIntensity * targetRotation -
             TURNING_CURVE_STRENGTH * turningIntensity * targetRotation;
 
           const foldRotationAngle = THREE.MathUtils.degToRad(Math.sign(targetRotation) * 2.4);

@@ -602,6 +602,68 @@
       this.scene = scene;
       this.cfg = STUDIO_VFX_CONFIG;
       this.effects = [];
+      this.swordProtos = [];
+      this._preloadCelestialSwords();
+    }
+
+    _preloadCelestialSwords() {
+      if (typeof THREE.GLTFLoader !== 'function') return;
+      const loader = new THREE.GLTFLoader();
+      const specs = [
+        { file: 'assets/models/celestial_claymore.glb',   targetLen: 5.2, accent: 0xffe066, bladeCol: 0xdceeff, bladeEmissive: 0x3a8cff },
+        { file: 'assets/models/celestial_sword_gold.glb', targetLen: 4.8, accent: 0xffd248, bladeCol: 0xfff0c2, bladeEmissive: 0xd88818 },
+        { file: 'assets/models/celestial_greatsword.glb', targetLen: 5.6, accent: 0xffe87a, bladeCol: 0xffe49c, bladeEmissive: 0xe69a1c },
+      ];
+      specs.forEach((sp, idx) => {
+        loader.load(sp.file, (gltf) => {
+          const raw = gltf.scene;
+          const wrap = new THREE.Group();
+          // Quaternius weapon GLBs stand upright (+Y = tip, -Y = pommel); Rx(+90°) aims blade TIP strictly along +Z!
+          raw.rotation.x = Math.PI * 0.5;
+          raw.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(raw);
+          const sz = box.getSize(new THREE.Vector3());
+          const ctr = box.getCenter(new THREE.Vector3());
+          const maxSpan = Math.max(sz.x, sz.y, sz.z, 0.001);
+          const scale = sp.targetLen / maxSpan;
+          raw.scale.multiplyScalar(scale);
+          raw.position.set(-ctr.x * scale, -ctr.y * scale, -ctr.z * scale);
+
+          // Upgrade CC0 Quaternius materials to gleaming forged astral steel & molten imperial gold
+          raw.traverse((obj) => {
+            if (!obj.isMesh || !obj.material) return;
+            const matName = (obj.material.name || '').toLowerCase();
+            const isGold = matName.includes('gold') || matName.includes('red');
+            const isWood = matName.includes('wood') || matName.includes('brown') || matName.includes('black');
+            const cloned = obj.material.clone();
+            if (isGold) {
+              cloned.color.setHex(sp.accent);
+              cloned.metalness = 0.90;
+              cloned.roughness = 0.18;
+              cloned.emissive = new THREE.Color(0xd98412);
+              cloned.emissiveIntensity = 0.42;
+            } else if (isWood) {
+              cloned.color.setHex(0x2a1814);
+              cloned.metalness = 0.35;
+              cloned.roughness = 0.48;
+              cloned.emissive = new THREE.Color(0x522808);
+              cloned.emissiveIntensity = 0.16;
+            } else {
+              // Mirror-forged Damascus / Astral blade steel
+              cloned.color.setHex(sp.bladeCol);
+              cloned.metalness = 0.94;
+              cloned.roughness = 0.14;
+              cloned.emissive = new THREE.Color(sp.bladeEmissive);
+              cloned.emissiveIntensity = 0.36;
+            }
+            obj.material = cloned;
+            obj.userData.sharedGeo = true;
+            obj.userData.sharedMat = true;
+          });
+          wrap.add(raw);
+          this.swordProtos[idx] = wrap;
+        }, undefined, () => {});
+      });
     }
 
     setQuality(q) {
@@ -1313,94 +1375,361 @@
       });
     }
 
-    // ==================== VII · 万剑星河 (FORGED DIVINE METALLIC CELESTIAL GREATSWORD BARRAGE — ZERO PLASTIC!) ====================
+    // ==================== VIII · 万剑星河 (REALTIMEVFX GATE OF BABYLON — SCULPTED CC0 CLAYMORES + EFFEKSEER STANBLADE + EMBEDDED BLADE FIELD!) ====================
     castAstralSwordDomain(start, dest, ctx) {
       ctx.audio?.playTimeRewind?.();
       const root = new THREE.Group();
       this.scene.add(root);
       const isLow = this.cfg.quality === 'low';
-      const cam = ctx.camera;
-      const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
-      const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
-      const up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
-      const fanCenter = cam.position.clone().addScaledVector(fwd, 6.8).addScaledVector(up, 1.5);
+      const ground = new THREE.Vector3(dest.x, 0.36, dest.z);
+      const count = isLow ? 8 : 12;
 
-      const count = isLow ? 7 : 12;
-      const swords = [];
-      const gateTex = getStudioTex('eff_MagicCircle2.png');
-      const bladeTex = getStudioTex('ef2_01_Pi_Line5.png', true);
-      const trailTex = getStudioTex('ef2_01_Pi_Line3.png', true);
+      // Official Effekseer textures (NextSoft01 StanBlade, MagicCircle2/5, Pierre Line5/IntensiveLine/Shockwave, AndrewFM double-shockwave, Suzuki Burst01_2/Splash01)
+      const gateTex      = getStudioTex('eff_MagicCircle2.png');
+      const outerGateTex = getStudioTex('eff_MagicCircle5.png');
+      const stanBladeTex = getStudioTex('ef2_NS_StanBlade.png', true);
+      const trailTex     = getStudioTex('ef2_01_Pi_Line5.png', true);
+      const boomTex      = getStudioTex('ef2_01_An_Shock_wave_ring001.png');
+      const impactTex    = getStudioTex('ef2_01_An_double-shockwave.png');
+      const burstTex     = getStudioTex('ef2_SZ_Burst01_2.png');
+      const shockTex     = getStudioTex('ef2_01_Pi_Shockwave.png');
+      const beamTex      = getStudioTex('eff_LazerMain02.png', true);
 
-      for (let i = 0; i < count; i++) {
-        const a = ((i / Math.max(1, count - 1)) - 0.5) * Math.PI * 1.16;
-        const r = 3.6 + (i % 2) * 1.1;
-        const gatePos = fanCenter.clone()
-          .addScaledVector(right, Math.sin(a) * r)
-          .addScaledVector(up, Math.cos(a) * r * 0.68);
-        const landPos = dest.clone().add(new THREE.Vector3((Math.random() - 0.5) * 7.2, 0.4, (Math.random() - 0.5) * 7.2));
+      // Helper: Build a hero sculpted 3D sword (CC0 Quaternius Claymore / Golden Sword / Royal Greatsword) wrapped in Effekseer StanBlade aura!
+      const buildHeroSword = (variantIdx, scaleMul, isGoldTone) => {
+        const sw = new THREE.Group();
+        const available = this.swordProtos.filter(Boolean);
+        let auraMat;
+        if (available.length > 0) {
+          const proto = this.swordProtos[variantIdx % this.swordProtos.length] || available[variantIdx % available.length];
+          const model = proto.clone(true);
+          model.scale.setScalar(scaleMul);
+          model.traverse((o) => {
+            if (o.isMesh) {
+              o.userData.sharedGeo = true;
+              o.userData.sharedMat = true;
+            }
+          });
+          sw.add(model);
+        } else {
+          // Fallback only if GLBs haven't finished loading yet
+          const fallback = createForgedCelestialSword(trailTex, isGoldTone);
+          fallback.group.scale.setScalar(scaleMul * 1.35);
+          sw.add(fallback.group);
+        }
 
-        const gateMat = createStudioMat(gateTex, {
-          edgeColor: 0xc8740c, midColor: 0xffe26c, coreColor: 0xffffff, spin: (i % 2 === 0 ? 2.6 : -2.6), gain: 1.38,
+        // Crossed Effekseer NextSoft01 StanBlade lightning-veined astral energy blade sheath!
+        auraMat = createStudioMat(stanBladeTex, {
+          edgeColor: isGoldTone ? 0xc86408 : 0x0e62d8,
+          midColor:  isGoldTone ? 0xffd858 : 0x56e4ff,
+          coreColor: 0xffffff,
+          scrollX: -3.2, warp: 0.025, gain: 1.25,
         });
-        const gate = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), gateMat);
+        const bladeAuraGeo = new THREE.PlaneGeometry(0.92 * scaleMul, 3.8 * scaleMul);
+        const a1 = new THREE.Mesh(bladeAuraGeo, auraMat);
+        a1.rotation.x = Math.PI * 0.5;
+        a1.position.z = 0.65 * scaleMul;
+        a1.renderOrder = 13;
+        const a2 = new THREE.Mesh(bladeAuraGeo, auraMat);
+        a2.userData.sharedGeo = true;
+        a2.userData.sharedMat = true;
+        a2.rotation.order = 'ZYX';
+        a2.rotation.set(Math.PI * 0.5, 0, Math.PI * 0.5);
+        a2.position.z = 0.65 * scaleMul;
+        a2.renderOrder = 13;
+        sw.add(a1, a2);
+        return { sw, auraMat };
+      };
+
+      // 1) Illuminated Sovereign Sword Domain Ground Array (MagicCircle5)
+      const floorSealMat = createStudioMat(outerGateTex, {
+        edgeColor: 0x9c5608, midColor: 0xffd654, coreColor: 0xfff8dc, spin: 0.55, gain: 1.22,
+      });
+      const floorSeal = new THREE.Mesh(new THREE.PlaneGeometry(16.5, 16.5), floorSealMat);
+      floorSeal.rotation.x = -Math.PI * 0.5;
+      floorSeal.position.copy(ground);
+      floorSeal.renderOrder = 10;
+      root.add(floorSeal);
+
+      // 2) 12 Royal Treasury Portals arranged in a grand 3/4 side-angle celestial halo above & flanking the courtyard!
+      // Every blade slices diagonally across the frame so its sculpted silhouette & golden hilt are 100% crisp!
+      const swords = [];
+      for (let i = 0; i < count; i++) {
+        const frac = i / Math.max(1, count - 1);
+        const arcAng = (frac - 0.5) * Math.PI * 1.08; // wide left-to-right imperial fan
+        const row = i % 2;
+        const gatePos = new THREE.Vector3(
+          ground.x + Math.sin(arcAng) * (9.2 + row * 2.8),
+          7.4 + Math.cos(arcAng * 0.9) * 4.4 + row * 1.4,
+          ground.z + 1.8 - Math.abs(Math.sin(arcAng)) * 4.2
+        );
+        // Aim diagonally into a stately staggered ring around dest so embedded blades form an epic sword circle!
+        const landAng = arcAng + (row === 0 ? 0.25 : -0.25);
+        const landRad = 2.4 + (i % 3) * 1.65;
+        const landPos = new THREE.Vector3(
+          ground.x + Math.sin(landAng) * landRad,
+          0.55,
+          ground.z + Math.cos(landAng) * landRad * 0.72
+        );
+
+        const isGold = i % 3 !== 2;
+        const gateMat = createStudioMat(gateTex, {
+          edgeColor: 0xb86208, midColor: 0xffdc64, coreColor: 0xffffff,
+          spin: (i % 2 === 0 ? 2.4 : -2.4), gain: 1.32,
+        });
+        const gate = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), gateMat);
         gate.position.copy(gatePos);
         gate.lookAt(landPos);
         gate.scale.setScalar(0.01);
+        gate.renderOrder = 12;
         root.add(gate);
 
-        // Razor-Sharp Forged Metallic Steel & Energy Divine Greatsword!
-        const forged = createForgedCelestialSword(bladeTex, i % 2 === 0);
-        const sw = forged.group;
+        // Portal Mouth Sonic Boom Ring (AndrewFM Shock_wave_ring001)
+        const boomMat = createStudioMat(boomTex, {
+          edgeColor: 0xd47c10, midColor: 0xffe478, coreColor: 0xffffff, gain: 1.35,
+        });
+        const boom = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), boomMat);
+        boom.position.copy(gatePos);
+        boom.lookAt(landPos);
+        boom.visible = false;
+        boom.renderOrder = 14;
+        root.add(boom);
+
+        // Ground Impact Double Shockwave Disc (AndrewFM double-shockwave)
+        const impMat = createStudioMat(impactTex, {
+          edgeColor: isGold ? 0xc86c08 : 0x1674e8,
+          midColor:  isGold ? 0xffe068 : 0x5cecff,
+          coreColor: 0xffffff, gain: 1.38,
+        });
+        const impDisc = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), impMat);
+        impDisc.rotation.x = -Math.PI * 0.5;
+        impDisc.position.set(landPos.x, 0.42, landPos.z);
+        impDisc.visible = false;
+        impDisc.renderOrder = 14;
+        root.add(impDisc);
+
+        const built = buildHeroSword(i, 0.96 + (i % 3) * 0.12, isGold);
+        const sw = built.sw;
         sw.position.copy(gatePos);
         sw.lookAt(landPos);
         sw.scale.setScalar(0.01);
         root.add(sw);
 
         const ribMat = createStudioMat(trailTex, {
-          edgeColor: i % 2 === 0 ? 0xd87c10 : 0x1278e8,
-          midColor: i % 2 === 0 ? 0xffe47c : 0x5cecff,
-          coreColor: 0xffffff, scrollX: -4.2, gain: 1.4,
+          edgeColor: isGold ? 0xd0740a : 0x1470e6,
+          midColor:  isGold ? 0xffe474 : 0x5ceeff,
+          coreColor: 0xffffff, scrollX: -4.5, gain: 1.35,
         });
-        const ribbon = new StudioRibbon(this.scene, isLow ? 14 : 24, 0.22, ribMat, 13);
+        const ribbon = new StudioRibbon(this.scene, isLow ? 14 : 24, 0.28, ribMat, 13);
 
-        swords.push({ gate, gateMat, sw, auraMat: forged.auraMat, ribbon, gatePos, landPos, launchAt: 0.34 + i * 0.055, hit: false });
+        const dir = landPos.clone().sub(gatePos).normalize();
+        // Embed target stops 0.9m above floor along reverse flight axis so hilt & half-blade protrude heroically!
+        const embedPos = landPos.clone().addScaledVector(dir, -1.15);
+
+        swords.push({
+          gate, gateMat, boom, boomMat, impDisc, impMat,
+          sw, auraMat: built.auraMat, ribbon,
+          gatePos, dir, embedPos, landPos,
+          launchAt: 0.42 + i * 0.068,
+          launched: false, hit: false, hitAge: 0,
+        });
       }
 
+      // 3) Grand Finale: Colossal 9.6m Sovereign Royal Greatsword dropping straight into the center from an 11m Celestial Gate!
+      const kingGatePos = new THREE.Vector3(ground.x, 14.2, ground.z);
+      const kingLandPos = new THREE.Vector3(ground.x, 2.8, ground.z);
+      const kingGateMat = createStudioMat(outerGateTex, {
+        edgeColor: 0xc46808, midColor: 0xffe678, coreColor: 0xffffff, spin: -1.8, gain: 1.42,
+      });
+      const kingGate = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 9.6), kingGateMat);
+      kingGate.rotation.x = Math.PI * 0.5;
+      kingGate.position.copy(kingGatePos);
+      kingGate.scale.setScalar(0.01);
+      kingGate.renderOrder = 12;
+      root.add(kingGate);
+
+      const kingBuilt = buildHeroSword(2, 1.85, true);
+      const kingSw = kingBuilt.sw;
+      kingSw.position.copy(kingGatePos);
+      kingSw.rotation.set(Math.PI * 0.5, 0, 0); // Point blade tip (+Z) straight downward (-Y) with zero lookAt singularity!
+      kingSw.scale.setScalar(0.01);
+      root.add(kingSw);
+
+      const kingBeamMat = createStudioMat(beamTex, {
+        edgeColor: 0xc86e08, midColor: 0xffe26c, coreColor: 0xffffff, scrollY: -4.0, repeatY: 1.6, gain: 1.38,
+      });
+      const kingBeam = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.85, 15.5, 20, 1, true), kingBeamMat);
+      kingBeam.position.set(ground.x, 7.8, ground.z);
+      kingBeam.visible = false;
+      kingBeam.renderOrder = 14;
+      root.add(kingBeam);
+
+      const kingShockMat = createStudioMat(shockTex, {
+        edgeColor: 0xd4760a, midColor: 0xffe67a, coreColor: 0xffffff, gain: 1.48,
+      });
+      const kingShock = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), kingShockMat);
+      kingShock.rotation.x = -Math.PI * 0.5;
+      kingShock.position.set(ground.x, 0.46, ground.z);
+      kingShock.visible = false;
+      kingShock.renderOrder = 15;
+      root.add(kingShock);
+
+      const kingBurstMat = createStudioMat(burstTex, {
+        edgeColor: 0xd87c0c, midColor: 0xffe888, coreColor: 0xffffff, gain: 1.42,
+      });
+      const kingBurst = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), kingBurstMat);
+      kingBurst.position.set(ground.x, 2.2, ground.z);
+      kingBurst.visible = false;
+      kingBurst.renderOrder = 15;
+      root.add(kingBurst);
+
+      const light = new THREE.PointLight(0xffd862, 3.8, 24);
+      light.position.set(ground.x, 4.5, ground.z);
+      root.add(light);
+
+      let kingHit = false;
+      const kingLaunchAt = 1.24;
+      const kingFlyDur = 0.22;
+
       this._pushEffect({
-        age: 0, dur: 2.35,
+        age: 0, dur: 3.15,
         update: (dt, age, p, camera) => {
+          const endFade = p > 0.80 ? Math.max(0, 1 - (p - 0.80) / 0.20) : 1.0;
+
+          // Sovereign Floor Seal
+          const fRise = Math.min(1, age / 0.35);
+          floorSealMat.uniforms.uTime.value = age;
+          floorSealMat.uniforms.uAlpha.value = fRise * endFade * 0.86;
+          floorSeal.scale.setScalar(0.35 + fRise * 0.65);
+
+          // 12 Sculpted Royal Swords: Bloom -> Unsheathe -> Supersonic Volley -> Embedded Blade Circle!
           swords.forEach((s, idx) => {
             s.gateMat.uniforms.uTime.value = age;
             s.auraMat.uniforms.uTime.value = age;
-            const gPop = Math.min(1, age / 0.22);
-            const gFade = age > s.launchAt + 0.18 ? Math.max(0, 1 - (age - s.launchAt - 0.18) / 0.32) : 1.0;
+
+            const gPop = Math.min(1, age / 0.24);
+            const gFade = age > s.launchAt + 0.16 ? Math.max(0, 1 - (age - s.launchAt - 0.16) / 0.34) : 1.0;
             s.gate.scale.setScalar(Math.max(0.01, gPop * gFade));
             s.gateMat.uniforms.uAlpha.value = gPop * gFade * 0.92;
 
             if (age < s.launchAt) {
-              const emerge = Math.min(1, age / 0.28);
-              s.sw.scale.setScalar(Math.max(0.01, emerge * 1.05));
-              s.sw.position.copy(s.gatePos).addScaledVector(s.landPos.clone().sub(s.gatePos).normalize(), emerge * 1.1);
+              // Unsheathe heroically out of the golden ripple portal so player admires the sculpted blade & hilt!
+              const emerge = 1 - Math.pow(1 - Math.min(1, age / 0.32), 3);
+              s.sw.scale.setScalar(Math.max(0.01, emerge));
+              s.sw.position.copy(s.gatePos).addScaledVector(s.dir, -1.6 + emerge * 2.8);
               s.sw.lookAt(s.landPos);
+              s.auraMat.uniforms.uAlpha.value = emerge * 0.72;
             } else {
-              const flyT = Math.min(1, (age - s.launchAt) / 0.22);
-              s.sw.position.lerpVectors(s.gatePos, s.landPos, flyT * flyT);
-              if (flyT < 1) {
-                s.ribbon.push(s.sw.position, dt, 0.007);
-                s.ribbon.rebuild(camera, age, 0.95, 1.0);
+              if (!s.launched) {
+                s.launched = true;
+                s.boom.visible = true;
+              }
+              const bAge = age - s.launchAt;
+              if (bAge < 0.34) {
+                const bp = bAge / 0.34;
+                s.boom.scale.setScalar(1.2 + Math.pow(bp, 0.5) * 4.4);
+                s.boomMat.uniforms.uAlpha.value = (1 - bp) * 0.92;
               } else {
-                const post = (age - s.launchAt - 0.22);
-                s.ribbon.rebuild(camera, age, Math.max(0, 1 - post * 2.4), 0.7);
+                s.boom.visible = false;
+              }
+
+              const flyT = Math.min(1, bAge / 0.22);
+              const startPos = _v0.copy(s.gatePos).addScaledVector(s.dir, 1.2);
+              if (flyT < 1) {
+                s.sw.position.lerpVectors(startPos, s.embedPos, flyT * flyT);
+                s.sw.lookAt(s.landPos);
+                s.ribbon.push(s.sw.position, dt, 0.006);
+                s.ribbon.rebuild(camera, age, 0.95, 1.0);
+                s.auraMat.uniforms.uAlpha.value = 0.92;
+              } else {
                 if (!s.hit) {
                   s.hit = true;
+                  s.hitAge = age;
+                  s.impDisc.visible = true;
                   if (idx % 2 === 0) ctx.audio?.playShatter?.(true);
-                  if (idx === 0) ctx.onShake?.(0.24);
-                  ctx.onImpact?.(s.landPos, 4.6, 0xffe274);
+                  if (idx === 0 || idx === 6) ctx.onShake?.(0.20);
+                  ctx.onImpact?.(s.landPos, 4.5, 0xffe066);
+                  ctx.vfx?.emitSparks?.(s.landPos, isLow ? 12 : 24, {
+                    color: 0xffffff, color2: 0xffd048, speed: 9.5, spread: 0.7, size: 1.15, life: 0.55, gravity: 7.5,
+                  });
                 }
-                if (p > 0.82) s.sw.scale.setScalar(Math.max(0.01, (1 - p) / 0.18));
+                const post = age - s.hitAge;
+                // Vibrate briefly on impact, then remain heroically embedded in the rune floor until grand dissolve!
+                const vib = post < 0.25 ? Math.sin(post * 58) * (1 - post / 0.25) * 0.08 : 0;
+                s.sw.position.copy(s.embedPos);
+                s.sw.position.x += vib;
+                s.sw.position.y += (1 - endFade) * 1.4; // dissolve upward gracefully at the end
+                s.sw.scale.setScalar(Math.max(0.01, endFade));
+                s.auraMat.uniforms.uAlpha.value = (0.45 + 0.35 * Math.max(0, 1 - post * 1.6)) * endFade;
+
+                s.ribbon.rebuild(camera, age, Math.max(0, 1 - post * 3.0), 0.7);
+                if (post < 0.55) {
+                  const ip = post / 0.55;
+                  s.impDisc.scale.setScalar(1.2 + Math.pow(ip, 0.5) * 5.2);
+                  s.impMat.uniforms.uAlpha.value = (1 - ip) * 0.92;
+                  s.impMat.uniforms.uDissolve.value = ip * 0.7;
+                } else {
+                  s.impDisc.visible = false;
+                }
               }
             }
           });
+
+          // Grand Finale: 9.6m Sovereign Greatsword Drop!
+          kingGateMat.uniforms.uTime.value = age;
+          kingBuilt.auraMat.uniforms.uTime.value = age;
+          kingBeamMat.uniforms.uTime.value = age;
+          if (age > 0.72) {
+            const kgPop = Math.min(1, (age - 0.72) / 0.28);
+            const kgFade = age > kingLaunchAt + 0.35 ? Math.max(0, 1 - (age - kingLaunchAt - 0.35) / 0.45) : 1.0;
+            kingGate.scale.setScalar(Math.max(0.01, kgPop * kgFade));
+            kingGateMat.uniforms.uAlpha.value = kgPop * kgFade * 0.96;
+
+            if (age < kingLaunchAt) {
+              const ke = 1 - Math.pow(1 - Math.min(1, (age - 0.78) / 0.36), 3);
+              kingSw.scale.setScalar(Math.max(0.01, ke));
+              kingSw.position.set(ground.x, 15.8 - ke * 3.2, ground.z);
+              kingSw.rotation.set(Math.PI * 0.5, 0, 0);
+              kingBuilt.auraMat.uniforms.uAlpha.value = ke * 0.85;
+            } else {
+              const kf = Math.min(1, (age - kingLaunchAt) / kingFlyDur);
+              if (kf < 1) {
+                kingSw.position.set(ground.x, THREE.MathUtils.lerp(12.6, kingLandPos.y, kf * kf), ground.z);
+                kingSw.scale.setScalar(1.0);
+                kingBuilt.auraMat.uniforms.uAlpha.value = 1.0;
+              } else {
+                if (!kingHit) {
+                  kingHit = true;
+                  kingBeam.visible = true;
+                  kingShock.visible = true;
+                  kingBurst.visible = true;
+                  ctx.audio?.playMeteorStrike?.();
+                  ctx.onShake?.(0.38);
+                  ctx.onImpact?.(ground, 11.5, 0xffe474);
+                  ctx.vfx?.emitSparks?.(ground, isLow ? 35 : 75, {
+                    color: 0xffffff, color2: 0xffd248, speed: 15, spread: 1.6, size: 1.6, life: 0.85, gravity: 6.5,
+                  });
+                }
+                const kp = Math.min(1, (age - kingLaunchAt - kingFlyDur) / 0.95);
+                kingSw.position.set(ground.x, kingLandPos.y + (1 - endFade) * 2.2, ground.z);
+                kingSw.scale.setScalar(Math.max(0.01, endFade));
+                kingBuilt.auraMat.uniforms.uAlpha.value = (0.62 + 0.38 * (1 - kp)) * endFade;
+
+                kingBeam.scale.set(1.0 + kp * 0.8, 1.0, 1.0 + kp * 0.8);
+                kingBeamMat.uniforms.uAlpha.value = Math.pow(1 - kp, 1.5) * 0.90;
+                kingShock.scale.setScalar(3.2 + Math.pow(kp, 0.45) * 19.5);
+                kingShockMat.uniforms.uAlpha.value = Math.pow(1 - kp, 1.3) * 0.96;
+                kingShockMat.uniforms.uDissolve.value = kp * 0.8;
+
+                if (camera) kingBurst.quaternion.copy(camera.quaternion);
+                kingBurst.scale.setScalar(3.0 + Math.pow(kp, 0.4) * 13.0);
+                kingBurstMat.uniforms.uAlpha.value = Math.pow(1 - kp, 1.6) * 0.95;
+                light.intensity = 6.2 * Math.pow(1 - kp, 1.4) + 2.4 * endFade;
+              }
+            }
+          } else {
+            light.intensity = 3.2 * fRise;
+          }
         },
         dispose: () => {
           swords.forEach((s) => s.ribbon.dispose());
