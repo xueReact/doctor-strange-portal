@@ -1,18 +1,18 @@
-// Realistic 3D SkinnedMesh Bending Page-Turn Grimoire Book (ZERO Specular Glare + 10 Original Fantasy Spells!)
+// Realistic 3D SkinnedMesh Bending Page-Turn Grimoire Book (ZERO Specular Glare + 10 Signature AAA Spells!)
 // Core 30-segment Bone-Rigged Curved Paper Physics ported from open-source wass08/r3f-animated-book-slider-final
 (function () {
   const GRIMOIRE_SPELLS = [
     {
-      id: 'patronus',
+      id: 'slash',
       num: 'I',
-      name: '守护神咒',
-      latin: 'EXPECTO PATRONUM',
-      colorHex: 0x8ef2ff,
-      cssColor: '#8ef2ff',
-      inkMain: '#134c70',
-      inkAccent: '#2b95c8',
-      pageLeftTitle: '银雾圣鹿图鉴',
-      pageRightTitle: '守护法阵 · 壹',
+      name: '苍穹剑舞',
+      latin: 'CAELUM SLASH',
+      colorHex: 0x4ee8ff,
+      cssColor: '#56ebff',
+      inkMain: '#0e4c72',
+      inkAccent: '#229ad6',
+      pageLeftTitle: '弦月剑气三连斩',
+      pageRightTitle: '剑舞法阵 · 壹',
     },
     {
       id: 'phoenix',
@@ -27,100 +27,100 @@
       pageRightTitle: '涅槃法阵 · 贰',
     },
     {
-      id: 'butterfly',
+      id: 'hyperbeam',
       num: 'III',
-      name: '幻蝶星梦',
-      latin: 'PAPILLON LUMINA',
-      colorHex: 0x70c8ff,
-      cssColor: '#76ceff',
-      inkMain: '#28367c',
-      inkAccent: '#5c66e0',
-      pageLeftTitle: '星翼幻蝶图录',
-      pageRightTitle: '梦境法阵 · 叁',
+      name: '圣耀天枪',
+      latin: 'SOLAR HYPERBEAM',
+      colorHex: 0xffd864,
+      cssColor: '#ffe078',
+      inkMain: '#784e08',
+      inkAccent: '#cc9218',
+      pageLeftTitle: '三重圣阵光子炮',
+      pageRightTitle: '圣耀法阵 · 叁',
+    },
+    {
+      id: 'abyss',
+      num: 'IV',
+      name: '深渊魔眼',
+      latin: 'ABYSSAL SINGULARITY',
+      colorHex: 0xc848ff,
+      cssColor: '#d260ff',
+      inkMain: '#4c0f6e',
+      inkAccent: '#a822c8',
+      pageLeftTitle: '虚空凝视坍缩录',
+      pageRightTitle: '深渊法阵 · 肆',
+    },
+    {
+      id: 'thunder',
+      num: 'V',
+      name: '雷神裁决',
+      latin: 'MJOLNIR TEMPEST',
+      colorHex: 0x5cc4ff,
+      cssColor: '#6ad0ff',
+      inkMain: '#123e7a',
+      inkAccent: '#2c82de',
+      pageLeftTitle: '九霄雷柱天罚图',
+      pageRightTitle: '雷罚法阵 · 伍',
+    },
+    {
+      id: 'glacial',
+      num: 'VI',
+      name: '霜月冰狱',
+      latin: 'GLACIAL CATHEDRAL',
+      colorHex: 0x7ef2ff,
+      cssColor: '#8cf4ff',
+      inkMain: '#145676',
+      inkAccent: '#28a6cc',
+      pageLeftTitle: '极寒晶塔冰封录',
+      pageRightTitle: '霜月法阵 · 陆',
     },
     {
       id: 'swords',
-      num: 'IV',
-      name: '万剑归宗',
-      latin: 'GLADIUS AETHER',
-      colorHex: 0xffe072,
-      cssColor: '#ffe27c',
+      num: 'VII',
+      name: '万剑星河',
+      latin: 'ASTRAL SWORD DOMAIN',
+      colorHex: 0xffe274,
+      cssColor: '#ffe888',
       inkMain: '#6e4908',
       inkAccent: '#c48d18',
-      pageLeftTitle: '御剑星河剑谱',
-      pageRightTitle: '剑阵图录 · 肆',
+      pageLeftTitle: '王之财宝星河剑阵',
+      pageRightTitle: '剑域法阵 · 柒',
     },
     {
       id: 'sakura',
-      num: 'V',
-      name: '樱舞千华',
-      latin: 'SAKURA TEMPEST',
+      num: 'VIII',
+      name: '绯樱梦域',
+      latin: 'SAKURA VORTEX',
       colorHex: 0xff8ec8,
-      cssColor: '#ff98ce',
+      cssColor: '#ff9ad0',
       inkMain: '#8a1e52',
       inkAccent: '#d44c8a',
-      pageLeftTitle: '绯樱流风绘卷',
-      pageRightTitle: '花舞法阵 · 伍',
+      pageLeftTitle: '千华绯樱风漩卷',
+      pageRightTitle: '樱梦法阵 · 捌',
     },
     {
-      id: 'prism',
-      num: 'VI',
-      name: '棱镜折光',
-      latin: 'PRISMA REFRACTIO',
-      colorHex: 0xffffff,
-      cssColor: '#b8f4ff',
-      inkMain: '#264468',
-      inkAccent: '#c452b8',
-      pageLeftTitle: '七彩分光圣镜',
-      pageRightTitle: '折光法阵 · 陆',
-    },
-    {
-      id: 'chains',
-      num: 'VII',
-      name: '暗影锁链',
-      latin: 'UMBRA CATENA',
-      colorHex: 0xd648ff,
-      cssColor: '#dc5eff',
-      inkMain: '#4e1068',
-      inkAccent: '#a224b8',
-      pageLeftTitle: '猩红缚魂铁索',
-      pageRightTitle: '禁锢法阵 · 柒',
-    },
-    {
-      id: 'leviosa',
-      num: 'VIII',
-      name: '羽加迪姆',
-      latin: 'WINGARDIUM LEVIOSA',
-      colorHex: 0xc298ff,
-      cssColor: '#c8a2ff',
-      inkMain: '#422478',
-      inkAccent: '#865ad4',
-      pageLeftTitle: '浮空羽翼咒文',
-      pageRightTitle: '悬浮法阵 · 捌',
-    },
-    {
-      id: 'dragon',
+      id: 'emerald',
       num: 'IX',
-      name: '龙息吐焰',
-      latin: 'DRACONIS BREATH',
+      name: '龙卷星璇',
+      latin: 'EMERALD NOVA VORTEX',
       colorHex: 0x42ffb2,
-      cssColor: '#4effb8',
+      cssColor: '#52ffba',
       inkMain: '#0e5842',
       inkAccent: '#1ca676',
-      pageLeftTitle: '碧炎苍龙吐息',
-      pageRightTitle: '龙炎法阵 · 玖',
+      pageLeftTitle: '双螺旋翡翠星璇',
+      pageRightTitle: '星璇法阵 · 玖',
     },
     {
       id: 'aurora',
       num: 'X',
-      name: '星海极光',
+      name: '极光星陨',
       latin: 'ASTRALIS AURORA',
       colorHex: 0x58ffe0,
       cssColor: '#66ffe4',
       inkMain: '#124a5e',
       inkAccent: '#28a496',
-      pageLeftTitle: '极夜星幕天象',
-      pageRightTitle: '星穹法阵 · 拾',
+      pageLeftTitle: '天幕极光圣矢雨',
+      pageRightTitle: '极光法阵 · 拾',
     },
   ];
 
@@ -167,7 +167,6 @@
     return geo;
   }
 
-  // ==================== ILLUMINATED MEDIEVAL PARCHMENT PAGE ARTWORK ====================
   function paintParchmentBase(ctx, w, h, isLeftPage) {
     const g = ctx.createRadialGradient(w * 0.5, h * 0.48, w * 0.08, w * 0.5, h * 0.5, w * 0.78);
     g.addColorStop(0, '#f5e8cb');
@@ -176,15 +175,13 @@
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle organic vellum paper fibers
-    for (let i = 0; i < 650; i++) {
+    for (let i = 0; i < 620; i++) {
       const px = Math.random() * w;
       const py = Math.random() * h;
       ctx.fillStyle = Math.random() > 0.5 ? 'rgba(116, 78, 34, 0.05)' : 'rgba(255, 248, 232, 0.07)';
       ctx.fillRect(px, py, 2 + Math.random() * 6, 1 + Math.random() * 2);
     }
 
-    // Authentic spine crease shadow
     const spineGrad = isLeftPage
       ? ctx.createLinearGradient(w - 92, 0, w, 0)
       : ctx.createLinearGradient(0, 0, 92, 0);
@@ -198,7 +195,6 @@
     ctx.fillStyle = spineGrad;
     ctx.fillRect(isLeftPage ? w - 92 : 0, 0, 92, h);
 
-    // Ornate Gilded Double Filigree Frame + Corner Medallions
     ctx.strokeStyle = 'rgba(146, 98, 32, 0.78)';
     ctx.lineWidth = 4;
     ctx.strokeRect(36, 36, w - 72, h - 72);
@@ -221,7 +217,6 @@
     ctx.save();
     ctx.translate(cx, cy);
 
-    // Outer astrolabe ring & compass ticks
     ctx.strokeStyle = spell.inkMain;
     ctx.lineWidth = 3.0;
     ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.stroke();
@@ -240,38 +235,20 @@
     ctx.strokeStyle = spell.inkMain;
     ctx.fillStyle = spell.inkAccent;
 
-    if (spell.id === 'patronus') {
-      // Ethereal Silver Stag Antlers + Protective Halo Crest
-      ctx.strokeStyle = '#1d6f9e';
-      ctx.lineWidth = 4.2;
-      [-1, 1].forEach((side) => {
+    if (spell.id === 'slash') {
+      // Triple Crossing Crescent Sword-Slash Arcs
+      [-0.55, 0.55, 0].forEach((rot, idx) => {
+        ctx.save();
+        ctx.rotate(rot);
         ctx.beginPath();
-        ctx.moveTo(side * 16, 48);
-        ctx.quadraticCurveTo(side * 58, -12, side * 124, -108);
-        ctx.stroke();
-        [[-10, 0.35], [-44, 0.62], [-78, 0.85]].forEach(([yOff, t]) => {
-          const bx = side * (16 + t * 108);
-          const by = 48 - t * 156;
-          ctx.beginPath();
-          ctx.moveTo(bx, by);
-          ctx.lineTo(bx - side * 26, by - 44);
-          ctx.stroke();
-        });
+        ctx.arc(0, 22, rad * (0.72 - idx * 0.08), Math.PI * 1.15, Math.PI * 1.85);
+        ctx.arc(0, 44, rad * (0.62 - idx * 0.08), Math.PI * 1.82, Math.PI * 1.18, true);
+        ctx.closePath();
+        ctx.fillStyle = idx === 2 ? 'rgba(235, 184, 52, 0.65)' : 'rgba(54, 194, 240, 0.58)';
+        ctx.fill(); ctx.lineWidth = 2.6; ctx.stroke();
+        ctx.restore();
       });
-      // Stag head silhouette
-      ctx.beginPath();
-      ctx.moveTo(0, 128);
-      ctx.lineTo(-34, 42);
-      ctx.lineTo(0, 12);
-      ctx.lineTo(34, 42);
-      ctx.closePath();
-      ctx.fillStyle = 'rgba(84, 206, 240, 0.55)';
-      ctx.fill();
-      ctx.strokeStyle = spell.inkMain;
-      ctx.lineWidth = 3;
-      ctx.stroke();
     } else if (spell.id === 'phoenix') {
-      // Spread-Winged Golden-Crimson Fire Phoenix!
       [-1, 1].forEach((s) => {
         for (let f = 0; f < 5; f++) {
           ctx.beginPath();
@@ -285,31 +262,67 @@
           ctx.stroke();
         }
       });
-      // Tail plumage & phoenix head
       ctx.beginPath();
       ctx.moveTo(0, -108); ctx.lineTo(22, -26); ctx.lineTo(0, 148); ctx.lineTo(-22, -26); ctx.closePath();
       ctx.fillStyle = '#e8821c'; ctx.fill(); ctx.stroke();
-    } else if (spell.id === 'butterfly') {
-      // Symmetrical Illuminated Star-Wing Butterfly
-      [-1, 1].forEach((s) => {
+    } else if (spell.id === 'hyperbeam') {
+      // Triple Concentric Holy Cannon Rings + Piercing Solar Lance
+      [-76, 0, 76].forEach((yy, idx) => {
+        ctx.strokeStyle = idx === 1 ? spell.inkMain : spell.inkAccent;
+        ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.moveTo(0, -18);
-        ctx.bezierCurveTo(s * 92, -162, s * 195, -52, s * 116, 26);
-        ctx.bezierCurveTo(s * 68, 42, s * 28, 12, 0, 12);
-        ctx.fillStyle = 'rgba(82, 166, 244, 0.55)';
-        ctx.fill(); ctx.lineWidth = 3; ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(0, 14);
-        ctx.bezierCurveTo(s * 88, 22, s * 136, 134, s * 42, 136);
-        ctx.bezierCurveTo(s * 14, 128, s * 10, 68, 0, 48);
-        ctx.fillStyle = 'rgba(136, 98, 236, 0.52)';
-        ctx.fill(); ctx.stroke();
+        ctx.ellipse(0, yy, 130 - Math.abs(yy) * 0.5, 32, 0, 0, Math.PI * 2);
+        ctx.stroke();
       });
-      ctx.fillStyle = spell.inkMain;
-      ctx.fillRect(-5, -56, 10, 126);
+      ctx.beginPath();
+      ctx.moveTo(0, -rad * 0.84); ctx.lineTo(22, 0); ctx.lineTo(0, rad * 0.84); ctx.lineTo(-22, 0); ctx.closePath();
+      ctx.fillStyle = 'rgba(244, 194, 58, 0.72)'; ctx.fill(); ctx.lineWidth = 3; ctx.stroke();
+    } else if (spell.id === 'abyss') {
+      // Abyssal Staring Void Eye + Swirling Rift Arcs
+      for (let i = 0; i < 3; i++) {
+        ctx.save(); ctx.rotate(i * 1.05);
+        ctx.strokeStyle = i % 2 === 0 ? spell.inkMain : spell.inkAccent;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.ellipse(0, 0, rad * 0.82, rad * 0.36, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.beginPath();
+      ctx.moveTo(-120, 0);
+      ctx.quadraticCurveTo(0, -92, 120, 0);
+      ctx.quadraticCurveTo(0, 92, -120, 0);
+      ctx.fillStyle = 'rgba(156, 36, 212, 0.55)'; ctx.fill(); ctx.lineWidth = 3.2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 38, 0, Math.PI * 2);
+      ctx.fillStyle = '#180624'; ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 0, 10, 32, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#ff54b8'; ctx.fill();
+    } else if (spell.id === 'thunder') {
+      // Forked Sky Thunderbolts Converging on Seal
+      for (let k = -1; k <= 1; k++) {
+        ctx.beginPath();
+        ctx.moveTo(k * 65, -rad * 0.82);
+        ctx.lineTo(k * 35 + 18, -30);
+        ctx.lineTo(k * 20 - 16, 12);
+        ctx.lineTo(k * 10, rad * 0.78);
+        ctx.strokeStyle = k === 0 ? '#124a94' : '#2c8ae0';
+        ctx.lineWidth = k === 0 ? 5.5 : 3.2;
+        ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(0, rad * 0.55, 36, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(92, 198, 255, 0.55)'; ctx.fill(); ctx.stroke();
+    } else if (spell.id === 'glacial') {
+      // Sculpted Glacial Spire Cluster & Hexagonal Snowflake
+      for (let i = -2; i <= 2; i++) {
+        const h = i === 0 ? 156 : (112 - Math.abs(i) * 18);
+        const w2 = i === 0 ? 28 : 18;
+        ctx.beginPath();
+        ctx.moveTo(i * 44, -h * 0.65);
+        ctx.lineTo(i * 44 + w2, 72);
+        ctx.lineTo(i * 44 - w2, 72);
+        ctx.closePath();
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(92, 212, 245, 0.62)' : 'rgba(42, 152, 210, 0.55)';
+        ctx.fill(); ctx.lineWidth = 2.4; ctx.stroke();
+      }
     } else if (spell.id === 'swords') {
-      // Halo of 8 Radiating Flying Celestial Greatswords!
       for (let i = 0; i < 8; i++) {
         ctx.save();
         ctx.rotate((i / 8) * Math.PI * 2);
@@ -321,7 +334,6 @@
         ctx.closePath();
         ctx.fillStyle = i % 2 === 0 ? 'rgba(222, 168, 38, 0.72)' : 'rgba(116, 194, 220, 0.65)';
         ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
-        // Crossguard
         ctx.beginPath();
         ctx.moveTo(-22, -rad * 0.34); ctx.lineTo(22, -rad * 0.34);
         ctx.lineWidth = 4; ctx.stroke();
@@ -330,7 +342,6 @@
       ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2);
       ctx.fillStyle = '#f2c84b'; ctx.fill(); ctx.stroke();
     } else if (spell.id === 'sakura') {
-      // 5-Petal Blossoming Sakura Crest + Swirling Petal Arc
       for (let i = 0; i < 5; i++) {
         ctx.save();
         ctx.rotate((i / 5) * Math.PI * 2 - Math.PI * 0.5);
@@ -346,78 +357,24 @@
       }
       ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2);
       ctx.fillStyle = '#f8d26a'; ctx.fill(); ctx.stroke();
-    } else if (spell.id === 'prism') {
-      // Optical Crystal Prism Refracting 7 Rainbow Rays!
-      const rainbow = ['#e23838', '#f08624', '#e8c824', '#30b858', '#2c9ee0', '#4852c8', '#983cd4'];
-      rainbow.forEach((col, i) => {
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 7;
+    } else if (spell.id === 'emerald') {
+      for (let s = 0; s < 3; s++) {
+        ctx.save(); ctx.rotate((s / 3) * Math.PI * 2);
         ctx.beginPath();
-        ctx.moveTo(22, -12 + i * 4);
-        ctx.lineTo(rad * 0.84, -96 + i * 32);
-        ctx.stroke();
-      });
-      // Incoming white-gold ray
-      ctx.strokeStyle = '#6c5218';
-      ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.moveTo(-rad * 0.84, 24); ctx.lineTo(-24, 4); ctx.stroke();
-      // Crystal triangle prism
-      ctx.beginPath();
-      ctx.moveTo(0, -96); ctx.lineTo(86, 68); ctx.lineTo(-86, 68); ctx.closePath();
-      ctx.fillStyle = 'rgba(210, 242, 255, 0.72)'; ctx.fill();
-      ctx.strokeStyle = spell.inkMain; ctx.lineWidth = 3.5; ctx.stroke();
-    } else if (spell.id === 'chains') {
-      // Interlocking Arcane Runic Chains Crossing a Violet Seal
-      [-0.65, 0.65].forEach((rot) => {
-        ctx.save();
-        ctx.rotate(rot);
-        for (let k = -3; k <= 3; k++) {
-          ctx.strokeStyle = k % 2 === 0 ? spell.inkMain : spell.inkAccent;
-          ctx.lineWidth = 5;
-          ctx.beginPath();
-          ctx.ellipse(k * 42, 0, 28, 14, 0, 0, Math.PI * 2);
-          ctx.stroke();
+        for (let k = 0; k < 64; k++) {
+          const t = k / 63;
+          const a = t * Math.PI * 2.6;
+          const rr = t * rad * 0.82;
+          if (k === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+          else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
         }
+        ctx.strokeStyle = s === 0 ? spell.inkMain : spell.inkAccent;
+        ctx.lineWidth = 3.5; ctx.stroke();
         ctx.restore();
-      });
-      ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(182, 48, 224, 0.65)'; ctx.fill();
-      ctx.strokeStyle = '#380a4c'; ctx.lineWidth = 3; ctx.stroke();
-    } else if (spell.id === 'leviosa') {
-      // Floating Enchanted Quills / Feather & Levitation Spiral Waves
-      for (let r = 0; r < 3; r++) {
-        ctx.strokeStyle = r % 2 === 0 ? spell.inkMain : spell.inkAccent;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.ellipse(0, 62 - r * 44, 128 - r * 24, 26 - r * 4, 0, 0, Math.PI * 2);
-        ctx.stroke();
       }
-      ctx.save();
-      ctx.rotate(-0.42);
-      ctx.beginPath();
-      ctx.moveTo(0, 118);
-      ctx.quadraticCurveTo(-54, 16, 0, -138);
-      ctx.quadraticCurveTo(54, 16, 0, 118);
-      ctx.fillStyle = 'rgba(176, 134, 248, 0.6)';
-      ctx.fill(); ctx.lineWidth = 3; ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0, 134); ctx.lineTo(0, -132); ctx.stroke();
-      ctx.restore();
-    } else if (spell.id === 'dragon') {
-      // Coiled Jade-Flame Dragon Crest & Spiralling Fire Rings
-      for (let i = 0; i < 4; i++) {
-        ctx.strokeStyle = i % 2 === 0 ? '#14845e' : '#d69018';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(0, 0, 44 + i * 32, i * 0.9, i * 0.9 + Math.PI * 1.45);
-        ctx.stroke();
-      }
-      // Dragon head glyph
-      ctx.beginPath();
-      ctx.moveTo(0, -84); ctx.lineTo(54, 18); ctx.lineTo(0, 74); ctx.lineTo(-54, 18); ctx.closePath();
-      ctx.fillStyle = 'rgba(46, 206, 146, 0.62)'; ctx.fill();
-      ctx.strokeStyle = spell.inkMain; ctx.lineWidth = 3; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(46, 206, 146, 0.65)'; ctx.fill(); ctx.stroke();
     } else {
-      // Aurora Borealis Ribbons & Crescent Moon + Shooting Stars
       for (let wv = 0; wv < 4; wv++) {
         ctx.beginPath();
         for (let x = -150; x <= 150; x += 12) {
@@ -565,7 +522,6 @@
     return tex;
   }
 
-  // ==================== REALISTIC SKINNED 3D BOOK CLASS ====================
   class GrimoireBook3D {
     constructor() {
       this.group = new THREE.Group();
@@ -574,7 +530,7 @@
       this.group.add(this.bookPivot);
 
       this.spells = GRIMOIRE_SPELLS;
-      this.spreadIndex = 0; // 0..9 -> 10 unique double-page spells!
+      this.spreadIndex = 0;
       this.targetPage = 1;
       this.delayedPage = 1;
       this._stepTimer = null;
@@ -585,7 +541,6 @@
       const coverFront  = createLeatherCoverTexture(true);
       const coverBack   = createLeatherCoverTexture(false);
 
-      // 11 double-sided sheets -> 10 richly illustrated spell spreads!
       const sheetDefs = [];
       for (let i = 0; i <= GRIMOIRE_SPELLS.length; i++) {
         const frontTex = i === 0 ? coverFront : createSpellPageTexture(GRIMOIRE_SPELLS[i - 1], false);
@@ -605,7 +560,6 @@
         }
         const skeleton = new THREE.Skeleton(bones);
 
-        // TRUE MATTE ANTIQUE VELLUM: roughness 0.98, metalness 0.0, envMapIntensity 0.08 -> ZERO white glare dot on paper!
         const frontMat = new THREE.MeshStandardMaterial({
           color: 0xffffff,
           map: def.frontTex,
@@ -646,7 +600,6 @@
         });
       });
 
-      // Ornate Leather Spine Cradle tucked cleanly behind vertical spine crease
       const spineMesh = new THREE.Mesh(
         new THREE.CylinderGeometry(0.045, 0.045, PAGE_HEIGHT * 1.02, 12),
         new THREE.MeshStandardMaterial({ color: 0x26120e, roughness: 0.86, metalness: 0.08 })
@@ -654,7 +607,6 @@
       spineMesh.position.set(0, 0, -0.068);
       this.bookPivot.add(spineMesh);
 
-      // Snap initial bone poses so Spread 1 is gracefully open on frame 1!
       for (let step = 0; step < 32; step++) this.update(0.05, 0);
     }
 
@@ -697,7 +649,6 @@
       const clampedDt = Math.min(dt, 0.05);
       const now = performance.now();
 
-      // Gentle levitation breathing of the floating Grimoire
       this.bookPivot.position.y = Math.sin(elapsed * 1.7) * 0.014;
 
       for (let s = 0; s < this.sheets.length; s++) {

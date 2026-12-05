@@ -169,6 +169,7 @@
 
       this.vfx = new window.CinematicVFXEngine(this.scene);
       this.phoenixVfx = window.PhoenixVFXSystem ? new window.PhoenixVFXSystem(this.scene) : null;
+      this.studioVfx = window.StudioVFXManager ? new window.StudioVFXManager(this.scene) : null;
       this.glowTex = new THREE.TextureLoader().load('assets/vfx/spark_06.png');
 
       // Optional live telemetry overlay when ?perf=1 is in URL (keeps normal gameplay UI completely clean!)
@@ -183,7 +184,10 @@
         document.body.appendChild(badge);
         this._perfBadge = badge;
       }
-      window.setPhoenixQuality = (q) => this.phoenixVfx?.setQuality(q);
+      window.setPhoenixQuality = (q) => {
+        this.phoenixVfx?.setQuality(q);
+        this.studioVfx?.setQuality(q);
+      };
 
       this.activeEffects = [];
       this.brazierFlames = [];
@@ -702,7 +706,7 @@
       return beamGroup;
     }
 
-    // ==================== 10 BRAND-NEW ORIGINAL 3D WAND SPELL CHOREOGRAPHIES ====================
+    // ==================== 10 AAA REALTIMEVFX + EFFEKSEER + KENNEY SPELL CHOREOGRAPHIES ====================
     castCurrentPageSpell(ndc) {
       this.audio.init();
       const sp = this.book.currentSpell;
@@ -718,20 +722,36 @@
       const aim = this._raycastPracticeTarget(ndc || this.aimNdc);
       const dest = aim.point;
 
-      // Crisp muzzle flash sparks at the sculpted staff crown
-      this.vfx.emitSparks(tipWorld, 34, { color: sp.colorHex, color2: 0xffffff, speed: 4.4, spread: 0.12, size: 0.42, life: 0.42, gravity: 0 });
+      // Subtle localized wand-tip ignition sparks
+      this.vfx.emitSparks(tipWorld, 18, { color: sp.colorHex, color2: 0xfff4cc, speed: 3.4, spread: 0.10, size: 0.32, life: 0.36, gravity: 0 });
+
+      const ctx = {
+        vfx: this.vfx,
+        audio: this.audio,
+        camera: this.camera,
+        swordPrototype: this.swordPrototype,
+        onImpact: (ip, radius, colHex) => this._hitTargetsInRadius(ip, radius, colHex || sp.colorHex),
+        onShake: (mag) => { this.shakeMag = Math.max(this.shakeMag, mag); },
+      };
 
       switch (sp.id) {
-        case 'patronus': this._castPatronus(tipWorld, dest); break;
-        case 'phoenix':  this._castPhoenix(tipWorld, dest); break;
-        case 'butterfly':this._castButterflySwarm(tipWorld, dest); break;
-        case 'swords':   this._castCelestialSwords(tipWorld, dest); break;
-        case 'sakura':   this._castSakuraTempest(tipWorld, dest); break;
-        case 'prism':    this._castPrismRefraction(tipWorld, dest); break;
-        case 'chains':   this._castShadowChains(tipWorld, dest); break;
-        case 'leviosa':  this._castWingardiumLeviosa(tipWorld, dest); break;
-        case 'dragon':   this._castDragonBreath(tipWorld, dest); break;
-        case 'aurora':   this._castAstralisAurora(tipWorld, dest); break;
+        case 'slash':     this.studioVfx?.castCaelumSlash(tipWorld, dest, ctx); break;
+        case 'phoenix':
+          this.phoenixVfx?.spawn(tipWorld, dest, {
+            vfx: this.vfx,
+            audio: this.audio,
+            onImpact: (ip, rad) => this._hitTargetsInRadius(ip, rad, 0xff8c2b),
+            onShake: (mag) => { this.shakeMag = Math.max(this.shakeMag, mag); },
+          });
+          break;
+        case 'hyperbeam': this.studioVfx?.castSolarHyperbeam(tipWorld, dest, ctx); break;
+        case 'abyss':     this.studioVfx?.castAbyssalEye(tipWorld, dest, ctx); break;
+        case 'thunder':   this.studioVfx?.castMjolnirTempest(tipWorld, dest, ctx); break;
+        case 'glacial':   this.studioVfx?.castGlacialCathedral(tipWorld, dest, ctx); break;
+        case 'swords':    this.studioVfx?.castAstralSwordDomain(tipWorld, dest, ctx); break;
+        case 'sakura':    this.studioVfx?.castSakuraVortex(tipWorld, dest, ctx); break;
+        case 'emerald':   this.studioVfx?.castEmeraldNovaVortex(tipWorld, dest, ctx); break;
+        case 'aurora':    this.studioVfx?.castAstralisAurora(tipWorld, dest, ctx); break;
       }
     }
 
@@ -1553,6 +1573,7 @@
       }
 
       this.phoenixVfx?.update(dt, this.camera);
+      this.studioVfx?.update(dt, this.camera);
       this.vfx.update(dt, this.camera);
       this.renderer.render(this.scene, this.camera);
 
