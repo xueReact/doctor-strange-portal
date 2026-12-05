@@ -700,6 +700,9 @@
         draco.setDecoderPath('assets/draco/');
         _sharedGLTF.setDRACOLoader(draco);
       }
+      if (window.MeshoptDecoder && typeof _sharedGLTF.setMeshoptDecoder === 'function') {
+        _sharedGLTF.setMeshoptDecoder(window.MeshoptDecoder);
+      }
     }
     return _sharedGLTF;
   }

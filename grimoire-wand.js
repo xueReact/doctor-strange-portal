@@ -1,6 +1,5 @@
-// Ultra-Detailed Sculpted First-Person 3D Arcane Magic Wand
-// Crafted with organic carved ebony Lathe shaft, helical gold-filigree handle wrap,
-// sculpted brass collars, 3-pronged golden tip cradle, levitating faceted crystal core & live arcane aura!
+// Real Studio-Sculpted 3D Arcane Staff / Magic Wand Rig (Loaded from assets/models/arcane_staff.glb!)
+// Auto-orients the sculpted 1,879-vertex 3D staff head forward along -Z with spell-reactive jewel crown & subtle casting aura.
 (function () {
   class GrimoireWandRig {
     constructor(glowTex) {
@@ -8,158 +7,162 @@
       this.wandPivot = new THREE.Group();
       this.group.add(this.wandPivot);
 
-      // Base materials (studio PBR ebony wood + burnished gold + luminous crystal)
-      const ebonyMat = new THREE.MeshStandardMaterial({
-        color: 0x2c1b14,
-        roughness: 0.34,
-        metalness: 0.14,
-      });
-      const darkGripMat = new THREE.MeshStandardMaterial({
-        color: 0x1a100c,
-        roughness: 0.48,
-        metalness: 0.18,
-      });
-      const goldMat = new THREE.MeshStandardMaterial({
-        color: 0xe6b952,
-        roughness: 0.22,
-        metalness: 0.92,
-        emissive: 0x422606,
-        emissiveIntensity: 0.25,
-      });
+      // Local mount: maps +Y of vertical 3D staff GLB straight forward along -Z (aiming into the courtyard!)
+      this.modelMount = new THREE.Group();
+      this.modelMount.rotation.x = -Math.PI * 0.5;
+      this.wandPivot.add(this.modelMount);
+
+      // Spell-reactive materials for crown crystal & miniature orbiting runic halo
       this.crystalMat = new THREE.MeshStandardMaterial({
-        color: 0xff8838,
+        color: 0x8ef2ff,
         roughness: 0.08,
-        metalness: 0.35,
-        emissive: 0xff7b28,
-        emissiveIntensity: 1.5,
+        metalness: 0.25,
+        emissive: 0x8ef2ff,
+        emissiveIntensity: 1.6,
         transparent: true,
         opacity: 0.92,
       });
       this.haloMat = new THREE.MeshBasicMaterial({
-        color: 0xffa644,
+        color: 0x8ef2ff,
         transparent: true,
-        opacity: 0.78,
+        opacity: 0.72,
         blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide,
         depthWrite: false,
       });
 
-      // Local wand points forward along -Z (handle at z = +0.16, ornate crystal tip at z = -0.34)
-      const wandBody = new THREE.Group();
-      wandBody.rotation.x = -Math.PI * 0.5; // Map Lathe +Y axis straight along -Z!
-      this.wandPivot.add(wandBody);
+      // Crown Jewel + Orbiting Filigree Halo + Tip Anchor (auto-positioned to match loaded GLB crown!)
+      this.crownGroup = new THREE.Group();
+      this.crownGroup.position.set(0, 0.31, 0);
+      this.modelMount.add(this.crownGroup);
 
-      // 1) Organic Sculpted Ebony Shaft (Elder-Wand style subtle nodes & ergonomic taper!)
-      const profile = [
-        new THREE.Vector2(0.001, -0.16),
-        new THREE.Vector2(0.015, -0.155),
-        new THREE.Vector2(0.018, -0.135), // Pommel bulb
-        new THREE.Vector2(0.012, -0.112),
-        new THREE.Vector2(0.015, -0.06),  // Ergonomic grip swell
-        new THREE.Vector2(0.013,  0.00),
-        new THREE.Vector2(0.0155, 0.025), // Guard collar ridge
-        new THREE.Vector2(0.0115, 0.05),
-        new THREE.Vector2(0.010,  0.12),
-        new THREE.Vector2(0.0112, 0.145), // Carved middle node
-        new THREE.Vector2(0.0085, 0.18),
-        new THREE.Vector2(0.0070, 0.25),
-        new THREE.Vector2(0.0082, 0.27),  // Upper filigree seat
-        new THREE.Vector2(0.0052, 0.31),
-        new THREE.Vector2(0.0030, 0.33),
-      ];
-      const shaft = new THREE.Mesh(new THREE.LatheGeometry(profile, 20), ebonyMat);
-      wandBody.add(shaft);
+      this.tipCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.017, 0), this.crystalMat);
+      this.tipCrystal.scale.set(0.85, 1.38, 0.85);
+      this.crownGroup.add(this.tipCrystal);
 
-      // 2) Leather/Dark Grip Wrap Sleeve + Helical Gold Filigree Spiral!
-      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.0156, 0.0145, 0.105, 16), darkGripMat);
-      grip.position.y = -0.058;
-      wandBody.add(grip);
+      this.tipHalo = new THREE.Mesh(new THREE.RingGeometry(0.028, 0.033, 36), this.haloMat);
+      this.crownGroup.add(this.tipHalo);
 
-      const helixPts = [];
-      for (let i = 0; i <= 48; i++) {
-        const t = i / 48;
-        const a = t * Math.PI * 6.0;
-        const y = -0.11 + t * 0.125;
-        const r = 0.0162 - t * 0.001;
-        helixPts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
-      }
-      const helix = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helixPts), 64, 0.0016, 6, false),
-        goldMat
-      );
-      wandBody.add(helix);
+      this.tipHalo2 = new THREE.Mesh(new THREE.RingGeometry(0.040, 0.043, 36), this.haloMat);
+      this.tipHalo2.rotation.y = Math.PI * 0.5;
+      this.crownGroup.add(this.tipHalo2);
 
-      // 3) Sculpted Gold Collar Rings & Pommel Jewel
-      [-0.148, -0.112, 0.022, 0.145, 0.268].forEach((yy, idx) => {
-        const rad = idx < 2 ? 0.016 : (idx === 2 ? 0.0165 : (idx === 3 ? 0.0122 : 0.0092));
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.0022, 10, 24), goldMat);
-        ring.rotation.x = Math.PI * 0.5;
-        ring.position.y = yy;
-        wandBody.add(ring);
-      });
-
-      const pommelGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.011, 0), this.crystalMat);
-      pommelGem.position.y = -0.165;
-      wandBody.add(pommelGem);
-
-      // 4) Ornate 3-Pronged Golden Filigree Cradle Holding the Levitating Tip Crystal!
-      for (let p = 0; p < 3; p++) {
-        const a = (p / 3) * Math.PI * 2;
-        const prongPts = [
-          new THREE.Vector3(Math.cos(a) * 0.007, 0.272, Math.sin(a) * 0.007),
-          new THREE.Vector3(Math.cos(a + 0.25) * 0.016, 0.312, Math.sin(a + 0.25) * 0.016),
-          new THREE.Vector3(Math.cos(a + 0.45) * 0.011, 0.348, Math.sin(a + 0.45) * 0.011),
-        ];
-        const prong = new THREE.Mesh(
-          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(prongPts), 14, 0.0017, 6, false),
-          goldMat
-        );
-        wandBody.add(prong);
-      }
-
-      // Levitating Faceted Arcane Crystal Core at the Tip!
-      this.tipCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.014, 0), this.crystalMat);
-      this.tipCrystal.scale.set(0.85, 1.45, 0.85);
-      this.tipCrystal.position.y = 0.342;
-      wandBody.add(this.tipCrystal);
-
-      // Orbiting Miniature Runic Ring around the Crystal Core
-      this.tipHalo = new THREE.Mesh(new THREE.RingGeometry(0.022, 0.027, 32), this.haloMat);
-      this.tipHalo.position.y = 0.342;
-      wandBody.add(this.tipHalo);
-
-      // Soft Additive Tip Glow Sprite + Real Local Tip Light
       this.tipSprite = new THREE.Sprite(
         new THREE.SpriteMaterial({
           map: glowTex || null,
-          color: 0xff9238,
+          color: 0x8ef2ff,
           transparent: true,
-          opacity: 0.85,
+          opacity: 0.72,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         })
       );
-      this.tipSprite.scale.set(0.11, 0.11, 1);
-      this.tipSprite.position.y = 0.345;
-      wandBody.add(this.tipSprite);
+      this.tipSprite.scale.set(0.10, 0.10, 1);
+      this.crownGroup.add(this.tipSprite);
 
       this.tipAnchor = new THREE.Object3D();
-      this.tipAnchor.position.y = 0.35;
-      wandBody.add(this.tipAnchor);
+      this.tipAnchor.position.set(0, 0.03, 0);
+      this.crownGroup.add(this.tipAnchor);
 
-      this.tipLight = new THREE.PointLight(0xff8832, 0.85, 4.5);
-      this.tipLight.position.y = 0.35;
-      wandBody.add(this.tipLight);
+      this.tipLight = new THREE.PointLight(0x8ef2ff, 0.55, 2.2);
+      this.tipLight.position.set(0, 0.03, 0);
+      this.crownGroup.add(this.tipLight);
 
-      // Motion & Poke Animation State
+      // Load real studio-sculpted 3D Arcane Staff GLB (1,879 verts!) with secondary Mage Staff fallback
+      this._loadSculptedWandModel();
+
+      // Aiming & Forward-Poke Lunge State
       this.aimNdc = { x: 0, y: 0 };
       this.smoothAim = { x: 0, y: 0 };
       this.pokeAmt = 0;
-      this.pokeVel = 0;
-      this.basePos = new THREE.Vector3(0.30, -0.18, -0.50);
+      this.basePos = new THREE.Vector3(0.32, -0.22, -0.52);
       this.wandPivot.position.copy(this.basePos);
-      this._tmpColor = new THREE.Color(0xff7b28);
-      this._targetColor = new THREE.Color(0xff7b28);
+      this._tmpColor = new THREE.Color(0x8ef2ff);
+      this._targetColor = new THREE.Color(0x8ef2ff);
+    }
+
+    _loadSculptedWandModel() {
+      const loader = window.PBRKit?.getGLTFLoader?.();
+      if (!loader) return;
+
+      const mountModel = (gltf) => {
+        const root = gltf.scene;
+        root.updateMatrixWorld(true);
+
+        // Compute exact bounding box & detect which Y end is the wider ornate finial crown!
+        const box = new THREE.Box3().setFromObject(root);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        const maxLen = Math.max(size.x, size.y, size.z, 0.001);
+
+        // Check average radial spread in top 22% vs bottom 22% along Y to guarantee crown faces forward (+Y -> -Z)!
+        let topRad = 0, topN = 0, botRad = 0, botN = 0;
+        const ySpan = Math.max(size.y, 0.001);
+        const vTmp = new THREE.Vector3();
+        root.traverse((obj) => {
+          if (!obj.isMesh || !obj.geometry?.attributes?.position) return;
+          const pos = obj.geometry.attributes.position;
+          const step = Math.max(1, Math.floor(pos.count / 300));
+          for (let i = 0; i < pos.count; i += step) {
+            vTmp.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
+            const yn = (vTmp.y - box.min.y) / ySpan;
+            const r = Math.hypot(vTmp.x - center.x, vTmp.z - center.z);
+            if (yn > 0.78) { topRad += r; topN++; }
+            else if (yn < 0.22) { botRad += r; botN++; }
+          }
+        });
+        const flipUpsideDown = (botN > 0 && topN > 0) && (botRad / botN > topRad / topN * 1.15);
+
+        // Normalize total staff length to 0.64m so the sculpted ornate finial looks grand in first-person!
+        const targetLen = 0.64;
+        const sc = targetLen / maxLen;
+        const wrapper = new THREE.Group();
+        root.scale.setScalar(sc);
+        root.position.set(
+          -center.x * sc,
+          -(box.min.y + size.y * 0.36) * sc, // Grip around lower 36%, ornate finial extends forward!
+          -center.z * sc
+        );
+        wrapper.add(root);
+        if (flipUpsideDown) {
+          wrapper.rotation.z = Math.PI;
+        }
+        // Slight aesthetic roll so the ornate curved finial shows its best 3/4 silhouette!
+        wrapper.rotation.y = 0.45;
+
+        // Upgrade material PBR response for HDRI reflections & rich dark-bronze/carved-wood finish
+        root.traverse((obj) => {
+          if (!obj.isMesh) return;
+          obj.frustumCulled = false;
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((m) => {
+            if (!m) return;
+            if ('roughness' in m) m.roughness = 0.38;
+            if ('metalness' in m) m.metalness = 0.32;
+            if ('envMapIntensity' in m) m.envMapIntensity = 1.25;
+            m.needsUpdate = true;
+          });
+        });
+
+        this.modelMount.add(wrapper);
+
+        // Measure final normalized crown tip Y so the glowing spell jewel floats cleanly right beyond the sculpted finial!
+        wrapper.updateMatrixWorld(true);
+        const finalBox = new THREE.Box3().setFromObject(wrapper);
+        const crownY = Math.max(0.28, Math.min(0.48, (finalBox.max.y - wrapper.position.y) + 0.042));
+        this.crownGroup.position.set(0, crownY, 0);
+        this.loaded = true;
+      };
+
+      // Primary: 1,879-vertex Sculpted Arcane Staff! Fallback: 498-vertex Mage Staff
+      loader.load(
+        'assets/models/arcane_staff.glb',
+        mountModel,
+        undefined,
+        () => {
+          loader.load('assets/models/mage_staff.glb', mountModel);
+        }
+      );
     }
 
     setSpellColor(colorHex) {
@@ -184,7 +187,6 @@
     update(dt, elapsed) {
       const clampedDt = Math.min(dt, 0.05);
 
-      // Smooth color morph when turning pages in the Grimoire!
       this._tmpColor.lerp(this._targetColor, Math.min(1, clampedDt * 8));
       this.crystalMat.color.copy(this._tmpColor);
       this.crystalMat.emissive.copy(this._tmpColor);
@@ -192,38 +194,37 @@
       this.tipSprite.material.color.copy(this._tmpColor);
       this.tipLight.color.copy(this._tmpColor);
 
-      // Smooth wand aiming tracking right hand / pen / mouse
       this.smoothAim.x += (this.aimNdc.x - this.smoothAim.x) * Math.min(1, clampedDt * 14);
       this.smoothAim.y += (this.aimNdc.y - this.smoothAim.y) * Math.min(1, clampedDt * 14);
 
-      // Crisp forward poke lunge decay
-      this.pokeAmt = Math.max(0, this.pokeAmt - clampedDt * 3.8);
+      this.pokeAmt = Math.max(0, this.pokeAmt - clampedDt * 3.6);
       const lunge = Math.sin(this.pokeAmt * Math.PI);
 
-      const idleX = Math.sin(elapsed * 1.9) * 0.006;
-      const idleY = Math.cos(elapsed * 2.4) * 0.006;
+      const idleX = Math.sin(elapsed * 1.8) * 0.005;
+      const idleY = Math.cos(elapsed * 2.3) * 0.005;
 
       this.wandPivot.position.set(
         this.basePos.x + this.smoothAim.x * 0.14 + idleX,
-        this.basePos.y + this.smoothAim.y * 0.10 + idleY + lunge * 0.025,
-        this.basePos.z - lunge * 0.16
+        this.basePos.y + this.smoothAim.y * 0.10 + idleY + lunge * 0.028,
+        this.basePos.z - lunge * 0.17
       );
 
-      // Aim wand tip naturally toward reticle!
       this.wandPivot.rotation.set(
-        0.16 + this.smoothAim.y * 0.34 - lunge * 0.18,
-        0.22 - this.smoothAim.x * 0.42,
-        -0.12 - this.smoothAim.x * 0.12
+        0.18 + this.smoothAim.y * 0.34 - lunge * 0.18,
+        0.24 - this.smoothAim.x * 0.42,
+        -0.14 - this.smoothAim.x * 0.12
       );
 
-      // Animate tip crystal spin & energy pulse!
-      this.tipCrystal.rotation.y = elapsed * 2.4 + lunge * 4.0;
-      this.tipHalo.rotation.z = -elapsed * 3.0;
-      this.tipHalo.rotation.x = Math.PI * 0.5 + Math.sin(elapsed * 2.2) * 0.35;
-      const glowScale = 0.10 + Math.sin(elapsed * 5.0) * 0.015 + lunge * 0.12;
+      // Animate glowing arcane gem & twin runic rings nestled inside the sculpted staff crown!
+      this.tipCrystal.rotation.y = elapsed * 2.5 + lunge * 4.0;
+      this.tipHalo.rotation.z = -elapsed * 2.8;
+      this.tipHalo.rotation.x = Math.PI * 0.5 + Math.sin(elapsed * 2.0) * 0.38;
+      this.tipHalo2.rotation.z = elapsed * 2.2;
+      this.tipHalo2.rotation.x = Math.cos(elapsed * 1.9) * 0.5;
+      const glowScale = 0.085 + Math.sin(elapsed * 4.8) * 0.012 + lunge * 0.11;
       this.tipSprite.scale.set(glowScale, glowScale, 1);
-      this.crystalMat.emissiveIntensity = 1.4 + lunge * 2.4;
-      this.tipLight.intensity = 0.75 + lunge * 2.2;
+      this.crystalMat.emissiveIntensity = 1.45 + lunge * 2.4;
+      this.tipLight.intensity = 0.45 + lunge * 1.9;
     }
   }
 
