@@ -168,7 +168,22 @@
       this.scene.add(this.camera);
 
       this.vfx = new window.CinematicVFXEngine(this.scene);
+      this.phoenixVfx = window.PhoenixVFXSystem ? new window.PhoenixVFXSystem(this.scene) : null;
       this.glowTex = new THREE.TextureLoader().load('assets/vfx/spark_06.png');
+
+      // Optional live telemetry overlay when ?perf=1 is in URL (keeps normal gameplay UI completely clean!)
+      this._perfShow = /[?&]perf=1/i.test(window.location.search);
+      this._perfFrames = 0;
+      this._perfLastMs = performance.now();
+      this._perfFps = 0;
+      if (this._perfShow) {
+        const badge = document.createElement('div');
+        badge.id = 'perf-badge';
+        badge.style.cssText = 'position:fixed;left:12px;top:12px;z-index:30;padding:6px 10px;border-radius:8px;background:rgba(6,8,16,0.78);border:1px solid rgba(255,204,104,0.4);color:#ffeec4;font:600 12px/1.4 monospace;pointer-events:none;';
+        document.body.appendChild(badge);
+        this._perfBadge = badge;
+      }
+      window.setPhoenixQuality = (q) => this.phoenixVfx?.setQuality(q);
 
       this.activeEffects = [];
       this.brazierFlames = [];
@@ -782,71 +797,20 @@
       });
     }
 
-    // II · 凤凰涅槃 (Phoenix Ascension): 3D Flapping Golden-Crimson Fire Phoenix swooping in an S-curve!
+    // II · 凤凰涅槃 (Phoenix Ascension): Cinematic 5-Stage Golden-Crimson Skeletal Phoenix with Continuous Ribbon Trails!
     _castPhoenix(start, dest) {
-      this.audio?.playFireball?.();
-      this._flashScreen('rgba(255,152,52,0.18)', 140);
-      const phoenix = new THREE.Group();
-      const bodyMat = new THREE.MeshBasicMaterial({ color: 0xffe47c, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending });
-      const wingMat = new THREE.MeshBasicMaterial({ color: 0xff6e18, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-      const tailMat = new THREE.MeshBasicMaterial({ color: 0xffa832, transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-
-      const body = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.85, 8), bodyMat);
-      body.rotation.x = Math.PI * 0.5;
-      phoenix.add(body);
-
-      const wingGeo = new THREE.BufferGeometry();
-      wingGeo.setAttribute('position', new THREE.Float32BufferAttribute([
-        0, 0, 0.5,  2.6, 0.35, -0.35,  1.8, -0.1, -1.1,
-        0, 0, 0.5,  1.8, -0.1, -1.1,   0, 0, -0.5,
-      ], 3));
-      const leftWing = new THREE.Mesh(wingGeo, wingMat);
-      const rightWing = new THREE.Mesh(wingGeo, wingMat);
-      rightWing.scale.x = -1;
-      phoenix.add(leftWing, rightWing);
-
-      // 3 Flowing Golden Tail Plumes
-      for (let i = -1; i <= 1; i++) {
-        const tail = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 2.4), tailMat);
-        tail.rotation.x = Math.PI * 0.5;
-        tail.position.set(i * 0.25, 0, -1.8);
-        phoenix.add(tail);
+      if (this.phoenixVfx) {
+        this.phoenixVfx.spawn(start, dest, {
+          vfx: this.vfx,
+          audio: this.audio,
+          onImpact: (ip, radius) => {
+            this._hitTargetsInRadius(ip, radius, 0xff8c2b);
+          },
+          onShake: (mag) => {
+            this.shakeMag = Math.max(this.shakeMag, mag);
+          },
+        });
       }
-
-      phoenix.position.copy(start);
-      this.scene.add(phoenix);
-
-      const mid = start.clone().lerp(dest, 0.5).add(new THREE.Vector3((Math.random() - 0.5) * 7, 4.2, 0));
-      const curve = new THREE.QuadraticBezierCurve3(start, mid, dest.clone().add(new THREE.Vector3(0, 1.2, 0)));
-      let exploded = false;
-
-      this.activeEffects.push({
-        age: 0, dur: 1.55,
-        update: (dt, age, p) => {
-          const flyP = Math.min(1, p / 0.72);
-          const pos = curve.getPoint(flyP);
-          const nextPos = curve.getPoint(Math.min(1, flyP + 0.03));
-          phoenix.position.copy(pos);
-          phoenix.lookAt(nextPos);
-          const flap = Math.sin(age * 19.0) * 0.72;
-          leftWing.rotation.z = flap;
-          rightWing.rotation.z = -flap;
-
-          if (flyP < 1) {
-            this.vfx.emitSparks(pos, 10, { color: 0xffdf72, color2: 0xff4c10, speed: 4.5, spread: 0.75, size: 1.15, life: 0.85, gravity: 0.8 });
-          } else if (!exploded) {
-            exploded = true;
-            phoenix.visible = false;
-            this.audio?.playMeteorStrike?.();
-            this.shakeMag = Math.max(this.shakeMag, 0.45);
-            this.vfx.flashLight(dest, 0xff8c28, 5.2, 0.85);
-            this.vfx.spawnShockwaveRing(new THREE.Vector3(dest.x, 0.5, dest.z), { color: 0xffb848, rStart: 1.2, rEnd: 17, duration: 0.9 });
-            this.vfx.emitSparks(dest, 420, { color: 0xfff0a4, color2: 0xff420a, speed: 22, size: 2.0, life: 1.35, gravity: -6 });
-            this._hitTargetsInRadius(dest, 8.2, 0xff8c2b);
-          }
-        },
-        dispose: () => this.scene.remove(phoenix),
-      });
     }
 
     // III · 幻蝶星梦 (Papillon Lumina): 36 Real 3D Flapping Iridescent Neon Butterflies swirling outward!
@@ -1588,8 +1552,34 @@
         }
       }
 
+      this.phoenixVfx?.update(dt, this.camera);
       this.vfx.update(dt, this.camera);
       this.renderer.render(this.scene, this.camera);
+
+      // Update live performance telemetry (sampled every 250ms)
+      this._perfFrames++;
+      const nowPerf = performance.now();
+      if (nowPerf - this._perfLastMs >= 250) {
+        this._perfFps = Math.round((this._perfFrames * 1000) / (nowPerf - this._perfLastMs));
+        this._perfFrames = 0;
+        this._perfLastMs = nowPerf;
+        const mem = this.renderer.info.memory;
+        const rnd = this.renderer.info.render;
+        window.__phoenixPerf = {
+          fps: this._perfFps,
+          geometries: mem.geometries,
+          textures: mem.textures,
+          calls: rnd.calls,
+          triangles: rnd.triangles,
+          activePhoenix: this.phoenixVfx ? this.phoenixVfx.activeCount : 0,
+          modelReady: !!(this.phoenixVfx && this.phoenixVfx.modelReady),
+          quality: this.phoenixVfx ? this.phoenixVfx.cfg.quality : 'n/a',
+        };
+        if (this._perfBadge) {
+          this._perfBadge.textContent =
+            `FPS:${this._perfFps} | Calls:${rnd.calls} | Geo:${mem.geometries} | Tex:${mem.textures} | Phx:${window.__phoenixPerf.activePhoenix} (${window.__phoenixPerf.quality})`;
+        }
+      }
     }
   }
 
