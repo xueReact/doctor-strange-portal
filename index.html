@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>双手开天地 · 神明指尖</title>
+  <title>双手开天地 · 神明指尖 · 魔导秘典</title>
   <style>
     :root {
       --bg: #05060e;
@@ -69,10 +69,10 @@
 
     .portal-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(260px, 370px));
-      gap: 38px;
+      grid-template-columns: repeat(3, minmax(230px, 320px));
+      gap: 28px;
       width: 100%;
-      max-width: 780px;
+      max-width: 1020px;
       justify-content: center;
     }
 
@@ -143,6 +143,13 @@
       --card-accent-2: #b878ff;
       --card-aura: rgba(84, 214, 255, 0.26);
       --card-glow: rgba(96, 206, 255, 0.28);
+    }
+
+    .card-grimoire {
+      --card-accent: #52ffbc;
+      --card-accent-2: #ffcf64;
+      --card-aura: rgba(78, 240, 178, 0.24);
+      --card-glow: rgba(92, 245, 184, 0.28);
     }
 
     .sigil-wrap {
@@ -299,6 +306,35 @@
         <h2 class="game-title">神明指尖</h2>
         <span class="enter-pill">进入</span>
       </a>
+
+      <!-- Game 3: 魔导秘典 -->
+      <a class="game-card card-grimoire" href="./grimoire.html" data-theme="emerald">
+        <div class="sigil-wrap">
+          <svg class="sigil-svg" viewBox="0 0 200 200" fill="none">
+            <defs>
+              <radialGradient id="gGrim" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#eafff6" stop-opacity="0.95" />
+                <stop offset="44%" stop-color="#4effb8" stop-opacity="0.38" />
+                <stop offset="100%" stop-color="#ffbe44" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <circle class="pulse-core" cx="100" cy="100" r="56" fill="url(#gGrim)" />
+            <g class="spin-cw">
+              <circle cx="100" cy="100" r="84" stroke="#52ffbc" stroke-width="1.5" stroke-dasharray="16 8 4 8" opacity="0.9" />
+            </g>
+            <g class="spin-ccw">
+              <circle cx="100" cy="100" r="66" stroke="#ffda78" stroke-width="1.2" stroke-dasharray="6 10" opacity="0.8" />
+            </g>
+            <!-- Stylized Open Grimoire + Wand Crest -->
+            <path d="M56 118 Q78 106 100 118 Q122 106 144 118 L144 74 Q122 64 100 76 Q78 64 56 74 Z" stroke="#fff4cc" stroke-width="2" fill="rgba(78,255,184,0.12)" />
+            <line x1="100" y1="76" x2="100" y2="118" stroke="#ffda78" stroke-width="1.6" />
+            <line x1="72" y1="138" x2="134" y2="62" stroke="#ffe598" stroke-width="2.4" stroke-linecap="round" />
+            <circle cx="134" cy="62" r="5" fill="#ffffff" />
+          </svg>
+        </div>
+        <h2 class="game-title">魔导秘典</h2>
+        <span class="enter-pill">进入</span>
+      </a>
     </section>
   </main>
 
@@ -347,7 +383,8 @@
           const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 1.8 + p.ph));
           const mode = focusTheme === 'neutral' ? p.side : focusTheme;
           const col = mode === 'gold' ? `rgba(255, 188, 86, ${(tw * 0.68).toFixed(2)})`
-                                      : `rgba(104, 224, 255, ${(tw * 0.68).toFixed(2)})`;
+                    : mode === 'emerald' ? `rgba(88, 255, 188, ${(tw * 0.68).toFixed(2)})`
+                    : `rgba(104, 224, 255, ${(tw * 0.68).toFixed(2)})`;
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
           ctx.fillStyle = col;

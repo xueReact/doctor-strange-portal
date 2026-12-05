@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>魔导秘典 · 魔杖试炼</title>
+  <link rel="stylesheet" href="grimoire.css?v=20261205a" />
+  <script defer src="assets/three.min.js"></script>
+  <script defer src="pbr-kit.js?v=20261205a"></script>
+  <script defer src="magic-audio.js?v=20261205a"></script>
+  <script defer src="magic-atlas.js?v=20261205a"></script>
+  <script defer src="magic-particles-cinematic.js?v=20261205a"></script>
+  <script defer src="grimoire-book.js?v=20261205a"></script>
+  <script defer src="grimoire-wand.js?v=20261205a"></script>
+  <script defer src="grimoire-gestures.js?v=20261205a"></script>
+  <script defer src="grimoire-world.js?v=20261205a"></script>
+</head>
+<body>
+  <canvas id="grimoire-canvas"></canvas>
+  <div id="flash-overlay"></div>
+  <div id="reticle"></div>
+  <div id="toast-msg"></div>
+
+  <!-- Minimalist Bottom Dock -->
+  <div id="grimoire-dock">
+    <button class="dock-btn" id="btn-prev-page" title="往前翻页 (← / 左手反→正)">◀</button>
+    <div id="spell-pill">I · 炽焰烈阳</div>
+    <button class="dock-btn" id="btn-next-page" title="往后翻页 (→ / 左手正→反)">▶</button>
+    <div class="dock-sep"></div>
+    <button class="dock-btn" id="btn-cam-toggle" title="摄像头手势 (V)">📷</button>
+    <a class="dock-btn" href="./index.html" title="返回游戏入口">↩</a>
+  </div>
+
+  <div id="webcam-panel" class="cam-off">
+    <div class="cam-head">
+      <span><i class="cam-dot" id="cam-dot"></i>摄像头</span>
+      <span>V</span>
+    </div>
+    <div class="cam-stage">
+      <video id="webcam-video" playsinline muted></video>
+      <canvas id="hand-overlay"></canvas>
+      <div id="gesture-tag">等待双手入镜</div>
+    </div>
+  </div>
+
+  <div id="start-overlay">
+    <div class="intro-card">
+      <div class="intro-emblem">✦</div>
+      <h1>魔导秘典</h1>
+      <div class="intro-btns">
+        <button class="arcane-btn primary" id="btn-start-cam">📷 摄像头手势</button>
+        <button class="arcane-btn" id="btn-start-mouse">🖱 鼠标练习</button>
+      </div>
+      <a class="back-link" href="./index.html">↩ 返回入口</a>
+    </div>
+  </div>
+</body>
+</html>

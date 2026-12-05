@@ -1,12 +1,13 @@
-# 双手开天地 · 神明指尖
+# 双手开天地 · 神明指尖 · 魔导秘典
 
-两款基于 Three.js + MediaPipe Hands 的 Web 3D 双手体感手势游戏。
+三款基于 Three.js + MediaPipe Hands 的 Web 3D 双手体感手势游戏。
 
 ## 在线体验
 
-- **双游戏入口大厅**：https://xuereact.github.io/doctor-strange-portal/
+- **游戏入口大厅**：https://xuereact.github.io/doctor-strange-portal/
 - **双手开天地**（悬戒任意门 · 多维世界 · 18 招体感手势）：https://xuereact.github.io/doctor-strange-portal/portal.html
 - **神明指尖**（五元素蓄势施法 · 可破坏古神试炼场 · 奇异博士时光回溯）：https://xuereact.github.io/doctor-strange-portal/magic-world.html
+- **魔导秘典**（3D 拟真弯曲翻书魔法书 · 左手正反翻页 · 右手握笔魔杖点射）：https://xuereact.github.io/doctor-strange-portal/grimoire.html
 
 ## 项目结构
 

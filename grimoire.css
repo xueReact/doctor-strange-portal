@@ -1,0 +1,240 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #06070f;
+  color: #f8f2e4;
+  font-family: "STKaiti", "KaiTi", "Noto Serif SC", "PingFang SC", serif;
+  user-select: none;
+}
+
+#grimoire-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+}
+
+#flash-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+  opacity: 0;
+  mix-blend-mode: screen;
+  transition: opacity 0.14s ease-out;
+}
+#flash-overlay.active { opacity: 1; }
+
+#reticle {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 238, 192, 0.72);
+  box-shadow: 0 0 10px var(--sp-glow, rgba(255, 168, 52, 0.5));
+  pointer-events: none;
+  z-index: 14;
+  transition: transform 0.12s ease, border-color 0.25s ease;
+}
+#reticle.cast-pop { transform: scale(1.65); border-color: #ffffff; }
+
+/* Minimalist Floating Bottom Dock (Page Controls + Cam + Return) */
+#grimoire-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(16, 16, 30, 0.84), rgba(8, 9, 18, 0.92));
+  border: 1.5px solid var(--sp-col, rgba(255, 178, 72, 0.55));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.62), 0 0 22px var(--sp-glow, rgba(255, 152, 48, 0.28));
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.dock-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff6e0;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.dock-btn:hover {
+  border-color: var(--sp-col, #ffba48);
+  background: rgba(255, 255, 255, 0.15);
+  transform: translateY(-1px);
+}
+.dock-btn.active {
+  border-color: #4effb4;
+  background: rgba(52, 232, 148, 0.24);
+  box-shadow: 0 0 12px rgba(72, 255, 174, 0.48);
+}
+
+#spell-pill {
+  padding: 4px 16px;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  padding-left: calc(16px + 0.18em);
+  color: #fff8e6;
+  text-shadow: 0 0 14px var(--sp-col, #ffaa38);
+  min-width: 132px;
+  text-align: center;
+}
+
+.dock-sep {
+  width: 1px;
+  height: 20px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* Webcam PiP (Bottom-Right, only visible when camera is ON!) */
+#webcam-panel {
+  position: fixed;
+  right: 16px;
+  bottom: 78px;
+  width: 210px;
+  z-index: 22;
+  background: rgba(10, 10, 18, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.62);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+#webcam-panel.cam-off { opacity: 0; pointer-events: none; transform: translateY(10px); }
+.cam-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 9px;
+  font-family: "Segoe UI", "PingFang SC", sans-serif;
+  font-size: 11px;
+  color: #fff2cc;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.cam-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #777; margin-right: 6px; }
+.cam-dot.live { background: #3ef28c; box-shadow: 0 0 8px #3ef28c; }
+.cam-dot.loading { background: #ffae32; box-shadow: 0 0 8px #ffae32; }
+.cam-stage { position: relative; width: 210px; height: 156px; background: #0a0912; }
+#webcam-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); opacity: 0.78; }
+#hand-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#gesture-tag {
+  position: absolute;
+  left: 6px; right: 6px; bottom: 6px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.76);
+  font-family: "Segoe UI", "PingFang SC", sans-serif;
+  font-size: 10.5px;
+  color: #ffeeb8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#toast-msg {
+  position: fixed;
+  left: 50%;
+  bottom: 76px;
+  transform: translateX(-50%) translateY(6px);
+  z-index: 24;
+  pointer-events: none;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(10, 10, 20, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-family: "Segoe UI", "PingFang SC", sans-serif;
+  font-size: 12px;
+  color: #fff2cc;
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+#toast-msg.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Minimalist Welcome Overlay */
+#start-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at 50% 45%, rgba(20, 16, 36, 0.62), rgba(6, 5, 12, 0.88));
+  backdrop-filter: blur(8px);
+  transition: opacity 0.3s ease;
+}
+#start-overlay.hidden { opacity: 0; pointer-events: none; }
+.intro-card {
+  width: 360px;
+  max-width: 100%;
+  background: rgba(14, 12, 26, 0.92);
+  border: 1px solid rgba(255, 204, 104, 0.42);
+  border-radius: 24px;
+  padding: 32px 26px 24px;
+  text-align: center;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+}
+.intro-emblem {
+  font-size: 36px;
+  color: #ffe284;
+  text-shadow: 0 0 22px rgba(255, 194, 72, 0.8);
+  margin-bottom: 8px;
+}
+.intro-card h1 {
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  padding-left: 0.2em;
+  color: #fff6dc;
+  margin-bottom: 24px;
+}
+.intro-btns { display: flex; justify-content: center; gap: 12px; }
+.arcane-btn {
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 198, 92, 0.5);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff4cc;
+  font-family: "Segoe UI", "PingFang SC", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.arcane-btn.primary {
+  background: linear-gradient(135deg, rgba(255, 168, 48, 0.38), rgba(154, 92, 255, 0.34));
+  border-color: rgba(255, 224, 134, 0.78);
+}
+.arcane-btn:hover { transform: translateY(-1px); background: rgba(255, 255, 255, 0.15); }
+.back-link {
+  display: inline-block;
+  margin-top: 16px;
+  font-family: "Segoe UI", "PingFang SC", sans-serif;
+  font-size: 12px;
+  color: rgba(255, 232, 188, 0.62);
+  text-decoration: none;
+}
+.back-link:hover { color: #fff6dc; }
