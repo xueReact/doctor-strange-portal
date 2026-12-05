@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>双手开天地 · 3D 体感手势任意门</title>
+  <link rel="stylesheet" href="styles.css?v=20261202f" />
+</head>
+<body>
+  <!-- Main 3D WebGL Viewport -->
+  <canvas id="game-canvas"></canvas>
+  <div id="reticle"></div>
+  <div id="speedlines-overlay"></div>
+  <div id="sakuga-impact"></div>
+  <div id="warp-flash"></div>
+  <div id="explosion-flash"></div>
+
+  <!-- KangKang 「以 下 犯 上」 Shocking Cinematic Overlay -->
+  <div id="kangkang-overlay">
+    <div class="kk-slash-bar"></div>
+    <div class="kk-chars">
+      <span class="kk-char">以</span>
+      <span class="kk-char">下</span>
+      <span class="kk-char">犯</span>
+      <span class="kk-char">上</span>
+    </div>
+    <div class="kk-sub">DEFY THE ODDS · 冠军意志 · ZMJJKK</div>
+  </div>
+
+  <!-- Lower-Center Stylized Skill Name Callout (Only Name + Refined Glow) -->
+  <div id="skill-callout">
+    <div class="sc-text" id="sc-text"></div>
+    <div class="sc-light-line"></div>
+  </div>
+
+  <!-- Red King Boss Fight HUD (ONLY visible inside the Red King Earth Showdown world!) -->
+  <div id="boss-hud" class="hidden">
+    <div class="boss-hud-head">
+      <span class="boss-name">🦖 骷髅怪兽 · 雷德王 <em>RED KING</em></span>
+      <span class="boss-hp-num" id="boss-hp-text">1000 / 1000</span>
+    </div>
+    <div class="boss-hp-track">
+      <div class="boss-hp-trail" id="boss-hp-trail"></div>
+      <div class="boss-hp-fill" id="boss-hp-fill"></div>
+    </div>
+  </div>
+
+  <!-- Red King Countdown / Arrival / Victory Banner -->
+  <div id="boss-banner" class="boss-banner hidden">
+    <div class="boss-banner-main" id="boss-banner-main"></div>
+    <div class="boss-banner-sub" id="boss-banner-sub"></div>
+  </div>
+
+  <!-- Pulsing Final Blow Alert (shows when 1 single gesture will finish Red King!) -->
+  <div id="boss-final-alert" class="hidden">
+    ⚡ 最后一击！再使出一招彻底终结雷德王！
+  </div>
+
+  <!-- Minimal Floating Top HUD (Top-right kept 100% clear) -->
+  <div id="hud-top">
+    <div class="hud-card world-badge" id="world-badge" title="悬停或点击查看维度简介">
+      <div class="world-name">
+        <span id="world-icon">☸</span>
+        <span id="world-name">卡玛泰姬圣殿</span>
+      </div>
+      <div class="world-sub" id="world-sub">Kamar-Taj Sanctum · 喜马拉雅秘法圣地</div>
+      <div class="portal-dest-pill" id="portal-dest-pill">
+        <span>🌀</span>
+        <strong id="portal-dest-name">赛博霓虹都市</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- Center Gesture Charge & Auto-Fading Toast -->
+  <div id="center-prompt">
+    <div id="charge-bar-wrap">
+      <div id="charge-bar-fill"></div>
+    </div>
+    <div id="status-toast"></div>
+  </div>
+
+  <!-- Bottom Portal Quick Actions (hidden automatically when portal is closed!) -->
+  <div id="portal-controls" class="hidden">
+    <button class="arcane-btn primary" id="btn-enter-portal" disabled>🚶 进入 (Space)</button>
+    <button class="arcane-btn" id="btn-swap-scene">🎲 换景 (R)</button>
+    <button class="arcane-btn" id="btn-close-portal" disabled>✊ 关闭 (C)</button>
+  </div>
+
+  <!-- Bottom Left Minimal Twin Pills: Help Guide + Dedicated Gesture Library -->
+  <div id="bottom-left-dock">
+    <div id="guide-panel">
+      <button class="guide-trigger" id="btn-guide-toggle">？ 操作说明</button>
+      <div class="guide-popover">
+        <div class="guide-head">
+          <h4>操作说明 · 18 招精选无冲突指南</h4>
+          <span class="guide-tip">按键直接生效 · 点击条目也可触发</span>
+        </div>
+
+        <div class="guide-section">
+          <div class="guide-sec-title">系统与视角</div>
+          <div class="guide-list">
+            <div class="guide-row clickable" data-guide-action="toggle_view">
+              <span class="guide-keys"><span class="kbd">Tab</span> / <span class="kbd">P</span></span>
+              <span class="guide-label"><b>切换人称与角色</b> · 第一人称 ↔ <b>8 位 Q 版小人英雄</b>（小法师/骑士/侠客/骷髅法师等）</span>
+              <span class="guide-state" id="guide-view-state">第一人称</span>
+            </div>
+            <div class="guide-row clickable" data-guide-action="boss_redking">
+              <span class="guide-keys"><span class="kbd ult">N</span></span>
+              <span class="guide-label"><b>🦖 雷德王降临战场</b> · 立即进入地球决战（3秒倒计时 Boss 战）</span>
+            </div>
+            <div class="guide-row clickable" data-guide-action="cam">
+              <span class="guide-keys"><span class="kbd">V</span></span>
+              <span class="guide-label"><b>摄像头手势</b> · 开启 / 关闭实时追踪</span>
+              <span class="guide-state" id="guide-cam-state">已关闭</span>
+            </div>
+            <div class="guide-row clickable" data-guide-action="lib">
+              <span class="guide-keys"><span class="kbd">G</span></span>
+              <span class="guide-label"><b>手势秘籍库</b> · 18 招精选动作速查与 3D 演示（<span class="kbd sm">Esc</span> 关）</span>
+            </div>
+            <div class="guide-row clickable" data-guide-action="mute">
+              <span class="guide-keys"><span class="kbd">M</span></span>
+              <span class="guide-label"><b>游戏音效</b> · 切换静音 / 开启声音</span>
+              <span class="guide-state on" id="guide-mute-state">已开启</span>
+            </div>
+            <div class="guide-row">
+              <span class="guide-keys"><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span></span>
+              <span class="guide-label"><b>自由移动</b> · 探索 6 大 3D 平行世界（支持 <span class="kbd sm">↑</span><span class="kbd sm">↓</span>）</span>
+            </div>
+            <div class="guide-row">
+              <span class="guide-keys"><span class="kbd">右键</span> / <span class="kbd">Q</span><span class="kbd">E</span></span>
+              <span class="guide-label"><b>环顾视角</b> · 拖拽或按键左右旋转镜头</span>
+            </div>
+            <div class="guide-row">
+              <span class="guide-keys"><span class="kbd">按住滚轮</span></span>
+              <span class="guide-label"><b>围绕人物 360° 转动</b> · 拖拽环绕观察（滚动缩放 · 轻点滚轮重置）</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-section">
+          <div class="guide-sec-title">奇异博士 · 悬戒任意门</div>
+          <div class="guide-list">
+            <div class="guide-row clickable" data-guide-action="portal_open">
+              <span class="guide-keys"><span class="kbd">O</span> / <span class="kbd">左键画圈</span></span>
+              <span class="guide-label"><b>召唤任意门</b> · 空中手势画圈或直接按键开启</span>
+            </div>
+            <div class="guide-row clickable" data-guide-action="portal_enter">
+              <span class="guide-keys"><span class="kbd">Space</span> / <span class="kbd">W</span></span>
+              <span class="guide-label"><b>步入新世界</b> · 门开后<b>右手掌往前一挥</b>或按 Space 无缝穿越</span>
+            </div>
+            <div class="guide-row clickable" data-guide-action="portal_swap">
+              <span class="guide-keys"><span class="kbd">R</span></span>
+              <span class="guide-label"><b>随机换场景</b> · 门开时挥手或按 R 切换目的地</span>
+            </div>
+            <div class="guide-row clickable" data-guide-action="portal_close">
+              <span class="guide-keys"><span class="kbd">C</span></span>
+              <span class="guide-label"><b>收拢传送门</b> · 门开时握拳或按 C 关闭火环</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-section">
+          <div class="guide-sec-title">大招与经典超能力</div>
+          <div class="guide-row clickable ultimate-row" data-guide-action="kangkang">
+            <span class="guide-keys"><span class="kbd ult">K</span></span>
+            <span class="guide-label"><b>⚡ 康康「以下犯上」</b> · 双手一上一下互勾大拇指（最强终极核爆）</span>
+          </div>
+          <div class="guide-skill-grid">
+            <div class="guide-skill clickable" data-guide-action="tiga">
+              <span class="kbd">1</span>
+              <span><b>哉佩利敖射线</b><em>双手 L 型</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="gun">
+              <span class="kbd">2</span>
+              <span><b>biubiubiu打你打你</b><em>单手比枪</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="thumbsup">
+              <span class="kbd">3</span>
+              <span><b>收藏加关注后台私信</b><em>单手点赞</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="crossx">
+              <span class="kbd">4</span>
+              <span><b>不要再打啦，给你叉叉</b><em>双食指交叉</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="six">
+              <span class="kbd">5</span>
+              <span><b>哈哈哈哈可以呀666呀</b><em>单手比 6</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="six_double">
+              <span class="kbd">6</span>
+              <span><b>双倍 666 强化</b><em>双手比 6</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="repulsor">
+              <span class="kbd">7</span>
+              <span><b>贾维斯，轰他丫的</b><em>单掌朝前</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="shield">
+              <span class="kbd">8</span>
+              <span><b>绝对防御弹反</b><em>双掌护盾</em></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-section">
+          <div class="guide-sec-title">🔥 精选热梗大招 (5 招 · 零误触)</div>
+          <div class="guide-skill-grid">
+            <div class="guide-skill clickable" data-guide-action="elbow">
+              <span class="kbd">B</span>
+              <span><b>黑龙江省重肘出击</b><em>胸前双拳靠拢</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="thumbsdown">
+              <span class="kbd">9</span>
+              <span><b>菜就多练，给你差评</b><em>大拇指朝下</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="heart">
+              <span class="kbd">Z</span>
+              <span><b>疯狂星期四，V我50</b><em>双手比心</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="spider">
+              <span class="kbd">F</span>
+              <span><b>好邻居来咯，粘住你</b><em>蜘蛛侠吐丝</em></span>
+            </div>
+            <div class="guide-skill clickable" data-guide-action="ok">
+              <span class="kbd">T</span>
+              <span><b>尊嘟假嘟？小小拿捏</b><em>OK 手势</em></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="char-panel">
+      <button class="guide-trigger" id="btn-toggle-view" title="点击选择 8 位 Q 版小人英雄或切换第一人称 (快捷键 Tab / P)">👁 第一人称 ▾</button>
+      <div class="char-popover">
+        <div class="char-pop-head">
+          <h4>🧙 角色与视角切换（8 位 Q 版英雄）</h4>
+          <span>Tab 顺切 · 按住滚轮 360° 旋转</span>
+        </div>
+        <div class="char-grid" id="char-grid"></div>
+      </div>
+    </div>
+    <button class="guide-trigger" id="btn-open-lib-pill" title="打开手势秘籍库 (快捷键 G)">📖 手势库</button>
+    <a class="guide-trigger" href="./index.html" title="返回双游戏入口大厅">↩ 返回入口</a>
+  </div>
+
+  <!-- Bottom Right Webcam PiP (Hidden cleanly while camera is OFF!) -->
+  <div id="webcam-panel" class="cam-off">
+    <div class="webcam-header">
+      <span><i class="cam-dot" id="cam-dot"></i><span id="cam-title">摄像头</span></span>
+      <button class="arcane-btn" id="btn-min-cam" style="padding:1px 6px;font-size:10.5px;">折叠</button>
+    </div>
+    <div class="webcam-stage">
+      <video id="webcam-video" playsinline muted></video>
+      <canvas id="hand-overlay"></canvas>
+      <div id="gesture-tag">等待手部入镜...</div>
+    </div>
+  </div>
+
+  <!-- Minimal Welcome Overlay -->
+  <div id="start-overlay">
+    <div class="intro-box">
+      <div class="intro-sigil">☸</div>
+      <h1>双手开天地</h1>
+      <div class="intro-btns" style="margin-top:22px;">
+        <button class="arcane-btn primary" id="btn-start-cam">📷 摄像头手势</button>
+        <button class="arcane-btn" id="btn-start-mouse">🖱 直接进入</button>
+      </div>
+      <div style="margin-top:14px;">
+        <a href="./index.html" style="color:rgba(255,232,188,0.68);font-size:12px;text-decoration:none;">↩ 返回游戏入口</a>
+      </div>
+      <div id="load-note" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- Interactive Gesture Learning Library Modal (手势秘籍库 · 18 招精选零冲突) -->
+  <div id="gesture-lib-modal" class="hidden">
+    <div class="lib-dialog">
+      <div class="lib-header">
+        <div>
+          <h2>📖 全部手势秘籍库 · 18 招精选无冲突指南</h2>
+          <p>已精简剔除易混淆手势，每一招 100% 互斥精准触发 · 点击卡片可立即 3D 演示（8 位 Q 版英雄同步演出！）</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <a class="arcane-btn primary" href="gesture-library.html" target="_blank" rel="noopener">↗ 独立手势速查页</a>
+          <button class="arcane-btn" id="btn-close-lib">✕ 关闭 (Esc)</button>
+        </div>
+      </div>
+
+      <div class="lib-toolbar">
+        <div class="lib-tabs" id="lib-tabs">
+          <button class="lib-tab active" data-lib-filter="all">全部 (18)</button>
+          <button class="lib-tab" data-lib-filter="meme">🔥 精选热梗 (5)</button>
+          <button class="lib-tab" data-lib-filter="classic">⚔ 经典大招 (9)</button>
+          <button class="lib-tab" data-lib-filter="portal">🌀 悬戒任意门 (4)</button>
+        </div>
+        <input type="text" class="lib-search" id="lib-search-input" placeholder="🔍 搜招式 / 热梗 / 按键..." />
+      </div>
+
+      <div class="lib-body" id="lib-body"></div>
+    </div>
+  </div>
+
+  <!-- Resilient Multi-CDN Three.js Loader + Game Boot -->
+  <script>
+    (function () {
+      const THREE_CDNS = [
+        'assets/three.min.js',
+        'https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js',
+        'https://unpkg.com/three@0.147.0/build/three.min.js',
+      ];
+      const VER = '?v=20261202f';
+      const APP_SCRIPTS = [
+        'assets/GLTFLoader.js',
+        'assets/DRACOLoader.js',
+        'assets/RGBELoader.js',
+        'gestures-data.js' + VER,
+        'audio.js' + VER,
+        'pbr-kit.js' + VER,
+        'scenes.js' + VER,
+        'portal.js' + VER,
+        'ultimate.js' + VER,
+        'hero-avatar.js' + VER,
+        'skills.js' + VER,
+        'boss-redking.js' + VER,
+        'hands3d.js' + VER,
+        'gestures.js' + VER,
+        'game.js' + VER,
+      ];
+
+      function loadScript(src) {
+        return new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = src;
+          s.crossOrigin = 'anonymous';
+          s.onload = () => resolve(src);
+          s.onerror = () => reject(new Error(src));
+          document.body.appendChild(s);
+        });
+      }
+
+      async function boot() {
+        let loadedThree = false;
+        for (const url of THREE_CDNS) {
+          try {
+            await loadScript(url);
+            if (window.THREE) {
+              loadedThree = true;
+              break;
+            }
+          } catch (_) {
+            // Try fallback CDN
+          }
+        }
+        if (!loadedThree) {
+          document.getElementById('load-note').textContent =
+            '❌ 无法加载 Three.js 3D 引擎，请检查网络连接后刷新页面。';
+          return;
+        }
+        for (const file of APP_SCRIPTS) {
+          await loadScript(file);
+        }
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>
